@@ -1,5 +1,6 @@
 # ha-camera
 
+<!-- ha-marketplace:exclude-start -->
 [![Marketplace](https://img.shields.io/badge/Marketplace-Custom-41BDF5.svg)](https://www.home-assistant.io/integrations/marketplace/)
 [![HACS Validation](https://github.com/juju35/ha-camera/actions/workflows/hacs.yml/badge.svg)](https://github.com/juju35/ha-camera/actions/workflows/hacs.yml)
 [![Validate](https://github.com/juju35/ha-camera/actions/workflows/validate.yml/badge.svg)](https://github.com/juju35/ha-camera/actions/workflows/validate.yml)
@@ -7,6 +8,7 @@
 [![Release](https://img.shields.io/github/v/release/juju35/ha-camera)](https://github.com/juju35/ha-camera/releases/latest)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/juju35/ha-camera/blob/main/LICENSE)
 [![Buy Me a Coffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-FFDD00?logo=buymeacoffee&logoColor=black)](https://buymeacoffee.com/julienstep9)
+<!-- ha-marketplace:exclude-end -->
 
 <p align="center"><img src="https://raw.githubusercontent.com/juju35/ha-camera/main/custom_components/home_camera/brand/icon.png" alt="Home Camera" width="120"></p>
 
@@ -133,6 +135,7 @@ Tapo Cameras names its entities in your language (`button.living_room_left`, `bu
 
 ## Installation
 
+<!-- ha-marketplace:exclude-start -->
 ### Via the Marketplace (recommended)
 
 Click the button below to add the repository directly:
@@ -140,12 +143,14 @@ Click the button below to add the repository directly:
 [![Add to the Marketplace](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?owner=juju35&repository=ha-camera&category=integration)
 
 Or manually:
+<!-- ha-marketplace:exclude-end -->
 
 1. Open **Settings → Marketplace → Add from link** (top right; this needs a GitHub account connected)
 2. Add `https://github.com/juju35/ha-camera` — Type: **Integration**
 3. Open **Home Camera** and click **Install**, then restart Home Assistant
 4. **Settings → Devices & services → Add integration → Home Camera**
 
+<!-- ha-marketplace:exclude-start -->
 [![Add the integration](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=home_camera)
 
 ### Manual
@@ -155,6 +160,7 @@ Or manually:
 3. Restart Home Assistant and add **Home Camera** in **Settings → Devices & services**
 
 The integration adds the **Cameras** panel to the sidebar and the cards to the dashboard resources: nothing to add by hand.
+<!-- ha-marketplace:exclude-end -->
 
 ## Configuration
 
