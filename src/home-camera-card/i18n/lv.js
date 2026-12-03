@@ -26,6 +26,8 @@ export default {
   pending: 'Atjaunina…',
   sound_on: 'Ieslēgt skaņu',
   sound_off: 'Izslēgt skaņu',
+  pip: 'Attēls attēlā',
+  kind_still: 'Statisks attēls',
   move_left: 'Pa kreisi',
   move_right: 'Pa labi',
   move_up: 'Uz augšu',

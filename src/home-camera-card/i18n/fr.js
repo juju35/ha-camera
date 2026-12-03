@@ -26,6 +26,8 @@ export default {
   pending: 'Changement en cours…',
   sound_on: 'Activer le son',
   sound_off: 'Couper le son',
+  pip: 'Image dans l’image',
+  kind_still: 'Image fixe',
   move_left: 'Gauche',
   move_right: 'Droite',
   move_up: 'Haut',

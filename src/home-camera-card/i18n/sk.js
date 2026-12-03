@@ -26,6 +26,8 @@ export default {
   pending: 'Aktualizuje sa…',
   sound_on: 'Zapnúť zvuk',
   sound_off: 'Stlmiť',
+  pip: 'Obraz v obraze',
+  kind_still: 'Statický obraz',
   move_left: 'Doľava',
   move_right: 'Doprava',
   move_up: 'Hore',

@@ -454,6 +454,21 @@ export class HcCameraStream extends HTMLElement {
     this._player.stateObj = obj;
   }
 
+  // What the tile plays, for the stream badge: webrtc, hls, mjpeg or still (null before the player starts).
+  get kind() {
+    const name = this._player?.localName;
+    if (name === 'ha-web-rtc-player' || name === 'hc-frigate-player') return 'webrtc';
+    if (name === 'hc-camera-still') return 'still';
+    if (name !== 'ha-camera-stream') return null;
+    const inner = hcFindMedia(this._player, 'video') ? 'hls' : hcFindMedia(this._player, 'img') ? 'mjpeg' : null;
+    return this._type === 'web_rtc' ? 'webrtc' : this._type === 'mjpeg' ? 'mjpeg' : this._type === 'hls' ? 'hls' : inner;
+  }
+
+  // The <video> (or, for MJPEG and stills, the <img>) of the player, through its shadow roots.
+  media() {
+    return hcFindMedia(this._player, 'video') || hcFindMedia(this._player, 'img');
+  }
+
   _use(player) {
     this._player?.remove();
     this._player = player;
@@ -466,6 +481,27 @@ export class HcCameraStream extends HTMLElement {
   }
 }
 if (!customElements.get('hc-camera-stream')) pickerDefine('hc-camera-stream', HcCameraStream);
+
+// The first <video> or <img> under an element, its shadow roots included (Home Assistant's players nest them).
+export function hcFindMedia(root, tag, depth = 0) {
+  if (!root || depth > 6) return null;
+  if (root.localName === tag) return root;
+  const scopes = [root.shadowRoot, root].filter(Boolean);
+  for (const scope of scopes) {
+    const direct = scope.querySelector?.(tag);
+    if (direct) return direct;
+    for (const child of scope.children || []) {
+      const found = hcFindMedia(child, tag, depth + 1);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+// Picture in picture: the browser's own (requestPictureInPicture), or Safari's presentation mode.
+export function hcPipSupported() {
+  return !!(document.pictureInPictureEnabled || HTMLVideoElement.prototype.webkitSetPresentationMode);
+}
 
 export class HomeCameraCard extends HTMLElement {
   // What the card is drawn in: Home Assistant's <ha-card> on a dashboard; the panel's wall has a plain element.
@@ -633,6 +669,8 @@ export class HomeCameraCard extends HTMLElement {
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
     this._pending?.clear();
     if (this._pseudo) this._setPseudo(this._pseudo, false);
+    this._keepAwake(false);
+    this._stopPipCanvas();
   }
 
   set hass(hass) {
@@ -1186,7 +1224,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.setAttribute('role', 'group');
     tile.innerHTML =
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
-      '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span></div>' +
+      '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span><span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
       '<div class="tools"></div><div class="pad"></div>';
     const stream = document.createElement('hc-camera-stream');
@@ -1219,7 +1257,12 @@ export class HomeCameraCard extends HTMLElement {
     tile.addEventListener('camera-capabilities-changed', (ev) =>
       webRtc(!!ev.detail?.capabilities?.frontend_stream_types?.includes('web_rtc')),
     );
-    tile.addEventListener('stream-type-changed', (ev) => webRtc(ev.detail?.type === 'web_rtc'));
+    tile.addEventListener('stream-type-changed', (ev) => {
+      tile._stream._type = ev.detail?.type;
+      webRtc(ev.detail?.type === 'web_rtc');
+      this._renderKind(tile);
+    });
+    tile.addEventListener('load', () => this._renderKind(tile));
     return tile;
   }
 
@@ -1238,6 +1281,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.querySelector('.mot').setAttribute('aria-label', this._t('motion'));
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
+    this._renderKind(tile);
   }
 
   // Buttons of a tile: pan & tilt, sound (when the stream has some), and the camera dialog. In
@@ -1260,6 +1304,7 @@ export class HomeCameraCard extends HTMLElement {
     let tools = '';
     if (cam.ptz && !full) tools += btn('ptz', 'data-action="ptz"', 'mdi:arrow-all', this._t('ptz'));
     if (tile._audio) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
+    if (hcPipSupported()) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
     if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
     if (full) tools += btn('full', 'data-action="fullscreen"', 'mdi:fullscreen-exit', this._t('exit_fullscreen'));
     else tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
@@ -1389,8 +1434,93 @@ export class HomeCameraCard extends HTMLElement {
     this._fullscreenChanged(tile);
   }
 
+  // The stream badge of a tile: WebRTC, HLS, MJPEG, or the refreshed still of a camera without a live stream.
+  _renderKind(tile) {
+    const el = tile.querySelector('.kind');
+    const kind = tile._stream?.kind;
+    if (!el) return;
+    el.hidden = !kind;
+    el.textContent = kind ? (kind === 'still' ? this._t('kind_still') : { webrtc: 'WebRTC', hls: 'HLS', mjpeg: 'MJPEG' }[kind]) : '';
+  }
+
+  // Picture in picture of a tile: its <video>; MJPEG and stills are drawn into a canvas whose stream plays in
+  // a hidden <video> (a still image cannot go picture in picture). Pressed again, or on another tile, it closes.
+  async _togglePip(tile) {
+    const current = document.pictureInPictureElement;
+    if (current) {
+      const mine = current === this._pipVideo || tile.contains(current) || hcFindMedia(tile, 'video') === current;
+      await document.exitPictureInPicture().catch(() => {});
+      if (mine) return;
+    }
+    const media = tile._stream.media();
+    if (!media) return;
+    const video = media.localName === 'video' ? media : await this._pipCanvas(media);
+    if (!video) return;
+    try {
+      if (video.requestPictureInPicture && document.pictureInPictureEnabled) await video.requestPictureInPicture();
+      else if (video.webkitSetPresentationMode) {
+        video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
+      }
+    } catch (_err) {
+      this._stopPipCanvas();
+    }
+  }
+
+  // A hidden <video> playing an image redrawn 4 times a second, until picture in picture closes.
+  async _pipCanvas(img) {
+    this._stopPipCanvas();
+    const canvas = document.createElement('canvas');
+    const draw = () => {
+      if (!img.naturalWidth) return;
+      if (canvas.width !== img.naturalWidth) [canvas.width, canvas.height] = [img.naturalWidth, img.naturalHeight];
+      try {
+        canvas.getContext('2d').drawImage(img, 0, 0);
+      } catch (_err) {
+        // A tainted image (another origin): the last frame stays
+      }
+    };
+    draw();
+    if (!canvas.captureStream) return null;
+    const video = document.createElement('video');
+    video.muted = true;
+    video.playsInline = true;
+    video.style.cssText = 'position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none;';
+    video.srcObject = canvas.captureStream(4);
+    this.shadowRoot.append(video);
+    this._pipVideo = video;
+    this._pipTimer = setInterval(draw, 250);
+    video.addEventListener('leavepictureinpicture', () => this._stopPipCanvas(), { once: true });
+    await video.play().catch(() => {});
+    return video;
+  }
+
+  _stopPipCanvas() {
+    clearInterval(this._pipTimer);
+    this._pipTimer = null;
+    this._pipVideo?.remove();
+    this._pipVideo = null;
+  }
+
+  // The screen stays awake while a camera is fullscreen (Screen Wake Lock; nothing where it is not offered).
+  _keepAwake(on) {
+    if (!on) {
+      this._wakeLock?.release?.().catch?.(() => {});
+      this._wakeLock = null;
+      return;
+    }
+    if (this._wakeLock || !navigator.wakeLock?.request) return;
+    navigator.wakeLock
+      .request('screen')
+      .then((lock) => {
+        if (this._pseudo || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
+        else lock.release().catch(() => {});
+      })
+      .catch(() => {});
+  }
+
   _fullscreenChanged(tile) {
     const on = this._fullscreen(tile);
+    this._keepAwake(on);
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
     tile.classList.remove('ptz-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
@@ -1969,6 +2099,9 @@ export class HomeCameraCard extends HTMLElement {
       ' background: var(--hc-glass); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
       '.label .dot { animation: hc-live 2.4s ease-in-out infinite; }' +
       '.label .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+      '.label .kind { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 500; letter-spacing: 0.02em; background: rgba(255,255,255,0.18); }' +
+      '.label .kind[hidden] { display: none; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label { font-size: 15px; padding: 5px 14px 5px 12px; left: max(16px, env(safe-area-inset-left));' +
       ' bottom: max(16px, env(safe-area-inset-bottom)); }' +
       // Above the pan & tilt pad: on narrow tiles the pad reaches the corner of the pan & tilt button.
@@ -2158,6 +2291,7 @@ export class HomeCameraCard extends HTMLElement {
     const action = btn?.dataset.action;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
+    else if (action === 'pip') this._togglePip(tile);
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'live') this._stopClip(tile);

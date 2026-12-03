@@ -26,6 +26,8 @@ export default {
   pending: 'Актуализиране…',
   sound_on: 'Включване на звука',
   sound_off: 'Изключване на звука',
+  pip: 'Картина в картина',
+  kind_still: 'Статично изображение',
   move_left: 'Наляво',
   move_right: 'Надясно',
   move_up: 'Нагоре',

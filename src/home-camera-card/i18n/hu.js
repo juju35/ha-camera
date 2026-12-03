@@ -26,6 +26,8 @@ export default {
   pending: 'Frissítés…',
   sound_on: 'Hang bekapcsolása',
   sound_off: 'Némítás',
+  pip: 'Kép a képben',
+  kind_still: 'Állókép',
   move_left: 'Balra',
   move_right: 'Jobbra',
   move_up: 'Fel',

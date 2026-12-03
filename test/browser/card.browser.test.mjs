@@ -200,13 +200,13 @@ test("in fullscreen: image fitted, arrows shown, exit button instead of details,
   });
   assert.deepEqual(r.inside, {
     fit: "contain",
-    buttons: ["fullscreen"],
+    buttons: ["pip", "fullscreen"],
     arrows: 4,
     label: "Exit fullscreen",
     key: "button.a_move_left",
   });
   assert.equal(r.exited, 2);
-  assert.deepEqual(r.after, ["ptz", "details"]);
+  assert.deepEqual(r.after, ["ptz", "pip", "details"]);
 });
 
 test("without element fullscreen (iPhone), the card covers the screen itself, with the arrows", async () => {

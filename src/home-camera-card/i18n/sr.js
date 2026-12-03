@@ -26,6 +26,8 @@ export default {
   pending: 'Ажурирање…',
   sound_on: 'Укључи звук',
   sound_off: 'Искључи звук',
+  pip: 'Слика у слици',
+  kind_still: 'Статична слика',
   move_left: 'Лево',
   move_right: 'Десно',
   move_up: 'Горе',

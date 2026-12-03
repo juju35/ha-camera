@@ -26,6 +26,8 @@ export default {
   pending: 'Se actualizează…',
   sound_on: 'Activează sunetul',
   sound_off: 'Dezactivează sunetul',
+  pip: 'Imagine în imagine',
+  kind_still: 'Imagine statică',
   move_left: 'Stânga',
   move_right: 'Dreapta',
   move_up: 'Sus',

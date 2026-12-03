@@ -26,6 +26,8 @@ export default {
   pending: 'Ενημέρωση…',
   sound_on: 'Ενεργοποίηση ήχου',
   sound_off: 'Σίγαση',
+  pip: 'Εικόνα σε εικόνα',
+  kind_still: 'Στατική εικόνα',
   move_left: 'Αριστερά',
   move_right: 'Δεξιά',
   move_up: 'Πάνω',

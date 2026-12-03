@@ -26,6 +26,8 @@ export default {
   pending: 'Bijwerken…',
   sound_on: 'Geluid aan',
   sound_off: 'Geluid uit',
+  pip: 'Beeld-in-beeld',
+  kind_still: 'Stilstaand beeld',
   move_left: 'Naar links',
   move_right: 'Naar rechts',
   move_up: 'Omhoog',
