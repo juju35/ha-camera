@@ -26,6 +26,8 @@ export default {
   pending: 'Uppdaterar…',
   sound_on: 'Slå på ljud',
   sound_off: 'Stäng av ljud',
+  pip: 'Bild-i-bild',
+  kind_still: 'Stillbild',
   move_left: 'Vänster',
   move_right: 'Höger',
   move_up: 'Upp',

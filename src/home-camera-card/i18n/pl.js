@@ -26,6 +26,8 @@ export default {
   pending: 'Aktualizowanie…',
   sound_on: 'Włącz dźwięk',
   sound_off: 'Wycisz',
+  pip: 'Obraz w obrazie',
+  kind_still: 'Obraz statyczny',
   move_left: 'W lewo',
   move_right: 'W prawo',
   move_up: 'W górę',

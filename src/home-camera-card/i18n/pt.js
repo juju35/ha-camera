@@ -26,6 +26,8 @@ export default {
   pending: 'A atualizar…',
   sound_on: 'Ativar som',
   sound_off: 'Desativar som',
+  pip: 'Imagem na imagem',
+  kind_still: 'Imagem fixa',
   move_left: 'Para a esquerda',
   move_right: 'Para a direita',
   move_up: 'Para cima',

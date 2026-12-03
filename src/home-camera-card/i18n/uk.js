@@ -26,6 +26,8 @@ export default {
   pending: 'Оновлення…',
   sound_on: 'Увімкнути звук',
   sound_off: 'Вимкнути звук',
+  pip: 'Картинка в картинці',
+  kind_still: 'Статичне зображення',
   move_left: 'Ліворуч',
   move_right: 'Праворуч',
   move_up: 'Вгору',

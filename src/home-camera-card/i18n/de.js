@@ -26,6 +26,8 @@ export default {
   pending: 'Wird aktualisiert…',
   sound_on: 'Ton einschalten',
   sound_off: 'Ton ausschalten',
+  pip: 'Bild-in-Bild',
+  kind_still: 'Standbild',
   move_left: 'Nach links',
   move_right: 'Nach rechts',
   move_up: 'Nach oben',

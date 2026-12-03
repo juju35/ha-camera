@@ -26,6 +26,8 @@ export default {
   pending: 'Updating…',
   sound_on: 'Unmute',
   sound_off: 'Mute',
+  pip: 'Picture in picture',
+  kind_still: 'Still',
   move_left: 'Left',
   move_right: 'Right',
   move_up: 'Up',

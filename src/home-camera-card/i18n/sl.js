@@ -26,6 +26,8 @@ export default {
   pending: 'Posodabljanje…',
   sound_on: 'Vklopi zvok',
   sound_off: 'Izklopi zvok',
+  pip: 'Slika v sliki',
+  kind_still: 'Mirujoča slika',
   move_left: 'Levo',
   move_right: 'Desno',
   move_up: 'Gor',
