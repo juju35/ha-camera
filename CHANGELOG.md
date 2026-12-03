@@ -3,7 +3,7 @@
 ## 4.13.0 - 2026-12-03
 
 ### Features
-- **Picture in picture**: a button on every tile, between sound and Frigate, and in fullscreen before the exit button, where the browser offers it (Chrome, Edge, Safari). WebRTC and HLS streams go picture in picture directly; MJPEG streams and the refreshed stills of cameras without a live stream through a canvas redrawn 4 times a second. Pressed again, or on another camera, it closes.
+- **Picture in picture**: a button on every tile, between sound and Frigate, and in fullscreen before the exit button, where the browser offers it (Chrome, Edge, Safari). WebRTC and HLS streams go picture in picture directly; MJPEG streams and the refreshed stills of cameras without a live stream through a canvas redrawn 4 times a second. Pressed again, or on another camera, it closes. The camera in picture in picture keeps playing while you switch to another app or tab or scroll the card away (other cameras still pause); the button is hidden on a camera that is off.
 - **Stream badge**: the camera's name pill says what plays — WebRTC, HLS, MJPEG or Still — as Home Assistant 2026.12's own camera player does.
 - **Screen kept awake in fullscreen** (Screen Wake Lock, where the browser offers it), released on the way out.
 

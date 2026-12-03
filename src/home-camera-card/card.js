@@ -695,6 +695,8 @@ export class HomeCameraCard extends HTMLElement {
   // Nothing live while the page is hidden (other tab, phone locked) or the card is off screen. A tile in
   // fullscreen keeps playing when the card itself is scrolled away (the browser's fullscreen may report it so).
   _paused(tile) {
+    // The camera in picture in picture keeps playing in its window: another app, another tab or scrolled away
+    if (tile && tile === this._pipTile) return false;
     if (document.visibilityState === 'hidden') return true;
     return !!this._offscreen && !(tile && this._fullscreen(tile));
   }
@@ -1461,6 +1463,14 @@ export class HomeCameraCard extends HTMLElement {
       else if (video.webkitSetPresentationMode) {
         video.webkitSetPresentationMode(video.webkitPresentationMode === 'picture-in-picture' ? 'inline' : 'picture-in-picture');
       }
+      this._pipTile = tile;
+      const left = () => {
+        if (this._pipTile !== tile) return;
+        this._pipTile = null;
+        this._syncLive();
+      };
+      video.addEventListener('leavepictureinpicture', left, { once: true });
+      video.addEventListener('webkitpresentationmodechanged', () => video.webkitPresentationMode !== 'picture-in-picture' && left());
     } catch (_err) {
       this._stopPipCanvas();
     }
@@ -2101,6 +2111,7 @@ export class HomeCameraCard extends HTMLElement {
       '.label .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.label .kind { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 500; letter-spacing: 0.02em; background: rgba(255,255,255,0.18); }' +
       '.label .kind[hidden] { display: none; }' +
+      '.tile.off .tools .btn.pip { display: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label { font-size: 15px; padding: 5px 14px 5px 12px; left: max(16px, env(safe-area-inset-left));' +
       ' bottom: max(16px, env(safe-area-inset-bottom)); }' +
