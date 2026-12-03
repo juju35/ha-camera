@@ -54,7 +54,9 @@ export function hcNative(hass, id) {
     hcNativeIndex.set(reg, index);
   }
   if (index.has(id)) return index.get(id);
-  const area = (e) => e?.area_id || hass.devices?.[e?.device_id]?.area_id || null;
+  // A child device (Home Assistant 2026.12) without an area of its own: its parent's
+  const devArea = (d) => d?.area_id || hass.devices?.[d?.via_device_id]?.area_id;
+  const area = (e) => e?.area_id || devArea(hass.devices?.[e?.device_id]) || null;
   const name = (e) => {
     const dev = hass.devices?.[e?.device_id];
     return e?.name || dev?.name_by_user || dev?.name || hass.states?.[e?.entity_id]?.attributes?.friendly_name || e?.entity_id;
