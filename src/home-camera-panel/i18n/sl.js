@@ -35,6 +35,7 @@ export default {
   move: 'Premakni {c} (povleci ali puščice)',
   tag_motion: 'Gibanje',
   tag_privacy: 'Zasebnost',
+  tag_notify: 'Obvestila',
   none_shown: 'Še ni prikazanih kamer: dodajte zgoraj najdene.',
   toolbar: 'Skrij zgornjo vrstico',
   toolbar_never: 'Ne',

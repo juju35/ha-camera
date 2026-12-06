@@ -35,6 +35,7 @@ export default {
   move: 'Move {c} (drag, or the arrow keys)',
   tag_motion: 'Motion',
   tag_privacy: 'Privacy',
+  tag_notify: 'Notifications',
   none_shown: 'No camera shown yet: add the ones found above.',
   toolbar: 'Hide the top bar',
   toolbar_never: 'No',

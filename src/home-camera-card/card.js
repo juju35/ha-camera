@@ -1077,7 +1077,8 @@ export class HomeCameraCard extends HTMLElement {
             const label = lockable ? '' : single ? this._t('notifications') : cam.short;
             out += this._chip(`bell ${b.cls}`, `${attrsOf(cam.notify, b)} aria-label="${hcEsc(b.title)}"`, b.icon, label, b.title);
           }
-          return out;
+          // Both: one joined pill that wraps as a whole, so the bell never strays from its camera's badge.
+          return lockable && cam.notify ? `<span class="pair">${out}</span>` : out;
         })
         .join('');
     }
@@ -2076,6 +2077,10 @@ export class HomeCameraCard extends HTMLElement {
       // Notifications bell: neutral while on, greyed and struck through while off (it never hides the camera).
       ':is(.chip, .toggle).bell.mute { color: var(--secondary-text-color); }' +
       '.chip.solo-icon { padding: 1px 7px; }' +
+      // A camera's privacy badge and its bell: two halves of one pill, a hairline apart, never split by a wrap.
+      '.pair { display: inline-flex; gap: 2px; min-width: 0; max-width: 100%; }' +
+      '.pair > .chip:first-child { border-top-right-radius: 4px; border-bottom-right-radius: 4px; min-width: 0; }' +
+      '.pair > .chip:last-child { border-top-left-radius: 4px; border-bottom-left-radius: 4px; flex: none; }' +
       // Switch unavailable: greyed out, and a tap does nothing.
       ':is(.chip, .toggle).dis { opacity: 0.5; cursor: not-allowed; color: var(--secondary-text-color); }' +
       '.chip:focus-visible, .toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +

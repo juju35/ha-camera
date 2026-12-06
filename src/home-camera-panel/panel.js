@@ -821,6 +821,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (c.motion) tags.push(`<span class="tag good">${esc(this._t('tag_motion'))}</span>`);
     if (c.ptz) tags.push('<span class="tag">PTZ</span>');
     if (c.privacy || c.power) tags.push(`<span class="tag">${esc(this._t('tag_privacy'))}</span>`);
+    if (c.notify) tags.push(`<span class="tag">${esc(this._t('tag_notify'))}</span>`);
     var open = this._editing === i;
     return `<button class="drag" draggable="true" data-move="${i}" aria-label="${esc(this._t('move', { c: name }))}" title="${esc(this._t('move', { c: name }))}"><ha-icon icon="mdi:drag-vertical"></ha-icon></button>
       <span class="ic ${off ? 'bad' : 'good'}"><ha-icon icon="${off ? 'mdi:cctv-off' : 'mdi:cctv'}"></ha-icon></span>

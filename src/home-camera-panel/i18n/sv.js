@@ -35,6 +35,7 @@ export default {
   move: 'Flytta {c} (dra eller piltangenter)',
   tag_motion: 'Rörelse',
   tag_privacy: 'Integritet',
+  tag_notify: 'Aviseringar',
   none_shown: 'Inga kameror visas ännu: lägg till de som hittats ovan.',
   toolbar: 'Dölj det övre fältet',
   toolbar_never: 'Nej',

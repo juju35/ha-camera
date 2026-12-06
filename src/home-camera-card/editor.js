@@ -2,7 +2,7 @@
 import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'ptz', 'preset', 'motion', 'controls_from', 'player'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'motion', 'ptz', 'preset', 'controls_from', 'player'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {

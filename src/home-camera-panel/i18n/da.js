@@ -35,6 +35,7 @@ export default {
   move: 'Flyt {c} (træk eller piletaster)',
   tag_motion: 'Bevægelse',
   tag_privacy: 'Privatliv',
+  tag_notify: 'Notifikationer',
   none_shown: 'Ingen kameraer vist endnu: tilføj dem, der er fundet ovenfor.',
   toolbar: 'Skjul den øverste bjælke',
   toolbar_never: 'Nej',

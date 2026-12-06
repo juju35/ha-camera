@@ -35,6 +35,7 @@ export default {
   move: 'Déplacer {c} (glisser, ou les flèches du clavier)',
   tag_motion: 'Mouvement',
   tag_privacy: 'Confidentialité',
+  tag_notify: 'Notifications',
   none_shown: 'Aucune caméra affichée : ajoutez celles trouvées ci-dessus.',
   toolbar: 'Masquer la barre du haut',
   toolbar_never: 'Non',

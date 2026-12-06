@@ -35,6 +35,7 @@ export default {
   move: 'Přesunout {c} (přetažením nebo šipkami)',
   tag_motion: 'Pohyb',
   tag_privacy: 'Soukromí',
+  tag_notify: 'Oznámení',
   none_shown: 'Zatím se nezobrazuje žádná kamera: přidejte nalezené výše.',
   toolbar: 'Skrýt horní lištu',
   toolbar_never: 'Ne',

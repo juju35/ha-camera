@@ -81,7 +81,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 - Header with the number of cameras live and hidden, and an **HD / SD** switch
 - **Illustrated header** (90 px, full and mini card): a camera on a wall over a parquet strip, drawn in the cards' state — *live* (red recording light, field of view), *motion detected* (someone framed in the field of view, amber), *privacy* (lens shut) or *offline* (greyed camera, no signal); the header icon's colour follows the same state; night picture with a dark theme, day picture with a light theme; animations stop with *reduce motion*; `illustration: false` brings the classic header back
 - One badge per camera: a red live dot while it films, a green lock while it is hidden; tap to toggle its privacy switch (or its smart plug); greyed out, and ignoring taps, while that switch is unavailable (camera offline)
-- **Detection notifications switch** (`notify`): a bell badge next to the camera's privacy badge (a round bell button by the privacy toggle with a single camera) toggles the `switch` or `input_boolean` your notification automations check — struck through while off; it never hides the image
+- **Detection notifications switch** (`notify`): a bell joined to the camera's privacy badge (a round bell button by the privacy toggle with a single camera) toggles the `switch` or `input_boolean` your notification automations check — struck through while off; it never hides the image
 - Each image carries its name with a live dot; when every camera is hidden, a panel says how to bring one back
 - **Motion badge**: a pulsing amber sensor icon on the image's name (and on the mini card's snapshot) while a motion, occupancy or person sensor of the camera's device is on
 - A single camera: its name is the title, a round *Disable* / *Enable* icon button sits on the right and the HD / SD badge under the title
@@ -256,7 +256,7 @@ The mini card takes the same options as the full card except `layout`, plus `zoo
 | `columns` | ❌ | `2` | Columns of the grid |
 | `aspect_ratio` | ❌ | `16:9` | Shape of the tiles (`16:9`, `4:3`, `1:1`…); the image fills the tile |
 | `show_summary` | ❌ | `true` | Summary line under the title |
-| `show_badges` | ❌ | `true` | Privacy badges under the header |
+| `show_badges` | ❌ | `true` | Privacy badges and notification bells under the header (with a single camera, its round toggles) |
 | `show_header` | ❌ | `true` | Full card, YAML only: `false` leaves out the header (title, status, HD / SD, summary) and keeps the privacy badges — what the Cameras panel uses, its top bar carrying the rest |
 | `show_motion` | ❌ | `true` | Motion badge on the images while a camera's motion sensor is on |
 | `illustration` | ❌ | `true` | Both cards: the illustrated header (a camera on a wall drawn in the cards' state); `false` for the classic header |
@@ -275,7 +275,7 @@ The mini card takes the same options as the full card except `layout`, plus `zoo
 | `sd` | Camera entity shown in SD; defaults to the `*_sd_stream` next to a `*_hd_stream` camera, else the lightest stream camera of the same device (Fluent, Low, substream…), else the HD one |
 | `privacy` | Switch hiding the camera when **on**, or a camera entity (the camera itself) hiding it when **off**; defaults to the `switch.*_privacy` / `*_privacy_mode` of the camera's device, else the camera itself when it can be turned off (Arlo, Netatmo), `false` for none |
 | `power` | Switch (smart plug) hiding the camera when **off** |
-| `notify` | `switch` or `input_boolean` turning the camera's detection notifications on and off (used by your own notification automations): a bell badge next to its privacy badge (a round bell button by the privacy toggle with a single camera), struck through while off; it never hides the camera |
+| `notify` | `switch` or `input_boolean` turning the camera's detection notifications on and off (used by your own notification automations): a bell joined to its privacy badge (a round bell button by the privacy toggle with a single camera), struck through while off; it never hides the camera |
 | `ptz` | PTZ buttons: a prefix (`button.x_move` → `button.x_move_left`, `_right`, `_up`, `_down`), an object `{left, right, up, down, stop}` (with `stop`, a move lasts from the press to the release), `onvif` (`onvif.ptz`), `frigate` (a Frigate camera moved by `frigate.ptz`, ONVIF), or `false`; defaults to the `button.*_move_*`, else `button.*_ptz_*` (and `ptz_stop`), of the camera's device (`auto`) |
 | `preset` | `select` of the camera's saved positions, shown with the arrows; defaults to the `select.*_ptz_preset` of the camera's device, `false` for none |
 | `controls_from` | Camera whose device carries the privacy switch, PTZ buttons (and motion sensors, when the camera has none); a Frigate camera defaults to its native camera (the only one of its area, else the one of its area with its name), `false` for none |

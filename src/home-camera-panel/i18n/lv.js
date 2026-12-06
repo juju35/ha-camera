@@ -35,6 +35,7 @@ export default {
   move: 'Pārvietot {c} (velkot vai ar bultiņām)',
   tag_motion: 'Kustība',
   tag_privacy: 'Privātums',
+  tag_notify: 'Paziņojumi',
   none_shown: 'Vēl nav rādītu kameru: pievienojiet iepriekš atrastās.',
   toolbar: 'Paslēpt augšējo joslu',
   toolbar_never: 'Nē',

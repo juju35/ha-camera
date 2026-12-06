@@ -35,6 +35,7 @@ export default {
   move: 'Sposta {c} (trascina o tasti freccia)',
   tag_motion: 'Movimento',
   tag_privacy: 'Privacy',
+  tag_notify: 'Notifiche',
   none_shown: 'Ancora nessuna telecamera mostrata: aggiungi quelle trovate sopra.',
   toolbar: 'Nascondi la barra superiore',
   toolbar_never: 'No',

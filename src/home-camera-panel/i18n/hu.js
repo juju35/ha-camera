@@ -35,6 +35,7 @@ export default {
   move: '{c} áthelyezése (húzással vagy nyílbillentyűkkel)',
   tag_motion: 'Mozgás',
   tag_privacy: 'Adatvédelem',
+  tag_notify: 'Értesítések',
   none_shown: 'Még nincs megjelenített kamera: add hozzá a fent találtakat.',
   toolbar: 'Felső sáv elrejtése',
   toolbar_never: 'Nem',

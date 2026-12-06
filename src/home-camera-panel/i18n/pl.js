@@ -35,6 +35,7 @@ export default {
   move: 'Przenieś {c} (przeciągnij lub strzałki)',
   tag_motion: 'Ruch',
   tag_privacy: 'Prywatność',
+  tag_notify: 'Powiadomienia',
   none_shown: 'Brak wyświetlanych kamer: dodaj znalezione powyżej.',
   toolbar: 'Ukryj górny pasek',
   toolbar_never: 'Nie',
