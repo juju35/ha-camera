@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Botões de deteção e gravação',
   ptz_preset: 'Posição guardada',
   cf_preset: 'Posição guardada',
+  cf_notify: 'Interruptor das notificações de deteção',
+  notify_on: '{c}: notificações ativas, toque para as desativar',
+  notify_off: '{c}: notificações desativadas, toque para as ativar',
+  notify_unavailable: '{c}: notificações indisponíveis',
+  notifications: 'Notificações',
 };

@@ -147,6 +147,9 @@ for (const [key, name, , privacy] of CAMS) {
 }
 // Someone walks through the living room: its motion badge shows.
 add("binary_sensor.living_room_motion", "on", "living_room", { device_class: "motion" });
+// Detection notifications: muted for the living room (its bell struck through), on for the kids' room.
+add("input_boolean.living_room_notifications", "off", "living_room");
+add("input_boolean.kids_room_notifications", "on", "kids_room");
 add("camera.terrace", "streaming", "terrace", { friendly_name: "Terrace", supported_features: 2 });
 add("switch.terrace_camera_plug", "on", "plug");
 add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
@@ -195,7 +198,12 @@ window.frigateWS = (events) => async (msg) => {
 const config = {
   quality_entity: "input_select.camera_quality",
   cameras: [
-    ...CAMS.map(([key, name, short]) => ({ camera: `camera.${key}_hd_stream`, name, short_name: short })),
+    ...CAMS.map(([key, name, short]) => ({
+      camera: `camera.${key}_hd_stream`,
+      name,
+      short_name: short,
+      ...(key === "living_room" ? { notify: "input_boolean.living_room_notifications" } : {}),
+    })),
     { camera: "camera.terrace", name: "Terrace", power: "switch.terrace_camera_plug" },
   ],
 };
@@ -208,9 +216,9 @@ const SHOTS = [
   // The pan & tilt arrows open on the first camera.
   { file: "card-ptz", theme: "light", lang: "en", ptz: true },
   { file: "card-ptz-dark", theme: "dark", lang: "en", ptz: true },
-  // A single camera: its name as the title, the privacy toggle on the right.
-  { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room" }] } },
-  { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room" }] } },
+  // A single camera: its name as the title, its notifications bell and privacy toggle on the right.
+  { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
+  { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
   // Every camera hidden.
   { file: "card-hidden", theme: "dark", lang: "en", hidden: true },
   { file: "card-hidden-light", theme: "light", lang: "en", hidden: true },

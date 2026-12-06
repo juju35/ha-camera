@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Przyciski wykrywania i nagrywania',
   ptz_preset: 'Zapisana pozycja',
   cf_preset: 'Zapisana pozycja',
+  cf_notify: 'Przełącznik powiadomień o wykryciu',
+  notify_on: '{c}: powiadomienia włączone, dotknij, aby je wyłączyć',
+  notify_off: '{c}: powiadomienia wyłączone, dotknij, aby je włączyć',
+  notify_unavailable: '{c}: powiadomienia niedostępne',
+  notifications: 'Powiadomienia',
 };

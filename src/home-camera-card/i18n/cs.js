@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Tlačítka detekce a nahrávání',
   ptz_preset: 'Uložená poloha',
   cf_preset: 'Uložená poloha',
+  cf_notify: 'Přepínač oznámení o detekci',
+  notify_on: '{c}: oznámení zapnuta, klepnutím je vypnete',
+  notify_off: '{c}: oznámení vypnuta, klepnutím je zapnete',
+  notify_unavailable: '{c}: oznámení nedostupná',
+  notifications: 'Oznámení',
 };

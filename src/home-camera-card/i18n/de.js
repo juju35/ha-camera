@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Tasten für Erkennung und Aufnahme',
   ptz_preset: 'Gespeicherte Position',
   cf_preset: 'Gespeicherte Position',
+  cf_notify: 'Schalter für Erkennungsbenachrichtigungen',
+  notify_on: '{c}: Benachrichtigungen an, tippen zum Ausschalten',
+  notify_off: '{c}: Benachrichtigungen aus, tippen zum Einschalten',
+  notify_unavailable: '{c}: Benachrichtigungen nicht verfügbar',
+  notifications: 'Benachrichtigungen',
 };

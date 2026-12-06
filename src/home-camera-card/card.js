@@ -843,6 +843,8 @@ export class HomeCameraCard extends HTMLElement {
         this._hidden(cam),
         this._target(cam),
         this._usable(this._target(cam)),
+        cam.notify,
+        cam.notify && this._state(cam.notify),
       ]),
     ]);
     if (headSig !== this._headSig) {
@@ -997,9 +999,10 @@ export class HomeCameraCard extends HTMLElement {
   // A badge: an icon, or the red live dot when icon is null.
   _chip(cls, attrs, icon, label, title) {
     const mark = icon ? `<ha-icon icon="${icon}"></ha-icon>` : '<span class="dot"></span>';
+    // No label: the icon alone (its meaning in the tooltip and the aria-label)
     return (
-      `<span class="chip ${cls}" ${attrs} role="button" tabindex="0" title="${hcEsc(title)}">` +
-      `${mark}<span>${hcEsc(label)}</span></span>`
+      `<span class="chip ${cls}${label ? '' : ' solo-icon'}" ${attrs} role="button" tabindex="0" title="${hcEsc(title)}">` +
+      `${mark}${label ? `<span>${hcEsc(label)}</span>` : ''}</span>`
     );
   }
 
@@ -1040,19 +1043,41 @@ export class HomeCameraCard extends HTMLElement {
     };
     // Badges: a live camera shows the red dot, a hidden one its lock.
     const badgeIcon = (l) => (l.cls === 'exposed' ? null : l.icon);
+    // Its detection notifications switch (`notify`): a bell, struck through while off. It never hides the camera.
+    const bell = (cam) => {
+      if (this._isPending(cam.notify)) return { cls: 'pending', icon: 'mdi:loading', title: this._t('pending') };
+      if (!this._usable(cam.notify)) return { cls: 'dis', icon: 'mdi:bell-cancel', title: this._t('notify_unavailable', { c: cam.name }) };
+      const on = this._state(cam.notify) === 'on';
+      return {
+        cls: on ? 'notify' : 'mute',
+        icon: on ? 'mdi:bell' : 'mdi:bell-off',
+        title: this._t(on ? 'notify_on' : 'notify_off', { c: cam.name }),
+      };
+    };
+    const attrsOf = (id, l, extra = '') => `data-toggle="${hcEsc(id)}"${l.cls === 'dis' ? ' aria-disabled="true"' : ''}${extra}`;
 
     let badges = '';
     if (c.show_badges) {
       badges = cams
-        .filter((cam) => cam.privacy || cam.power)
+        .filter((cam) => cam.privacy || cam.power || cam.notify)
         .map((cam) => {
-          const l = lock(cam);
-          const target = this._target(cam);
-          const label = single ? this._t(this._hidden(cam) ? 'enable' : 'disable') : cam.short;
-          // On the wall, the badge of a camera in motion turns amber (toggled in place by _syncMotion)
-          const motion = this._wall && cam.motion.length ? ` data-motion="${hcEsc(cam.motion.join(' '))}"` : '';
-          const attrs = `data-toggle="${hcEsc(target)}"${l.cls === 'dis' ? ' aria-disabled="true"' : ''}${motion}`;
-          return this._chip(l.cls, attrs, badgeIcon(l), label, l.title);
+          let out = '';
+          const lockable = cam.privacy || cam.power;
+          if (lockable) {
+            const l = lock(cam);
+            const label = single ? this._t(this._hidden(cam) ? 'enable' : 'disable') : cam.short;
+            // On the wall, the badge of a camera in motion turns amber (toggled in place by _syncMotion)
+            const motion = this._wall && cam.motion.length ? ` data-motion="${hcEsc(cam.motion.join(' '))}"` : '';
+            out += this._chip(l.cls, attrsOf(this._target(cam), l, motion), badgeIcon(l), label, l.title);
+          }
+          if (cam.notify) {
+            // Right after the camera's privacy badge, the bell alone (its camera named in the tooltip); the
+            // camera's short name when it has no privacy badge to sit by.
+            const b = bell(cam);
+            const label = lockable ? '' : single ? this._t('notifications') : cam.short;
+            out += this._chip(`bell ${b.cls}`, `${attrsOf(cam.notify, b)} aria-label="${hcEsc(b.title)}"`, b.icon, label, b.title);
+          }
+          return out;
         })
         .join('');
     }
@@ -1067,14 +1092,21 @@ export class HomeCameraCard extends HTMLElement {
       // Icon only, the size of the header icon; the text stays in the tooltip and for screen readers.
       // Same marks as the badges: the red live dot while the camera films, the lock while it is hidden.
       const cam = cams[0];
-      const l = lock(cam);
-      const label = l.cls === 'pending' || l.cls === 'dis' ? l.title : this._t(this._hidden(cam) ? 'enable' : 'disable');
-      right = '';
-      side =
-        `<span class="toggle ${l.cls}" data-toggle="${hcEsc(this._target(cam))}" role="button" tabindex="0"` +
-        (l.cls === 'dis' ? ' aria-disabled="true"' : '') +
+      const round = (cls, id, l, label, icon) =>
+        `<span class="toggle ${cls}" ${attrsOf(id, l)} role="button" tabindex="0"` +
         ` title="${hcEsc(label)}" aria-label="${hcEsc(label)}">` +
-        `${badgeIcon(l) ? `<ha-icon icon="${l.icon}"></ha-icon>` : '<span class="dot"></span>'}</span>`;
+        `${icon ? `<ha-icon icon="${icon}"></ha-icon>` : '<span class="dot"></span>'}</span>`;
+      right = '';
+      // The notifications bell first, then the privacy toggle at the card's edge, where it always was.
+      if (cam.notify) {
+        const b = bell(cam);
+        side += round(`bell ${b.cls}`, cam.notify, b, b.title, b.icon);
+      }
+      if (cam.privacy || cam.power) {
+        const l = lock(cam);
+        const label = l.cls === 'pending' || l.cls === 'dis' ? l.title : this._t(this._hidden(cam) ? 'enable' : 'disable');
+        side += round(l.cls, this._target(cam), l, label, badgeIcon(l));
+      }
       if (visible.length) sub = `<div class="chips sub">${quality}</div>`;
       badges = '';
     }
@@ -2041,6 +2073,9 @@ export class HomeCameraCard extends HTMLElement {
       '.chip.private { background: color-mix(in srgb, var(--hc-on) 16%, transparent); color: var(--hc-on-ink); }' +
       ':is(.chip, .toggle).private:hover { background: color-mix(in srgb, var(--hc-on) 24%, transparent); }' +
       '.chip.pending { cursor: progress; color: var(--secondary-text-color); }' +
+      // Notifications bell: neutral while on, greyed and struck through while off (it never hides the camera).
+      ':is(.chip, .toggle).bell.mute { color: var(--secondary-text-color); }' +
+      '.chip.solo-icon { padding: 1px 7px; }' +
       // Switch unavailable: greyed out, and a tap does nothing.
       ':is(.chip, .toggle).dis { opacity: 0.5; cursor: not-allowed; color: var(--secondary-text-color); }' +
       '.chip:focus-visible, .toggle:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
@@ -2061,6 +2096,7 @@ export class HomeCameraCard extends HTMLElement {
       ':host([wall]) .head > .chips.badges { margin-top: 12px; gap: 8px; }' +
       ':host([wall]) .head > .badges .chip { font-size: 13px; line-height: 20px; padding: 7px 14px 7px 12px; border-radius: 17px; gap: 8px; }' +
       ':host([wall]) .head > .badges .chip ha-icon { --mdc-icon-size: 16px; }' +
+      ':host([wall]) .head > .badges .chip.solo-icon { padding: 7px 12px; }' +
       ':host([wall]) .head > .badges .chip .dot { width: 8px; height: 8px; }' +
       // A camera in motion: its badge and its tile in amber.
       ':host([wall]) .chip.motion:not(.private):not(.dis) { background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent);' +
