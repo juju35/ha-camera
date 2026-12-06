@@ -395,6 +395,67 @@ test("the header follows the badge target when the power comes back elsewhere wh
   assert.deepEqual(toggles(), ["switch.terrace_privacy"]);
 });
 
+test("the notifications bell toggles its switch and never hides the camera", () => {
+  const states = { "camera.terrace": "idle", "switch.terrace_privacy": "off", "input_boolean.terrace_notify": "on" };
+  const cam = { camera: "camera.terrace", privacy: "switch.terrace_privacy", notify: "input_boolean.terrace_notify" };
+
+  // Single camera: the bell, then the privacy toggle at the edge.
+  const one = headCard([cam], states);
+  assert.deepEqual(one.render(), ["input_boolean.terrace_notify", "switch.terrace_privacy"]);
+  assert.match(one.card.shadowRoot.querySelector(".head").innerHTML, /class="toggle bell notify"[^>]*title="camera.terrace: notifications on, tap to turn them off"/);
+  one.tap("input_boolean.terrace_notify");
+  assert.deepEqual(one.calls, ["input_boolean.toggle input_boolean.terrace_notify"]);
+
+  // Off: struck-through bell, and the camera stays on screen.
+  const off = headCard([cam], { ...states, "input_boolean.terrace_notify": "off" });
+  off.render();
+  assert.match(off.card.shadowRoot.querySelector(".head").innerHTML, /class="toggle bell mute"[^>]*><ha-icon icon="mdi:bell-off">/);
+  assert.equal(off.card._hidden(off.card._cameras()[0]), false);
+
+  // Several cameras: an icon-only bell chip right after the camera's privacy badge; a camera with only a bell
+  // gets its name on it.
+  const many = headCard([cam, { camera: "camera.garage", notify: "switch.garage_notify" }], {
+    ...states,
+    "camera.garage": "idle",
+    "switch.garage_notify": "unavailable",
+  });
+  assert.deepEqual(many.render(), ["switch.terrace_privacy", "input_boolean.terrace_notify", "switch.garage_notify"]);
+  const html = many.card.shadowRoot.querySelector(".head").innerHTML;
+  assert.match(html, /class="chip bell notify solo-icon" data-toggle="input_boolean\.terrace_notify"/);
+  assert.match(html, /class="chip bell dis" data-toggle="switch\.garage_notify" aria-disabled="true"[^>]*>.*?<span>camera.garage<\/span>/);
+  many.tap("switch.garage_notify");
+  assert.deepEqual(many.calls, []);
+  // The terrace's privacy badge and bell form one pair (they wrap together); the garage's lone bell does not.
+  assert.match(html, /<span class="pair"><span class="chip exposed" data-toggle="switch\.terrace_privacy".*?<\/span><\/span><span class="chip bell notify solo-icon".*?<\/span><\/span><span class="chip bell dis"/);
+  assert.equal((html.match(/class="pair"/g) || []).length, 1);
+});
+
+test("the bell spins while its switch answers, and stays a badge on a single camera's video wall", () => {
+  const states = { "camera.terrace": "idle", "switch.terrace_privacy": "off", "input_boolean.terrace_notify": "on" };
+  const cam = { camera: "camera.terrace", privacy: "switch.terrace_privacy", notify: "input_boolean.terrace_notify" };
+  const { card, render, tap, calls } = headCard([cam], states);
+  render();
+  tap("input_boolean.terrace_notify");
+  render();
+  const head = () => card.shadowRoot.querySelector(".head").innerHTML;
+  assert.match(head(), /class="toggle bell pending" data-toggle="input_boolean\.terrace_notify"[^>]*><ha-icon icon="mdi:loading">/);
+  // A second tap while pending does nothing; the privacy toggle stays usable meanwhile.
+  tap("input_boolean.terrace_notify");
+  assert.deepEqual(calls, ["input_boolean.toggle input_boolean.terrace_notify"]);
+  assert.match(head(), /class="toggle exposed" data-toggle="switch\.terrace_privacy"/);
+  // Home Assistant answers: the struck-through bell.
+  card._hass.states["input_boolean.terrace_notify"].state = "off";
+  card._update();
+  assert.match(head(), /class="toggle bell mute"/);
+
+  // Video wall: badges under the banner (no round toggles), the bell joined to the Disable badge.
+  const wall = headCard([cam], states, { layout: "wall" });
+  wall.render();
+  const html = wall.card.shadowRoot.querySelector(".head").innerHTML;
+  assert.doesNotMatch(html, /class="toggle/);
+  assert.match(html, /<span class="pair"><span class="chip exposed"[^>]*>.*?<span>Disable<\/span><\/span><span class="chip bell notify solo-icon"/);
+});
+
 // The header summary of a card with `live` cameras filming and `hidden` ones hidden by their privacy switch.
 function summaryOf(language, live, hidden) {
   const cameras = [];

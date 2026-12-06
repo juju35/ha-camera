@@ -35,6 +35,7 @@ export default {
   move: 'Pomeri {c} (prevuci ili strelice)',
   tag_motion: 'Pokret',
   tag_privacy: 'Privatnost',
+  tag_notify: 'Obaveštenja',
   none_shown: 'Još nema prikazanih kamera: dodajte pronađene iznad.',
   toolbar: 'Sakrij gornju traku',
   toolbar_never: 'Ne',

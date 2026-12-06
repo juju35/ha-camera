@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Knappar för detektering och inspelning',
   ptz_preset: 'Sparad position',
   cf_preset: 'Sparad position',
+  cf_notify: 'Brytare för detekteringsaviseringar',
+  notify_on: '{c}: aviseringar på, tryck för att stänga av dem',
+  notify_off: '{c}: aviseringar av, tryck för att slå på dem',
+  notify_unavailable: '{c}: aviseringar otillgängliga',
+  notifications: 'Aviseringar',
 };

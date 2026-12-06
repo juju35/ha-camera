@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Pulsanti rilevamento e registrazione',
   ptz_preset: 'Posizione salvata',
   cf_preset: 'Posizione salvata',
+  cf_notify: 'Interruttore notifiche di rilevamento',
+  notify_on: '{c}: notifiche attive, tocca per disattivarle',
+  notify_off: '{c}: notifiche disattivate, tocca per attivarle',
+  notify_unavailable: '{c}: notifiche non disponibili',
+  notifications: 'Notifiche',
 };

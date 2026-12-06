@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Butoane de detecție și înregistrare',
   ptz_preset: 'Poziție salvată',
   cf_preset: 'Poziție salvată',
+  cf_notify: 'Comutator notificări de detecție',
+  notify_on: '{c}: notificări activate, atingeți pentru a le dezactiva',
+  notify_off: '{c}: notificări dezactivate, atingeți pentru a le activa',
+  notify_unavailable: '{c}: notificări indisponibile',
+  notifications: 'Notificări',
 };

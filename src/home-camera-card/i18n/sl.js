@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Gumba za zaznavanje in snemanje',
   ptz_preset: 'Shranjen položaj',
   cf_preset: 'Shranjen položaj',
+  cf_notify: 'Stikalo obvestil o zaznavanju',
+  notify_on: '{c}: obvestila vklopljena, tapnite za izklop',
+  notify_off: '{c}: obvestila izklopljena, tapnite za vklop',
+  notify_unavailable: '{c}: obvestila niso na voljo',
+  notifications: 'Obvestila',
 };

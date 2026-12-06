@@ -35,6 +35,7 @@ export default {
   move: '{c} verschieben (ziehen oder Pfeiltasten)',
   tag_motion: 'Bewegung',
   tag_privacy: 'Privatsphäre',
+  tag_notify: 'Benachrichtigungen',
   none_shown: 'Noch keine Kamera angezeigt: füge die oben gefundenen hinzu.',
   toolbar: 'Obere Leiste ausblenden',
   toolbar_never: 'Nein',

@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Knapper til registrering og optagelse',
   ptz_preset: 'Gemt position',
   cf_preset: 'Gemt position',
+  cf_notify: 'Kontakt til registreringsnotifikationer',
+  notify_on: '{c}: notifikationer til, tryk for at slå dem fra',
+  notify_off: '{c}: notifikationer fra, tryk for at slå dem til',
+  notify_unavailable: '{c}: notifikationer utilgængelige',
+  notifications: 'Notifikationer',
 };

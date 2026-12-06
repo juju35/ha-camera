@@ -35,6 +35,7 @@ export default {
   move: 'Mover {c} (arrastrar o teclas de flecha)',
   tag_motion: 'Movimiento',
   tag_privacy: 'Privacidad',
+  tag_notify: 'Notificaciones',
   none_shown: 'Aún no se muestra ninguna cámara: añade las encontradas arriba.',
   toolbar: 'Ocultar la barra superior',
   toolbar_never: 'No',

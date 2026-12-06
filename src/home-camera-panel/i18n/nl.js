@@ -35,6 +35,7 @@ export default {
   move: '{c} verplaatsen (slepen of pijltjestoetsen)',
   tag_motion: 'Beweging',
   tag_privacy: 'Privacy',
+  tag_notify: 'Meldingen',
   none_shown: "Nog geen camera's getoond: voeg de hierboven gevonden toe.",
   toolbar: 'Bovenste balk verbergen',
   toolbar_never: 'Nee',

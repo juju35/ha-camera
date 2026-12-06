@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Detection and recording buttons',
   ptz_preset: 'Preset position',
   cf_preset: 'Preset position',
+  cf_notify: 'Detection notifications switch',
+  notify_on: '{c}: notifications on, tap to turn them off',
+  notify_off: '{c}: notifications off, tap to turn them on',
+  notify_unavailable: '{c}: notifications unavailable',
+  notifications: 'Notifications',
 };

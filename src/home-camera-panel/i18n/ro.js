@@ -35,6 +35,7 @@ export default {
   move: 'Mută {c} (trage sau tastele săgeți)',
   tag_motion: 'Mișcare',
   tag_privacy: 'Confidențialitate',
+  tag_notify: 'Notificări',
   none_shown: 'Nicio cameră afișată încă: adăugați-le pe cele găsite mai sus.',
   toolbar: 'Ascunde bara de sus',
   toolbar_never: 'Nu',

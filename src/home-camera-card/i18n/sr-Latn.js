@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Dugmad za detekciju i snimanje',
   ptz_preset: 'Sačuvana pozicija',
   cf_preset: 'Sačuvana pozicija',
+  cf_notify: 'Prekidač obaveštenja o detekciji',
+  notify_on: '{c}: obaveštenja uključena, dodirnite da ih isključite',
+  notify_off: '{c}: obaveštenja isključena, dodirnite da ih uključite',
+  notify_unavailable: '{c}: obaveštenja nedostupna',
+  notifications: 'Obaveštenja',
 };

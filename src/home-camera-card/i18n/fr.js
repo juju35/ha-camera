@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Boutons détection et enregistrement',
   ptz_preset: 'Position enregistrée',
   cf_preset: 'Position enregistrée',
+  cf_notify: 'Interrupteur des notifications de détection',
+  notify_on: '{c} : notifications activées, toucher pour les couper',
+  notify_off: '{c} : notifications coupées, toucher pour les activer',
+  notify_unavailable: '{c} : notifications indisponibles',
+  notifications: 'Notifications',
 };

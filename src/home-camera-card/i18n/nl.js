@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Knoppen voor detectie en opname',
   ptz_preset: 'Opgeslagen positie',
   cf_preset: 'Opgeslagen positie',
+  cf_notify: 'Schakelaar voor detectiemeldingen',
+  notify_on: '{c}: meldingen aan, tik om ze uit te zetten',
+  notify_off: '{c}: meldingen uit, tik om ze aan te zetten',
+  notify_unavailable: '{c}: meldingen niet beschikbaar',
+  notifications: 'Meldingen',
 };

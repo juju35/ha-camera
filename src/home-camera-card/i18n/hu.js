@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Észlelés és felvétel gombok',
   ptz_preset: 'Mentett pozíció',
   cf_preset: 'Mentett pozíció',
+  cf_notify: 'Észlelési értesítések kapcsolója',
+  notify_on: '{c}: értesítések bekapcsolva, koppintson a kikapcsoláshoz',
+  notify_off: '{c}: értesítések kikapcsolva, koppintson a bekapcsoláshoz',
+  notify_unavailable: '{c}: értesítések nem érhetők el',
+  notifications: 'Értesítések',
 };

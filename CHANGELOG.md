@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.14.0 - 2026-12-06
+
+### Features
+- **Detection notifications switch** (`notify` camera option, in the visual editor and the Cameras panel's settings): a `switch` or `input_boolean` shown as a bell joined to the camera's privacy badge (one pill that never wraps apart) — a round bell button by the privacy toggle with a single camera — that turns your detection notifications on and off. Struck through while off, greyed out while unavailable; unlike the privacy and power switches, it never hides the camera. The Cameras panel's settings tag such cameras *Notifications* (#120).
+
 ## 4.13.1 - 2026-12-03
 
 ### Fixes

@@ -145,4 +145,9 @@ export default {
   ed_badges: 'Noteikšanas un ierakstīšanas pogas',
   ptz_preset: 'Saglabāta pozīcija',
   cf_preset: 'Saglabāta pozīcija',
+  cf_notify: 'Noteikšanas paziņojumu slēdzis',
+  notify_on: '{c}: paziņojumi ieslēgti, pieskarieties, lai izslēgtu',
+  notify_off: '{c}: paziņojumi izslēgti, pieskarieties, lai ieslēgtu',
+  notify_unavailable: '{c}: paziņojumi nav pieejami',
+  notifications: 'Paziņojumi',
 };
