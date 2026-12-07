@@ -1166,7 +1166,8 @@ export class HomeCameraCard extends HTMLElement {
     const label = this._t({ live: 'live', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
     const pill = `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
     const row =
-      `<div class="header"><div class="hicon ${state}"><ha-icon icon="${hcEsc(c.icon || 'mdi:cctv')}"></ha-icon></div>` +
+      `<div class="header">` +
+      (c.show_icon === false ? '' : `<div class="hicon ${state}"><ha-icon icon="${hcEsc(c.icon || 'mdi:cctv')}"></ha-icon></div>`) +
       `<div class="titles"><div class="tstack"><div class="name-row"><div class="name">${hcEsc(title)}</div>${pill}<div class="chips">${right}</div></div>` +
       sub +
       `</div></div>${side}`;

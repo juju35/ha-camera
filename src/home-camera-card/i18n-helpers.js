@@ -62,6 +62,7 @@ export function hcEsc(s) {
 
 export const HC_DEFAULTS = {
   show_title: true,
+  show_icon: true,
   hd_option: 'HD',
   sd_option: 'SD',
   columns: 2,

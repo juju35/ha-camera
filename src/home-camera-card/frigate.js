@@ -128,8 +128,12 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
     // Its detection notifications switch: a bell badge, which never hides the camera
     notify: cam.notify || null,
     ptz: hcPtz(hass, cam, ctl, frigate ? id : null),
-    // A preset select of the camera's device (Reolink: select.*_ptz_preset), shown with the pan & tilt arrows
-    preset: cam.preset === false ? null : cam.preset || hcSibling(hass, ctl, 'select', '_ptz_preset') || null,
+    // A preset select of the camera's device (Reolink: select.*_ptz_preset, Tapo: Cameras Control's
+    // select.*_move_to_preset), shown with the pan & tilt arrows
+    preset:
+      cam.preset === false
+        ? null
+        : cam.preset || hcSibling(hass, ctl, 'select', '_ptz_preset') || hcSibling(hass, ctl, 'select', '_move_to_preset') || null,
     motion: motion.length || ctl === id ? motion : hcMotion(hass, {}, ctl),
     player: player,
     // Frigate: its camera name and instance (the integration's proxy), and its SD stream when there is no SD entity

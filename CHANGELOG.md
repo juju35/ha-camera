@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.15.0 - 2026-12-07
+
+### Features
+- **`show_icon`** (in the visual editor too): `false` leaves the header's icon out, with the illustration or the classic header; the status pill still tells the state (#122).
+- **Tapo: Cameras Control presets**: the camera's `select.*_move_to_preset` is found on its device and lists the saved positions with the pan & tilt arrows, as Reolink's `ptz_preset` select already did — no more `select.select_option` action of your own to move to one (#122).
+
 ## 4.14.0 - 2026-12-06
 
 ### Features
