@@ -43,6 +43,16 @@ test("Reolink: Clear plays HD and Fluent SD, PTZ buttons with their stop, the pr
   assert.equal(hcCamera(reolink(), "camera.garden_fluent", 0).sd, null);
 });
 
+test("Tapo: Cameras Control: its move_to_preset select lists the saved positions with the arrows", () => {
+  const ids = ["camera.salon_hd_stream", "camera.salon_sd_stream", "button.salon_move_left", "button.salon_move_right", "select.salon_move_to_preset"];
+  const hass = {
+    entities: Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: "t", platform: "tapo_control" }])),
+    states: Object.fromEntries(ids.map((id) => [id, { state: "idle", attributes: { supported_features: 2 } }])),
+  };
+  assert.equal(hcCamera(hass, "camera.salon_hd_stream", 0).preset, "select.salon_move_to_preset");
+  assert.equal(hcCamera(hass, { camera: "camera.salon_hd_stream", preset: false }, 0).preset, null);
+});
+
 test("a camera that can be turned off is its own privacy control, hidden while off; ONVIF moves with onvif.ptz", () => {
   const hass = {
     entities: { "camera.porch": { entity_id: "camera.porch", platform: "aarlo" } },

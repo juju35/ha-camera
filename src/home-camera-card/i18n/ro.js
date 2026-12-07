@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'De exemplu 16:9 (implicit) sau 4:3',
   ed_show_summary: 'Rezumat',
   ed_show_title: 'Afișează titlul',
+  ed_show_icon: 'Afișează pictograma',
   ed_show_badges: 'Insigne de confidențialitate',
   ed_language: 'Limbă',
   ed_language_helper: 'Lăsați gol pentru a urma limba Home Assistant',

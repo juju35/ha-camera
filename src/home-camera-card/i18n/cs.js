@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'Například 16:9 (výchozí) nebo 4:3',
   ed_show_summary: 'Souhrn',
   ed_show_title: 'Zobrazit název',
+  ed_show_icon: 'Zobrazit ikonu',
   ed_show_badges: 'Odznaky soukromí',
   ed_language: 'Jazyk',
   ed_language_helper: 'Ponechte prázdné pro použití jazyka Home Assistant',

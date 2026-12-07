@@ -608,11 +608,17 @@ test("the header shows its state: live, motion, privacy or offline, in the illus
   assert.doesNotMatch(classic, /banner|hc-scene/);
   assert.match(classic, /class="hicon live"/);
   assert.match(classic, /class="stpill live"/);
+  // show_icon: false leaves the icon out, in both headers; the status pill still tells the state.
+  for (const config of [{ show_icon: false }, { show_icon: false, illustration: false }]) {
+    const noIcon = html(base, config);
+    assert.doesNotMatch(noIcon, /class="hicon/);
+    assert.match(noIcon, /class="stpill live"/);
+  }
 });
 
 test("every language has the illustration's editor labels", () => {
   const { HcI18n } = loadCard("home-camera-card.js", ["HcI18n"]);
   for (const [code, strings] of Object.entries(HcI18n))
-    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night"])
+    for (const key of ["ed_show_icon", "ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night"])
       assert.ok(strings[key], `${code}: ${key}`);
 });

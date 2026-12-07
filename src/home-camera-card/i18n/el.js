@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'Για παράδειγμα 16:9 (προεπιλογή) ή 4:3',
   ed_show_summary: 'Σύνοψη',
   ed_show_title: 'Εμφάνιση τίτλου',
+  ed_show_icon: 'Εμφάνιση εικονιδίου',
   ed_show_badges: 'Σήματα απορρήτου',
   ed_language: 'Γλώσσα',
   ed_language_helper: 'Αφήστε κενό για να ακολουθεί τη γλώσσα του Home Assistant',

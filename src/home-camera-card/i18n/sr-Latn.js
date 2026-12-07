@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'Na primer 16:9 (podrazumevano) ili 4:3',
   ed_show_summary: 'Sadržaj / Rezime',
   ed_show_title: 'Prikaži naslov',
+  ed_show_icon: 'Prikaži ikonicu',
   ed_show_badges: 'Značke privatnosti',
   ed_language: 'Jezik',
   ed_language_helper: 'Ostavi prazno da prati jezik Home Assistant-a',

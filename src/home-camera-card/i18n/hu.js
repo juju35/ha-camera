@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'Például 16:9 (alapértelmezett) vagy 4:3',
   ed_show_summary: 'Összegzés',
   ed_show_title: 'Cím megjelenítése',
+  ed_show_icon: 'Ikon megjelenítése',
   ed_show_badges: 'Adatvédelmi jelvények',
   ed_language: 'Nyelv',
   ed_language_helper: 'Hagyja üresen a Home Assistant nyelvének követéséhez',

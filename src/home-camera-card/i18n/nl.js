@@ -45,6 +45,7 @@ export default {
   ed_aspect_ratio_helper: 'Bijvoorbeeld 16:9 (standaard) of 4:3',
   ed_show_summary: 'Samenvatting',
   ed_show_title: 'Titel tonen',
+  ed_show_icon: 'Pictogram tonen',
   ed_show_badges: 'Privacybadges',
   ed_language: 'Taal',
   ed_language_helper: 'Leeg laten om de taal van Home Assistant te volgen',
