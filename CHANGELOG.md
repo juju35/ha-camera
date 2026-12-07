@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.15.1 - 2026-12-07
+
+### Fixes
+- The `show_icon` option of 4.15.0 is removed: the header icon is always shown, as on the other ha-* cards (it carries the cards' state colour).
+
 ## 4.15.0 - 2026-12-07
 
 ### Features

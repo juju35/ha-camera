@@ -107,7 +107,6 @@ export class HomeCameraCardEditor extends HTMLElement {
         name: '',
         schema: [
           { name: 'show_title', selector: { boolean: {} } },
-          { name: 'show_icon', selector: { boolean: {} } },
           { name: 'show_summary', selector: { boolean: {} } },
           { name: 'show_badges', selector: { boolean: {} } },
           { name: 'show_motion', selector: { boolean: {} } },

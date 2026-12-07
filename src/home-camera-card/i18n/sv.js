@@ -45,7 +45,6 @@ export default {
   ed_aspect_ratio_helper: 'Till exempel 16:9 (standard) eller 4:3',
   ed_show_summary: 'Sammanfattning',
   ed_show_title: 'Visa rubrik',
-  ed_show_icon: 'Visa ikon',
   ed_show_badges: 'Integritetsbrickor',
   ed_language: 'Språk',
   ed_language_helper: 'Lämna tomt för att följa språket i Home Assistant',

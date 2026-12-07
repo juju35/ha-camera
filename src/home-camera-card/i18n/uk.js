@@ -45,7 +45,6 @@ export default {
   ed_aspect_ratio_helper: 'Наприклад, 16:9 (типово) або 4:3',
   ed_show_summary: 'Зведення',
   ed_show_title: 'Показувати заголовок',
-  ed_show_icon: 'Показувати значок',
   ed_show_badges: 'Значки приватності',
   ed_language: 'Мова',
   ed_language_helper: 'Залиште порожнім, щоб використовувати мову Home Assistant',

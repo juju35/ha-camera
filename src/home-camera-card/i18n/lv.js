@@ -45,7 +45,6 @@ export default {
   ed_aspect_ratio_helper: 'Piemēram, 16:9 (noklusējums) vai 4:3',
   ed_show_summary: 'Kopsavilkums',
   ed_show_title: 'Rādīt virsrakstu',
-  ed_show_icon: 'Rādīt ikonu',
   ed_show_badges: 'Privātuma žetoni',
   ed_language: 'Valoda',
   ed_language_helper: 'Atstājiet tukšu, lai izmantotu Home Assistant valodu',
