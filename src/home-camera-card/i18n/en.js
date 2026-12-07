@@ -45,7 +45,6 @@ export default {
   ed_aspect_ratio_helper: 'For example 16:9 (default) or 4:3',
   ed_show_summary: 'Summary',
   ed_show_title: 'Show title',
-  ed_show_icon: 'Show icon',
   ed_show_badges: 'Privacy badges',
   ed_language: 'Language',
   ed_language_helper: 'Leave empty to follow the Home Assistant language',

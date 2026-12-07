@@ -249,7 +249,6 @@ The mini card takes the same options as the full card except `layout`, plus `zoo
 | `title` | ❌ | `Cameras` | Card title; with a single camera, its name |
 | `show_title` | ❌ | `true` | Show the title in the header (e.g. `false` under a section heading of your own) |
 | `icon` | ❌ | `mdi:cctv` | Icon next to the title |
-| `show_icon` | ❌ | `true` | Show the icon in the header (`false` for the title alone; the status pill still tells the state) |
 | `quality_entity` | ❌ | — | `input_select` (or `select`) holding the quality; without it the card keeps its own choice in the browser |
 | `hd_option` | ❌ | `HD` | Option of `quality_entity` meaning HD |
 | `sd_option` | ❌ | `SD` | Option of `quality_entity` meaning SD |

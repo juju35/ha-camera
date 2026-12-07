@@ -45,7 +45,6 @@ export default {
   ed_aspect_ratio_helper: 'For eksempel 16:9 (standard) eller 4:3',
   ed_show_summary: 'Oversigt',
   ed_show_title: 'Vis titel',
-  ed_show_icon: 'Vis ikon',
   ed_show_badges: 'Privatlivsbadges',
   ed_language: 'Sprog',
   ed_language_helper: 'Lad stå tomt for at følge sproget i Home Assistant',
