@@ -368,6 +368,21 @@ test("the top bar shows the state of the cameras, the wall comes right under the
   assert.equal(r.header, false, "the card's own header is left to the top bar");
 });
 
+test("a baby crying: the top bar says so, as the card's header does, and the tab counts it", async () => {
+  const r = await page.evaluate(async () => {
+    await open({ admin: true, card: { cameras: ["camera.a", { camera: "camera.b", sound: ["binary_sensor.b_cry"], motion: false }] } });
+    const hass = panel._hass;
+    panel.hass = {
+      ...hass,
+      entities: { ...hass.entities, "binary_sensor.b_cry": { entity_id: "binary_sensor.b_cry", translation_key: "baby_cry" } },
+      states: { ...hass.states, "binary_sensor.b_cry": { entity_id: "binary_sensor.b_cry", state: "on", attributes: {} } },
+    };
+    await new Promise((res) => setTimeout(res, 50));
+    return { pill: $(".toolbar .stpill")?.textContent.trim(), tab: $("#tabbtn-cameras .cnt")?.textContent };
+  });
+  assert.deepEqual(r, { pill: "Baby crying", tab: "1" });
+});
+
 test("Frigate cameras bring an Events tab, for every user, with the day's timeline and today's count", async () => {
   const r = await page.evaluate(async () => {
     const now = Date.now() / 1000;

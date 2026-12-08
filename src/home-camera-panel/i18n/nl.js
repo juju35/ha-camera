@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Wisselen tussen HD en SD",
+  heard_baby_cry: 'Baby huilt',
+  heard_bark: 'Blaffen',
+  heard_meow: 'Miauwen',
+  heard_glass_break: 'Glasbreuk',
+  heard_sound: 'Geluid gedetecteerd',
 };

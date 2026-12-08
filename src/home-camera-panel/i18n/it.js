@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Passa da HD a SD e viceversa",
+  heard_baby_cry: 'Il bambino piange',
+  heard_bark: 'Abbaio',
+  heard_meow: 'Miagolio',
+  heard_glass_break: 'Rottura vetri',
+  heard_sound: 'Suono rilevato',
 };

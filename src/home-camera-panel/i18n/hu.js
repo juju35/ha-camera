@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Váltás HD és SD között",
+  heard_baby_cry: 'A baba sír',
+  heard_bark: 'Ugatás',
+  heard_meow: 'Nyávogás',
+  heard_glass_break: 'Üvegtörés',
+  heard_sound: 'Hang észlelve',
 };

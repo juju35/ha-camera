@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Pārslēgt starp HD un SD",
+  heard_baby_cry: 'Mazulis raud',
+  heard_bark: 'Riešana',
+  heard_meow: 'Ņaudēšana',
+  heard_glass_break: 'Stikla plīšana',
+  heard_sound: 'Konstatēta skaņa',
 };

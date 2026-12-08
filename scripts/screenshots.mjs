@@ -150,6 +150,12 @@ add("binary_sensor.living_room_motion", "on", "living_room", { device_class: "mo
 // Detection notifications: muted for the living room (its bell struck through), on for the kids' room.
 add("input_boolean.living_room_notifications", "off", "living_room");
 add("input_boolean.kids_room_notifications", "on", "kids_room");
+// A baby camera (Tapo C840): the baby crying, its night light on (translation keys, as Tapo Cameras gives them).
+add("camera.nursery", "streaming", "nursery", { friendly_name: "Nursery", supported_features: 2 });
+add("binary_sensor.nursery_baby_cry", "on", "nursery", { device_class: "sound" });
+add("light.nursery_night_light", "on", "nursery", { brightness: 128 });
+entities["binary_sensor.nursery_baby_cry"].translation_key = "baby_cry";
+entities["light.nursery_night_light"].translation_key = "night_light";
 add("camera.terrace", "streaming", "terrace", { friendly_name: "Terrace", supported_features: 2 });
 add("switch.terrace_camera_plug", "on", "plug");
 add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
@@ -219,6 +225,8 @@ const SHOTS = [
   // A single camera: its name as the title, its notifications bell and privacy toggle on the right.
   { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
   { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
+  { file: "card-baby", theme: "light", lang: "en", config: { cameras: ["camera.nursery"] } },
+  { file: "card-baby-dark", theme: "dark", lang: "en", config: { cameras: ["camera.nursery"] } },
   // Every camera hidden.
   { file: "card-hidden", theme: "dark", lang: "en", hidden: true },
   { file: "card-hidden-light", theme: "light", lang: "en", hidden: true },

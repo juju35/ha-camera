@@ -29,6 +29,14 @@ export function hcSibling(hass, cameraId, domain, suffix) {
   return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => reg[id]?.translation_key === key);
 }
 
+// An entity of the camera's device by its translation key alone (for keys too common to match on the entity id)
+export function hcKeyed(hass, cameraId, domain, key) {
+  const reg = hass?.entities;
+  const device = reg?.[cameraId]?.device_id;
+  if (!device) return undefined;
+  return hcDeviceEntities(reg, device).find((id) => id.startsWith(`${domain}.`) && reg[id]?.translation_key === key);
+}
+
 // True when an event path goes through one of the card's own controls (privacy toggle, HD/SD switch,
 // tile buttons, including the one covering the image that opens the camera).
 export function hcOwnControl(path) {
@@ -115,6 +123,12 @@ export function hcPtz(hass, cam, cameraId, frigateId) {
   return ptz;
 }
 
+// The binary sensors of the camera's device (none without a device)
+export function hcDeviceSensors(reg, cameraId) {
+  const device = reg?.[cameraId]?.device_id;
+  return device ? hcDeviceEntities(reg, device).filter((id) => id.startsWith('binary_sensor.')) : [];
+}
+
 // Motion sensors of the camera's device: binary sensors whose device class or id says motion, occupancy or person
 // (Tapo: binary_sensor.*_motion, *_person_detection). An entity id or a list in the config replaces the lookup.
 export const HC_MOTION_CLASSES = ['motion', 'occupancy', 'presence'];
@@ -123,9 +137,7 @@ export function hcMotion(hass, cam, cameraId) {
   if (cam.motion === false) return [];
   if (cam.motion) return [].concat(cam.motion);
   const reg = hass?.entities;
-  const device = reg?.[cameraId]?.device_id;
-  if (!device) return [];
-  const sensors = hcDeviceEntities(reg, device).filter((id) => id.startsWith('binary_sensor.'));
+  const sensors = hcDeviceSensors(reg, cameraId);
   // Integrations that give translation keys (Tapo Cameras, whose ids are in the user's language): motion and person
   // only, not its vehicle, pet or line-crossing detections that share the motion device class
   const keyed = sensors.filter((id) => HC_MOTION_KEYS.includes(reg[id]?.translation_key));
@@ -133,6 +145,58 @@ export function hcMotion(hass, cam, cameraId) {
   return sensors.filter(
     (id) => HC_MOTION_CLASSES.includes(hass.states?.[id]?.attributes?.device_class) || /(motion|occupancy|person)/.test(id),
   );
+}
+
+// Sound detections of the camera's device (Tapo Cameras: baby crying, barking, meowing, glass breaking): binary sensors
+// whose translation key names one, else whose device class is `sound`. An entity id or a list in the config replaces the
+// lookup, `false` drops them. Each one puts its own mark on the image while it is on.
+export const HC_SOUND_KEYS = ['baby_cry', 'bark', 'meow', 'glass_break'];
+export const HC_SOUND_ICONS = { baby_cry: 'mdi:baby-face-outline', bark: 'mdi:dog', meow: 'mdi:cat', glass_break: 'mdi:glass-fragile' };
+export function hcSound(hass, cam, cameraId) {
+  if (cam.sound === false) return [];
+  if (cam.sound) return [].concat(cam.sound);
+  const reg = hass?.entities;
+  const sensors = hcDeviceSensors(reg, cameraId);
+  const keyed = sensors.filter((id) => HC_SOUND_KEYS.includes(reg[id]?.translation_key));
+  if (keyed.length) return keyed;
+  return sensors.filter((id) => hass.states?.[id]?.attributes?.device_class === 'sound');
+}
+// What a sound sensor hears, for its mark and the header: its translation key, else a word of its entity id.
+export function hcSoundKind(hass, id) {
+  const key = hass?.entities?.[id]?.translation_key;
+  if (HC_SOUND_KEYS.includes(key)) return key;
+  return HC_SOUND_KEYS.find((k) => String(id).includes(k)) || 'sound';
+}
+
+// The camera's lamp (Tapo Cameras: a baby camera's night light, a spotlight or a floodlight): a `light` of its device,
+// toggled by a button on the image. An entity id in the config replaces the lookup, `false` drops it.
+export const HC_LIGHT_KEYS = ['night_light', 'spotlight', 'floodlight'];
+export const HC_LIGHT_ICONS = { night_light: 'mdi:lightbulb-night', spotlight: 'mdi:spotlight-beam', floodlight: 'mdi:light-flood-down', lamp: 'mdi:lightbulb' };
+export function hcLight(hass, cam, cameraId) {
+  if (cam.light === false) return null;
+  if (cam.light) return cam.light;
+  for (const key of HC_LIGHT_KEYS) {
+    const id = hcSibling(hass, cameraId, 'light', `_${key}`);
+    if (id) return id;
+  }
+  return null;
+}
+export function hcLightKind(hass, id) {
+  const key = hass?.entities?.[id]?.translation_key;
+  if (HC_LIGHT_KEYS.includes(key)) return key;
+  // Any other light (one of the config's own): a plain lamp
+  return HC_LIGHT_KEYS.find((k) => String(id).endsWith(k)) || 'lamp';
+}
+
+// The camera's alarm (Tapo Cameras: its sound and light siren) and its auto-tracking switch (the camera follows what
+// moves), each a button on the image. An entity id in the config replaces the lookup, `false` drops it.
+export function hcSiren(hass, cam, cameraId) {
+  if (cam.siren === false) return null;
+  return cam.siren || hcSibling(hass, cameraId, 'siren', '_siren') || null;
+}
+export function hcTrack(hass, cam, cameraId) {
+  if (cam.track === false) return null;
+  return cam.track || hcSibling(hass, cameraId, 'switch', '_auto_track') || null;
 }
 
 // Streams of one device (Reolink: Fluent, Balanced, Clear; UniFi Protect: High, Medium, Low; ONVIF: profiles):

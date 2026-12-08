@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Skift mellem HD og SD",
+  heard_baby_cry: 'Baby græder',
+  heard_bark: 'Gøen',
+  heard_meow: 'Miaven',
+  heard_glass_break: 'Glasbrud',
+  heard_sound: 'Lyd registreret',
 };
