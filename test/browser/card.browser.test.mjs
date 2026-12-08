@@ -1818,7 +1818,7 @@ test("Tapo C840: the night light button toggles its light, the crying sensor mar
   assert.equal(r.other, true);
 });
 
-test("Tapo C225: the alarm button starts and stops its siren, the tracking button toggles auto tracking", async () => {
+test("Tapo C225: the alarm sounds only once confirmed and stops at once; the tracking button toggles auto tracking", async () => {
   const r = await page.evaluate(() => {
     document.body.replaceChildren();
     const el = document.createElement("home-camera-card");
@@ -1844,19 +1844,110 @@ test("Tapo C225: the alarm button starts and stops its siren, the tracking butto
     const tile = el.shadowRoot.querySelector(".tile");
     const siren = () => tile.querySelector('.frs [data-action="siren"]');
     const track = () => tile.querySelector('.frs [data-action="track"]');
+    const ask = () => tile.querySelector(".sirenask");
     const unknown = { dis: siren().classList.contains("dis"), title: siren().title, icon: siren().querySelector("ha-icon").getAttribute("icon") };
+    // First tap: only the question; Cancel closes it without a call; a tap on its text is no fullscreen
     siren().click();
+    const asked = { text: ask()?.querySelector(".stext").textContent, calls: calls.length };
+    ask().querySelector(".stext").click();
+    const stillTile = !tile.classList.contains("pseudo") && !document.fullscreenElement && !!ask();
+    ask().querySelector('[data-action="siren_no"]').click();
+    const cancelled = { open: !!ask(), calls: calls.length };
+    siren().click();
+    ask().querySelector('[data-action="siren_yes"]').click();
+    const closed = !ask();
     track().click();
     el.hass = hass("on", "on");
     const sounding = { off: siren().classList.contains("off"), title: siren().title, tracking: !track().classList.contains("off") };
     siren().click();
-    return { unknown, sounding, calls: [...calls] };
+    return { unknown, asked, stillTile, cancelled, closed, sounding, noAskToStop: !ask(), calls: [...calls] };
   });
   assert.deepEqual(r.unknown, { dis: false, title: "Alarm: tap to sound it", icon: "mdi:alarm-light" });
+  assert.deepEqual(r.asked, { text: "Sound the alarm of camera.salon?", calls: 0 });
+  assert.equal(r.stillTile, true);
+  assert.deepEqual(r.cancelled, { open: false, calls: 0 });
+  assert.equal(r.closed, true);
   assert.deepEqual(r.sounding, { off: false, title: "Alarm sounding: tap to stop it", tracking: true });
+  assert.equal(r.noAskToStop, true);
   assert.deepEqual(r.calls, [
     ["siren", "turn_on", "siren.salon_siren"],
     ["switch", "toggle", "switch.salon_auto_track"],
     ["siren", "turn_off", "siren.salon_siren"],
   ]);
+});
+
+test("the corner buttons stay with the arrows (above them) and in fullscreen, and the name stops before all of them", async () => {
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: [{ camera: "camera.salon", ptz: "button.salon_move", name: "A rather long living room camera name" }] });
+    el.style.width = "400px";
+    document.body.appendChild(el);
+    const ent = (id, key) => ({ entity_id: id, device_id: "c225", translation_key: key });
+    const ids = { "camera.salon": null, "light.salon_spotlight": "spotlight", "siren.salon_siren": "siren", "switch.salon_auto_track": "auto_track" };
+    const states = Object.fromEntries(Object.keys(ids).map((id) => [id, st(id, id.startsWith("camera") ? "idle" : "off")]));
+    for (const d of ["left", "right", "up", "down"]) states[`button.salon_move_${d}`] = st(`button.salon_move_${d}`, "unknown");
+    el.hass = { states, entities: Object.fromEntries(Object.entries(ids).map(([id, k]) => [id, ent(id, k)])), language: "en", callService() {} };
+    await frames();
+    const tile = el.shadowRoot.querySelector(".tile");
+    const frs = tile.querySelector(".frs");
+    const box = (n) => n.getBoundingClientRect();
+    const n = tile.style.getPropertyValue("--frs-n");
+    const label = box(tile.querySelector(".label"));
+    const clear = label.right <= box(frs).left;
+    tile.querySelector('[data-action="ptz"]').click();
+    await frames();
+    const withPad = { shown: getComputedStyle(frs).display !== "none", above: box(frs).bottom <= box(tile.querySelector(".pad")).top };
+    tile.querySelector('[data-action="ptz"]').click();
+    el._setPseudo(tile, true);
+    await frames();
+    const full = { shown: getComputedStyle(frs).display !== "none", above: box(frs).bottom <= box(tile.querySelector(".pad")).top };
+    el._setPseudo(tile, false);
+    return { n, clear, withPad, full };
+  });
+  assert.equal(r.n, "3");
+  assert.equal(r.clear, true);
+  assert.deepEqual(r.withPad, { shown: true, above: true });
+  assert.deepEqual(r.full, { shown: true, above: true });
+});
+
+test("sound marks: on the mini card's snapshots too, and a camera offline never names what the header shows", async () => {
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const ent = (id, dev, key) => ({ entity_id: id, device_id: dev, translation_key: key });
+    const hass = (nurseryCam) => ({
+      states: {
+        "camera.nursery": st("camera.nursery", nurseryCam),
+        "camera.hall": st("camera.hall", "idle"),
+        "binary_sensor.nursery_baby_cry": st("binary_sensor.nursery_baby_cry", "on"),
+        "binary_sensor.hall_motion": { ...st("binary_sensor.hall_motion", "on"), attributes: { device_class: "motion" } },
+      },
+      entities: {
+        "camera.nursery": ent("camera.nursery", "n", null),
+        "binary_sensor.nursery_baby_cry": ent("binary_sensor.nursery_baby_cry", "n", "baby_cry"),
+        "camera.hall": ent("camera.hall", "h", null),
+        "binary_sensor.hall_motion": ent("binary_sensor.hall_motion", "h", "motion"),
+      },
+      language: "en",
+      callService() {},
+    });
+    const full = document.createElement("home-camera-card");
+    full.setConfig({ cameras: ["camera.nursery", "camera.hall"] });
+    document.body.appendChild(full);
+    full.hass = hass("idle");
+    const crying = full.shadowRoot.querySelector(".stpill").textContent;
+    full.hass = hass("unavailable");
+    const offline = full.shadowRoot.querySelector(".stpill").textContent;
+    const mini = document.createElement("home-camera-mini-card");
+    mini.setConfig({ cameras: ["camera.nursery", "camera.hall"] });
+    document.body.appendChild(mini);
+    mini.hass = hass("idle");
+    const thumb = mini.shadowRoot.querySelector('.thumb[data-entity="camera.nursery"]');
+    return { crying, offline, thumb: thumb?.classList.contains("sound"), icon: thumb?.querySelector(".snd ha-icon").getAttribute("icon") };
+  });
+  assert.equal(r.crying, "Baby crying");
+  // The crying camera offline: the hall's motion is what the header says
+  assert.equal(r.offline, "Motion detected");
+  assert.equal(r.thumb, true);
+  assert.equal(r.icon, "mdi:baby-face-outline");
 });

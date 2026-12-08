@@ -4,7 +4,7 @@
 // through the integration's proxy) or home_assistant (never). instance: the Frigate client id, when there are
 // several; else the camera's own. url: Frigate's address for the "Open in Frigate" button, else the sidebar panel
 // of a Frigate app (Frigate, Frigate Proxy…) when there is one. duplicates: the panel's discovery only.
-import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLight, hcMotion, hcPtz, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
+import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
 
 export const HC_FRIGATE_DEFAULTS = {
   player: 'auto',
@@ -136,8 +136,8 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
         : cam.preset ||
           hcSibling(hass, ctl, 'select', '_ptz_preset') ||
           hcSibling(hass, ctl, 'select', '_move_to_preset') ||
-          // Tapo Cameras (ha-tapo): select.*_preset, translation key preset
-          hcSibling(hass, ctl, 'select', '_preset') ||
+          // Tapo Cameras (ha-tapo): its translation key preset only, not any select whose id ends in _preset
+          hcKeyed(hass, ctl, 'select', 'preset') ||
           null,
     motion: motion.length || ctl === id ? motion : hcMotion(hass, {}, ctl),
     // Its sound detections (Tapo baby camera: crying) and its lamp (night light, spotlight, floodlight)

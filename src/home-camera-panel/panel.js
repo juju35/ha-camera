@@ -240,7 +240,7 @@ export class HomeCameraPanel extends HTMLElement {
     else if (this._tab === 'settings') this._renderBanner();
     // A motion, a privacy switch, a camera going offline: the top bar and the tab's count follow
     if (!first && this._data) {
-      var camSig = JSON.stringify((this._camStates() || []).map((c) => [c.hidden, c.up, c.motion]));
+      var camSig = JSON.stringify((this._camStates() || []).map((c) => [c.hidden, c.up, c.motion, c.sound]));
       if (camSig !== this._camSig) {
         this._camSig = camSig;
         this._renderCameras();
@@ -546,7 +546,10 @@ export class HomeCameraPanel extends HTMLElement {
         // A sound heard (a baby crying…) counts as an alert, whatever show_motion says
         var heard = !hidden && up && (cam.sound || []).some((id) => st(id) === 'on');
         var motion = heard || (showMotion && !hidden && up && cam.motion.some((id) => st(id) === 'on'));
-        return { raw, cam, hidden: !!hidden, up, motion };
+        // What it hears (baby_cry, bark…), for the top bar's pill, as the card's header says it
+        var on = heard ? cam.sound.find((id) => st(id) === 'on') : null;
+        var sound = on ? (kit.soundKind ? kit.soundKind(hass, on) : 'sound') : null;
+        return { raw, cam, hidden: !!hidden, up, motion, sound };
       });
   }
 
@@ -565,7 +568,9 @@ export class HomeCameraPanel extends HTMLElement {
     var hidden = cams.length - visible.length;
     var sub = cams.length ? this._t(visible.length === 1 ? 'live_one' : 'live_many', { n: visible.length }) : '';
     if (hidden) sub += ` · ${this._t(hidden === 1 ? 'hidden_one' : 'hidden_many', { n: hidden })}`;
-    var sig = JSON.stringify([this._lang(), !!kit, state, night, hd, sub, !!this._card]);
+    // A sound heard (a baby crying…) says what it is in the pill, over a motion
+    var heard = state === 'motion' ? visible.find((c) => c.sound)?.sound : null;
+    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, hd, sub, !!this._card]);
     if (sig === this._topSig) return;
     this._topSig = sig;
     bar.classList.toggle('night', night);
@@ -581,7 +586,7 @@ export class HomeCameraPanel extends HTMLElement {
     var icon = bar.querySelector('.bicon');
     if (icon) icon.className = `bicon ${state}`;
     var pill = bar.querySelector('.tpill');
-    var label = this._t(`st_${state}`);
+    var label = this._t(heard ? `heard_${heard}` : `st_${state}`);
     if (pill) pill.innerHTML = cams.length ? `<span class="stpill ${state}" role="status"><span class="sdot"></span>${esc(label)}</span>` : '';
     var line = bar.querySelector('.bsub');
     if (line) line.textContent = sub;

@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: dodirnite da ga oglasite',
   cf_track: 'Prekidač automatskog praćenja',
   cf_siren: 'Alarm (sirena)',
+  siren_ask: 'Oglasiti alarm za {c}?',
+  siren_yes: 'Oglasi',
+  cancel: 'Otkaži',
+  lamp_on: 'Svetlo uključeno: dodirnite da ga isključite',
+  lamp_off: 'Svetlo isključeno: dodirnite da ga uključite',
 };

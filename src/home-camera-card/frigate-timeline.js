@@ -6,7 +6,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { HOME_CAMERA_CARD_VERSION } from "./version.js";
 import { hcEsc, hcLang, hcT } from "./i18n-helpers.js";
-import { hcHidden, hcLoadStream } from "./entity-discovery.js";
+import { hcHidden, hcLoadStream, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcTime } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight, hcSceneSvg } from "./illustrated-header.js";
@@ -411,6 +411,7 @@ if (!customElements.get('home-camera-card')) {
     isNight: hcIsNight,
     camera: hcCamera,
     hidden: hcHidden,
+    soundKind: hcSoundKind,
     bannerStyle: HC_BANNER_STYLE,
     qualityEvent: HC_QUALITY_EVENT,
   };

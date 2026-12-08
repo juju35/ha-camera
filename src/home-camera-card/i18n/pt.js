@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarme: toque para o fazer soar',
   cf_track: 'Interruptor do seguimento automático',
   cf_siren: 'Alarme (sirene)',
+  siren_ask: 'Fazer soar o alarme de {c}?',
+  siren_yes: 'Fazer soar',
+  cancel: 'Cancelar',
+  lamp_on: 'Luz ligada: toque para a desligar',
+  lamp_off: 'Luz desligada: toque para a ligar',
 };

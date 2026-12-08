@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Comutați între HD și SD",
+  heard_baby_cry: 'Bebelușul plânge',
+  heard_bark: 'Lătrat',
+  heard_meow: 'Mieunat',
+  heard_glass_break: 'Spargere de geam',
+  heard_sound: 'Sunet detectat',
 };

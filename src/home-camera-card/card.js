@@ -19,6 +19,8 @@ export const HC_SWITCH_ICONS = { fdetect: 'mdi:motion-sensor', frec: 'mdi:record
 export const HC_SWITCH_WORDS = { fdetect: 'detect', frec: 'rec', light: 'light', track: 'track', siren: 'siren' };
 // The sound mark of an image's label (shown and given its icon by _syncMotion)
 export const HC_SOUND_MARK = '<span class="snd" role="img"><ha-icon icon="mdi:waveform"></ha-icon></span>';
+// How long the alarm's confirmation waits for an answer
+export const HC_SIREN_ASK_MS = 6000;
 export const HC_STREAM_FEATURE = 2;
 // A camera without a live stream (HomeKit, a Tapo in privacy mode…): Home Assistant's player shows it as
 // MJPEG, a multipart/x-mixed-replace <img> that Safari leaves broken. Its still is refreshed here instead,
@@ -864,7 +866,7 @@ export class HomeCameraCard extends HTMLElement {
           'compact',
           this._config.aspect_ratio,
           this._config.zoom,
-          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.name, cam.short, this._thumbState(cam), cam.motion]),
+          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.name, cam.short, this._thumbState(cam), cam.motion, cam.sound]),
         ])
       : JSON.stringify([
           this._lang(),
@@ -872,7 +874,7 @@ export class HomeCameraCard extends HTMLElement {
           this._config.columns,
           this._config.aspect_ratio,
           cams.length,
-          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion]),
+          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
         ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -906,10 +908,11 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
-  // What the cameras on screen hear (the kind of their first sound sensor on: baby_cry, bark…), null when quiet.
+  // What the cameras on screen hear (the kind of the first sound sensor on of a camera shown and available: baby_cry,
+  // bark…), null when quiet. The header's colour and its pill both read it, so they never disagree.
   _heard(visible) {
     for (const cam of visible) {
-      if (this._hidden(cam)) continue;
+      if (this._hidden(cam) || !this._usable(cam.camera)) continue;
       const on = cam.sound.find((id) => this._state(id) === 'on');
       if (on) return hcSoundKind(this._hass, on);
     }
@@ -1407,6 +1410,9 @@ export class HomeCameraCard extends HTMLElement {
       .map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), ''))
       .join('');
     tile.classList.toggle('has-frs', switches.length > 0);
+    // The name stops before as many buttons as there are
+    tile.style.setProperty('--frs-n', String(switches.length));
+    if (!cam.siren) this._sirenAsk(tile, null);
     // Preset positions with the arrows (Reolink's PTZ preset select)
     let sel = tile.querySelector('.presetsel');
     if (presets.length) {
@@ -1899,6 +1905,27 @@ export class HomeCameraCard extends HTMLElement {
     if (!quiet) this._syncTiles();
   }
 
+  // The alarm's confirmation, at the top of the tile (entity: shown for that siren; null: closed). It closes by itself
+  // after HC_SIREN_ASK_MS, and with the tile (another camera, the card leaving the page).
+  _sirenAsk(tile, entity) {
+    clearTimeout(tile._sirenTimer);
+    tile.querySelector('.sirenask')?.remove();
+    tile.classList.toggle('asking', !!entity);
+    if (!entity) return;
+    const ask = document.createElement('div');
+    ask.className = 'sirenask';
+    ask.dataset.action = 'sirenask';
+    ask.setAttribute('role', 'alertdialog');
+    const text = this._t('siren_ask', { c: tile._cam?.name || '' });
+    ask.setAttribute('aria-label', text);
+    const b = (action, label) =>
+      `<span class="sbtn ${action}" data-action="${action}" data-entity="${hcEsc(entity)}" role="button" tabindex="0">${hcEsc(label)}</span>`;
+    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
+    tile.append(ask);
+    ask.querySelector('.siren_no').focus({ preventScroll: true });
+    tile._sirenTimer = setTimeout(() => this._sirenAsk(tile, null), HC_SIREN_ASK_MS);
+  }
+
   // The switch buttons of a tile (Frigate's detection and recording, the lamp, auto tracking, the alarm): lit while on,
   // dimmed while off, greyed while unavailable.
   _syncFrigate(tile) {
@@ -2303,8 +2330,26 @@ export class HomeCameraCard extends HTMLElement {
       '.frs { position: absolute; right: 8px; bottom: 8px; z-index: 1; display: flex; gap: 6px; }' +
       '.frs .btn:not(.off) { color: #fff; } .frs .btn.frec:not(.off) ha-icon { color: #ff5a52; }' +
       '.frs .btn.off { color: rgba(255,255,255,0.55); } .frs .btn.dis { opacity: 0.45; cursor: default; }' +
-      '.tile.ptz-open .frs, :is(.tile:fullscreen, .tile.pseudo) .frs, .tile.clip .frs { display: none; }' +
-      '.tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 96px); }' +
+      '.tile.clip .frs { display: none; }' +
+      // Kept with the arrows shown and in fullscreen (a baby camera's night light, auto tracking while steering):
+      // stacked above the pad, or in the fullscreen corner
+      '.tile { --frs-b: 30px; } @media (pointer: coarse) { .tile { --frs-b: 36px; } } :is(.tile:fullscreen, .tile.pseudo) { --frs-b: 40px; }' +
+      '.tile.ptz-open .frs { bottom: calc(16px + var(--pad)); }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .frs { right: max(24px, env(safe-area-inset-right)); bottom: max(24px, env(safe-area-inset-bottom)); }' +
+      ':is(.tile:fullscreen, .tile.pseudo).has-ptz .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }' +
+      // The name stops before the buttons, however many
+      '.tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }' +
+      // The alarm's confirmation, at the top of the tile
+      '.sirenask { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); box-sizing: border-box;' +
+      ' display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 18px; border: 1px solid var(--hc-glass-line);' +
+      ' background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
+      // The tile's own buttons step aside while it asks
+      '.tile.asking .tools { visibility: hidden; }' +
+      '.sirenask ha-icon { --mdc-icon-size: 18px; color: #ff5a52; flex: none; }' +
+      '.sirenask .stext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+      '.sirenask .sbtn { flex: none; padding: 4px 10px; border-radius: 14px; cursor: pointer; border: 1px solid var(--hc-glass-line); }' +
+      '.sirenask .siren_yes { color: #ff5a52; border-color: color-mix(in srgb, #ff5a52 55%, transparent); }' +
+      '.sirenask .sbtn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       // An event's clip over the tile, with its Live button back
       '.clipv { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; z-index: 2; }' +
       '.livebtn { position: absolute; top: 8px; left: 8px; z-index: 3; width: auto; padding: 0 12px 0 10px; gap: 6px; border-radius: 15px; font-size: 13px; font-weight: 500; }' +
@@ -2398,14 +2443,22 @@ export class HomeCameraCard extends HTMLElement {
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'live') this._stopClip(tile);
-    else if (HC_SWITCH_WORDS[action]) {
-      // A siren has no toggle: started while off (or of unknown state), stopped while sounding
+    else if (action === 'sirenask') {
+      // A tap on the confirmation's text: nothing (no fullscreen behind it)
+    } else if (action === 'siren_yes' || action === 'siren_no') {
+      // The alarm's confirmation: sounded on yes only
+      if (action === 'siren_yes') this._call('siren', 'turn_on', { entity_id: btn.dataset.entity }).catch(() => {});
+      this._sirenAsk(tile, null);
+    } else if (HC_SWITCH_WORDS[action]) {
       const entity = btn.dataset.entity;
-      const call =
-        action === 'siren'
-          ? ['siren', this._state(entity) === 'on' ? 'turn_off' : 'turn_on']
-          : [action === 'light' ? 'light' : 'switch', 'toggle'];
-      if (!btn.classList.contains('dis')) this._call(call[0], call[1], { entity_id: entity }).catch(() => {});
+      if (btn.classList.contains('dis')) return;
+      // A siren has no toggle, and a stray tap must not sound it: stopped at once while sounding, else asked first
+      if (action === 'siren') {
+        if (this._state(entity) === 'on') this._call('siren', 'turn_off', { entity_id: entity }).catch(() => {});
+        else this._sirenAsk(tile, entity);
+        return;
+      }
+      this._call(action === 'light' ? 'light' : 'switch', 'toggle', { entity_id: entity }).catch(() => {});
     } else if (action === 'frigate') {
       const url = this._frigateUrl(tile._cam);
       if (url) this._openFrigate(url);

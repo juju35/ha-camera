@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarme : toucher pour la déclencher',
   cf_track: 'Interrupteur de suivi automatique',
   cf_siren: 'Alarme (sirène)',
+  siren_ask: 'Déclencher l’alarme de {c} ?',
+  siren_yes: 'Déclencher',
+  cancel: 'Annuler',
+  lamp_on: 'Lumière allumée : toucher pour l’éteindre',
+  lamp_off: 'Lumière éteinte : toucher pour l’allumer',
 };

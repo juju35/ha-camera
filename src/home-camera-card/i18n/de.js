@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: tippen zum Auslösen',
   cf_track: 'Schalter für automatische Verfolgung',
   cf_siren: 'Alarm (Sirene)',
+  siren_ask: 'Alarm von {c} auslösen?',
+  siren_yes: 'Auslösen',
+  cancel: 'Abbrechen',
+  lamp_on: 'Licht an: tippen zum Ausschalten',
+  lamp_off: 'Licht aus: tippen zum Einschalten',
 };

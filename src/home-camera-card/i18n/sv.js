@@ -169,4 +169,9 @@ export default {
   siren_off: 'Larm: tryck för att utlösa',
   cf_track: 'Brytare för automatisk spårning',
   cf_siren: 'Larm (siren)',
+  siren_ask: 'Utlösa larmet för {c}?',
+  siren_yes: 'Utlös',
+  cancel: 'Avbryt',
+  lamp_on: 'Lampa på: tryck för att släcka',
+  lamp_off: 'Lampa av: tryck för att tända',
 };

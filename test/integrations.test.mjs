@@ -139,6 +139,12 @@ test("Tapo C225: its preset select, alarm and auto-tracking switch are found on 
   assert.equal(cam.track, "switch.salon_suivi_automatique");
   assert.deepEqual(plain(cam.sound), ["binary_sensor.salon_aboiement"]);
   assert.equal(hcSoundKind(hass, "binary_sensor.salon_aboiement"), "bark");
+  // Any other select whose id ends in _preset is not taken for the preset list
+  hass.entities["select.salon_position_predefinie"].translation_key = "day_night_preset";
+  hass.entities["select.salon_night_preset"] = { entity_id: "select.salon_night_preset", device_id: "c225", translation_key: "night_mode" };
+  assert.equal(hcCamera(hass, "camera.salon", 0).preset, null);
+  // A light of the config's own is a plain lamp
+  assert.equal(hcLightKind(hass, "light.desk"), "lamp");
   const none = hcCamera(hass, { camera: "camera.salon", siren: false, track: false }, 0);
   assert.equal(none.siren, null);
   assert.equal(none.track, null);

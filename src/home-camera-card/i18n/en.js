@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: tap to sound it',
   cf_track: 'Auto tracking switch',
   cf_siren: 'Alarm (siren)',
+  siren_ask: 'Sound the alarm of {c}?',
+  siren_yes: 'Sound',
+  cancel: 'Cancel',
+  lamp_on: 'Light on: tap to turn it off',
+  lamp_off: 'Light off: tap to turn it on',
 };

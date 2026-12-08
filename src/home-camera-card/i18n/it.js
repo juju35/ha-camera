@@ -169,4 +169,9 @@ export default {
   siren_off: 'Allarme: tocca per farlo suonare',
   cf_track: 'Interruttore del tracciamento automatico',
   cf_siren: 'Allarme (sirena)',
+  siren_ask: 'Far suonare l’allarme di {c}?',
+  siren_yes: 'Fai suonare',
+  cancel: 'Annulla',
+  lamp_on: 'Luce accesa: tocca per spegnerla',
+  lamp_off: 'Luce spenta: tocca per accenderla',
 };

@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: tapnite, da ga sprožite',
   cf_track: 'Stikalo samodejnega sledenja',
   cf_siren: 'Alarm (sirena)',
+  siren_ask: 'Sprožim alarm za {c}?',
+  siren_yes: 'Sproži',
+  cancel: 'Prekliči',
+  lamp_on: 'Luč prižgana: tapnite, da jo ugasnete',
+  lamp_off: 'Luč ugasnjena: tapnite, da jo prižgete',
 };

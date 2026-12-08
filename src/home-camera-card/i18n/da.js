@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: tryk for at udløse',
   cf_track: 'Kontakt til automatisk sporing',
   cf_siren: 'Alarm (sirene)',
+  siren_ask: 'Udløse alarmen for {c}?',
+  siren_yes: 'Udløs',
+  cancel: 'Annuller',
+  lamp_on: 'Lys tændt: tryk for at slukke',
+  lamp_off: 'Lys slukket: tryk for at tænde',
 };

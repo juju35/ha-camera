@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: dotknij, aby go włączyć',
   cf_track: 'Przełącznik automatycznego śledzenia',
   cf_siren: 'Alarm (syrena)',
+  siren_ask: 'Włączyć alarm {c}?',
+  siren_yes: 'Włącz',
+  cancel: 'Anuluj',
+  lamp_on: 'Światło włączone: dotknij, aby wyłączyć',
+  lamp_off: 'Światło wyłączone: dotknij, aby włączyć',
 };

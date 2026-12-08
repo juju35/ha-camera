@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: tik om het te laten klinken',
   cf_track: 'Schakelaar voor automatisch volgen',
   cf_siren: 'Alarm (sirene)',
+  siren_ask: 'Het alarm van {c} laten klinken?',
+  siren_yes: 'Laten klinken',
+  cancel: 'Annuleren',
+  lamp_on: 'Licht aan: tik om het uit te zetten',
+  lamp_off: 'Licht uit: tik om het aan te zetten',
 };

@@ -29,6 +29,14 @@ export function hcSibling(hass, cameraId, domain, suffix) {
   return ids.find((id) => id.endsWith(suffix)) || ids.find((id) => reg[id]?.translation_key === key);
 }
 
+// An entity of the camera's device by its translation key alone (for keys too common to match on the entity id)
+export function hcKeyed(hass, cameraId, domain, key) {
+  const reg = hass?.entities;
+  const device = reg?.[cameraId]?.device_id;
+  if (!device) return undefined;
+  return hcDeviceEntities(reg, device).find((id) => id.startsWith(`${domain}.`) && reg[id]?.translation_key === key);
+}
+
 // True when an event path goes through one of the card's own controls (privacy toggle, HD/SD switch,
 // tile buttons, including the one covering the image that opens the camera).
 export function hcOwnControl(path) {
@@ -163,7 +171,7 @@ export function hcSoundKind(hass, id) {
 // The camera's lamp (Tapo Cameras: a baby camera's night light, a spotlight or a floodlight): a `light` of its device,
 // toggled by a button on the image. An entity id in the config replaces the lookup, `false` drops it.
 export const HC_LIGHT_KEYS = ['night_light', 'spotlight', 'floodlight'];
-export const HC_LIGHT_ICONS = { night_light: 'mdi:lightbulb-night', spotlight: 'mdi:spotlight-beam', floodlight: 'mdi:light-flood-down' };
+export const HC_LIGHT_ICONS = { night_light: 'mdi:lightbulb-night', spotlight: 'mdi:spotlight-beam', floodlight: 'mdi:light-flood-down', lamp: 'mdi:lightbulb' };
 export function hcLight(hass, cam, cameraId) {
   if (cam.light === false) return null;
   if (cam.light) return cam.light;
@@ -176,7 +184,8 @@ export function hcLight(hass, cam, cameraId) {
 export function hcLightKind(hass, id) {
   const key = hass?.entities?.[id]?.translation_key;
   if (HC_LIGHT_KEYS.includes(key)) return key;
-  return HC_LIGHT_KEYS.find((k) => String(id).endsWith(k)) || 'night_light';
+  // Any other light (one of the config's own): a plain lamp
+  return HC_LIGHT_KEYS.find((k) => String(id).endsWith(k)) || 'lamp';
 }
 
 // The camera's alarm (Tapo Cameras: its sound and light siren) and its auto-tracking switch (the camera follows what

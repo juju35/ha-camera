@@ -53,4 +53,9 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Пребацивање између HD и SD квалитета",
+  heard_baby_cry: 'Беба плаче',
+  heard_bark: 'Лајање',
+  heard_meow: 'Мјаукање',
+  heard_glass_break: 'Ломљење стакла',
+  heard_sound: 'Звук откривен',
 };

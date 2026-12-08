@@ -169,4 +169,9 @@ export default {
   siren_off: 'Trauksme: pieskarieties, lai to iedarbinātu',
   cf_track: 'Automātiskās izsekošanas slēdzis',
   cf_siren: 'Trauksme (sirēna)',
+  siren_ask: 'Iedarbināt {c} trauksmi?',
+  siren_yes: 'Iedarbināt',
+  cancel: 'Atcelt',
+  lamp_on: 'Gaisma ieslēgta: pieskarieties, lai izslēgtu',
+  lamp_off: 'Gaisma izslēgta: pieskarieties, lai ieslēgtu',
 };

@@ -169,4 +169,9 @@ export default {
   siren_off: 'Riasztás: koppintson a megszólaltatáshoz',
   cf_track: 'Automatikus követés kapcsolója',
   cf_siren: 'Riasztás (sziréna)',
+  siren_ask: 'Megszólaltatja a(z) {c} riasztását?',
+  siren_yes: 'Megszólaltatás',
+  cancel: 'Mégse',
+  lamp_on: 'Fény be: koppintson a kikapcsoláshoz',
+  lamp_off: 'Fény ki: koppintson a bekapcsoláshoz',
 };

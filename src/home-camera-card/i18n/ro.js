@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarmă: atingeți pentru a o declanșa',
   cf_track: 'Comutator de urmărire automată',
   cf_siren: 'Alarmă (sirenă)',
+  siren_ask: 'Declanșați alarma pentru {c}?',
+  siren_yes: 'Declanșează',
+  cancel: 'Anulează',
+  lamp_on: 'Lumină aprinsă: atingeți pentru a o stinge',
+  lamp_off: 'Lumină stinsă: atingeți pentru a o aprinde',
 };

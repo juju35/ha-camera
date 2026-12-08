@@ -169,4 +169,9 @@ export default {
   siren_off: 'Alarm: ťuknutím ho spustíte',
   cf_track: 'Prepínač automatického sledovania',
   cf_siren: 'Alarm (siréna)',
+  siren_ask: 'Spustiť alarm {c}?',
+  siren_yes: 'Spustiť',
+  cancel: 'Zrušiť',
+  lamp_on: 'Svetlo zapnuté: ťuknutím ho vypnete',
+  lamp_off: 'Svetlo vypnuté: ťuknutím ho zapnete',
 };
