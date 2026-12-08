@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.16.1 - 2026-12-08
+
+### Fixes
+- **Small tiles** (a phone's two-column wall, narrow cards): the buttons on the image no longer cover it — smaller (28px) and closer to the edges under 400px, and under 280px wide (or 158px high) only the essentials stay: pan & tilt, sound, details, and the corner switches that are on (the alarm sounding, the night light lit); picture in picture, Frigate's page and the switches that are off are a tap away, in fullscreen. The connection kind (WebRTC…) leaves the name pill there too.
+
 ## 4.16.0 - 2026-12-08
 
 ### Features
