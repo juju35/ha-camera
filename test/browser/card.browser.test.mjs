@@ -1765,3 +1765,98 @@ test("Reolink-style PTZ: a press moves, the release presses stop; presets go to 
   assert.deepEqual(r.options, ["", "Gate", "Drive"]);
   assert.equal(r.sd, "camera.g_fluent");
 });
+
+test("Tapo C840: the night light button toggles its light, the crying sensor marks the image and the header", async () => {
+  const r = await page.evaluate(() => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.nursery", "camera.c"] });
+    document.body.appendChild(el);
+    const ent = (id, key) => ({ entity_id: id, device_id: "c840", translation_key: key });
+    const hass = (cry, light) => ({
+      states: {
+        ...baseStates(),
+        "camera.nursery": st("camera.nursery", "idle"),
+        "binary_sensor.nursery_baby_cry": st("binary_sensor.nursery_baby_cry", cry),
+        "light.nursery_night_light": st("light.nursery_night_light", light),
+      },
+      entities: {
+        "camera.nursery": ent("camera.nursery", null),
+        "binary_sensor.nursery_baby_cry": ent("binary_sensor.nursery_baby_cry", "baby_cry"),
+        "light.nursery_night_light": ent("light.nursery_night_light", "night_light"),
+      },
+      language: "en",
+      callService: (domain, service, data) => calls.push([domain, service, data.entity_id]),
+    });
+    el.hass = hass("off", "off");
+    calls.length = 0;
+    const tile = el.shadowRoot.querySelector('.tile[data-cam="nursery"]');
+    const btn = tile.querySelector('.frs [data-action="light"]');
+    const quiet = { sound: tile.classList.contains("sound"), pill: el.shadowRoot.querySelector(".stpill").textContent, off: btn.classList.contains("off"), title: btn.title };
+    btn.click();
+    el.hass = hass("on", "on");
+    const btn2 = tile.querySelector('.frs [data-action="light"]');
+    return {
+      quiet,
+      icon: btn.querySelector("ha-icon").getAttribute("icon"),
+      calls: [...calls],
+      crying: {
+        sound: tile.classList.contains("sound"),
+        mark: tile.querySelector(".label .snd ha-icon").getAttribute("icon"),
+        pill: el.shadowRoot.querySelector(".stpill").textContent,
+        state: el.shadowRoot.querySelector(".hicon").classList.contains("motion"),
+        lit: !btn2.classList.contains("off"),
+        title: btn2.title,
+      },
+      other: !el.shadowRoot.querySelector('.tile[data-cam="c"] .frs [data-action="light"]'),
+    };
+  });
+  assert.deepEqual(r.quiet, { sound: false, pill: "Live", off: true, title: "Night light off: tap to turn it on" });
+  assert.equal(r.icon, "mdi:lightbulb-night");
+  assert.deepEqual(r.calls, [["light", "toggle", "light.nursery_night_light"]]);
+  assert.deepEqual(r.crying, { sound: true, mark: "mdi:baby-face-outline", pill: "Baby crying", state: true, lit: true, title: "Night light on: tap to turn it off" });
+  assert.equal(r.other, true);
+});
+
+test("Tapo C225: the alarm button starts and stops its siren, the tracking button toggles auto tracking", async () => {
+  const r = await page.evaluate(() => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.salon"] });
+    document.body.appendChild(el);
+    const ent = (id, key) => ({ entity_id: id, device_id: "c225", translation_key: key });
+    const hass = (siren, track) => ({
+      states: {
+        "camera.salon": st("camera.salon", "idle"),
+        "siren.salon_siren": st("siren.salon_siren", siren),
+        "switch.salon_auto_track": st("switch.salon_auto_track", track),
+      },
+      entities: {
+        "camera.salon": ent("camera.salon", null),
+        "siren.salon_siren": ent("siren.salon_siren", "siren"),
+        "switch.salon_auto_track": ent("switch.salon_auto_track", "auto_track"),
+      },
+      language: "en",
+      callService: (domain, service, data) => calls.push([domain, service, data.entity_id]),
+    });
+    calls.length = 0;
+    el.hass = hass("unknown", "off");
+    const tile = el.shadowRoot.querySelector(".tile");
+    const siren = () => tile.querySelector('.frs [data-action="siren"]');
+    const track = () => tile.querySelector('.frs [data-action="track"]');
+    const unknown = { dis: siren().classList.contains("dis"), title: siren().title, icon: siren().querySelector("ha-icon").getAttribute("icon") };
+    siren().click();
+    track().click();
+    el.hass = hass("on", "on");
+    const sounding = { off: siren().classList.contains("off"), title: siren().title, tracking: !track().classList.contains("off") };
+    siren().click();
+    return { unknown, sounding, calls: [...calls] };
+  });
+  assert.deepEqual(r.unknown, { dis: false, title: "Alarm: tap to sound it", icon: "mdi:alarm-light" });
+  assert.deepEqual(r.sounding, { off: false, title: "Alarm sounding: tap to stop it", tracking: true });
+  assert.deepEqual(r.calls, [
+    ["siren", "turn_on", "siren.salon_siren"],
+    ["switch", "toggle", "switch.salon_auto_track"],
+    ["siren", "turn_off", "siren.salon_siren"],
+  ]);
+});

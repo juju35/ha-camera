@@ -543,7 +543,9 @@ export class HomeCameraPanel extends HTMLElement {
         // The card's own rule (a camera as its own privacy control is hidden while off)
         var hidden = kit.hidden ? kit.hidden(hass, cam) : (cam.privacy && st(cam.privacy) === 'on') || (cam.power && st(cam.power) === 'off');
         var up = !['unavailable', 'unknown', undefined].includes(st(cam.camera));
-        var motion = showMotion && !hidden && up && cam.motion.some((id) => st(id) === 'on');
+        // A sound heard (a baby crying…) counts as an alert, whatever show_motion says
+        var heard = !hidden && up && (cam.sound || []).some((id) => st(id) === 'on');
+        var motion = heard || (showMotion && !hidden && up && cam.motion.some((id) => st(id) === 'on'));
         return { raw, cam, hidden: !!hidden, up, motion };
       });
   }

@@ -7,13 +7,18 @@
 // mode: their still) and a WebRTC session that brings no video.
 import { pickerDefine } from "./card-picker.js";
 import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
-import { hcHidden, hcLoadStream, hcOwnControl, hcRatio } from "./entity-discovery.js";
+import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight, hcSceneSvg } from "./illustrated-header.js";
 
 export let hcUid = 0;
 
+// The switch buttons of a tile (bottom right): their icon and the word of their on / off labels
+export const HC_SWITCH_ICONS = { fdetect: 'mdi:motion-sensor', frec: 'mdi:record-rec', track: 'mdi:target-account', siren: 'mdi:alarm-light' };
+export const HC_SWITCH_WORDS = { fdetect: 'detect', frec: 'rec', light: 'light', track: 'track', siren: 'siren' };
+// The sound mark of an image's label (shown and given its icon by _syncMotion)
+export const HC_SOUND_MARK = '<span class="snd" role="img"><ha-icon icon="mdi:waveform"></ha-icon></span>';
 export const HC_STREAM_FEATURE = 2;
 // A camera without a live stream (HomeKit, a Tapo in privacy mode…): Home Assistant's player shows it as
 // MJPEG, a multipart/x-mixed-replace <img> that Safari leaves broken. Its still is refreshed here instead,
@@ -831,6 +836,7 @@ export class HomeCameraCard extends HTMLElement {
       this._lang(),
       compact,
       this._headState(cams, visible),
+      this._heard(visible),
       banner && hcIsNight(this._hass, this._config),
       this._zoomButton(),
       hd,
@@ -885,12 +891,35 @@ export class HomeCameraCard extends HTMLElement {
       const ids = el.dataset.motion.split(' ').filter(Boolean);
       el.classList.toggle('motion', show && ids.some((id) => this._state(id) === 'on'));
     }
+    // Sound marks (a baby crying, a dog barking…): the icon of what the first sensor on hears
+    for (const el of this.shadowRoot.querySelectorAll('[data-sound]')) {
+      const on = el.dataset.sound.split(' ').find((id) => id && this._state(id) === 'on');
+      el.classList.toggle('sound', !!on);
+      const mark = el.querySelector(':scope > .label .snd');
+      if (!on || !mark) continue;
+      const kind = hcSoundKind(this._hass, on);
+      if (mark.dataset.kind === kind) continue;
+      mark.dataset.kind = kind;
+      mark.setAttribute('aria-label', this._t(`heard_${kind}`));
+      mark.title = this._t(`heard_${kind}`);
+      mark.querySelector('ha-icon').setAttribute('icon', HC_SOUND_ICONS[kind] || 'mdi:waveform');
+    }
+  }
+
+  // What the cameras on screen hear (the kind of their first sound sensor on: baby_cry, bark…), null when quiet.
+  _heard(visible) {
+    for (const cam of visible) {
+      if (this._hidden(cam)) continue;
+      const on = cam.sound.find((id) => this._state(id) === 'on');
+      if (on) return hcSoundKind(this._hass, on);
+    }
+    return null;
   }
 
   // The motion mark of a snapshot label (shown by _syncMotion); a tile has its own, labelled in _fillTile.
   _motionMark() {
     const label = hcEsc(this._t('motion'));
-    return `<span class="mot" role="img" aria-label="${label}"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>`;
+    return `<span class="mot" role="img" aria-label="${label}"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>${HC_SOUND_MARK}`;
   }
 
   // ── Compact view (mini card): a snapshot per camera, refreshed every HC_SNAPSHOT_MS ──
@@ -938,7 +967,7 @@ export class HomeCameraCard extends HTMLElement {
             : cam.name;
       return (
         `<div class="thumb ${state}" data-action="zoom" data-entity="${hcEsc(cam.camera)}"` +
-        ` data-motion="${hcEsc(cam.motion.join(' '))}" data-name="${hcEsc(cam.name)}" role="button" tabindex="0"` +
+        ` data-motion="${hcEsc(cam.motion.join(' '))}" data-sound="${hcEsc(cam.sound.join(' '))}" data-name="${hcEsc(cam.name)}" role="button" tabindex="0"` +
         ` title="${hcEsc(title)}" aria-label="${hcEsc(label)}">` +
         (state === 'live' ? `<img alt="" data-snap="${hcEsc(this._snapEntity(cam))}">` : '') +
         '<div class="na"></div>' +
@@ -1130,7 +1159,7 @@ export class HomeCameraCard extends HTMLElement {
     const focused = this.shadowRoot.activeElement;
     const kind = head.contains(focused) && (focused.dataset?.quality ? 'quality' : focused.dataset?.toggle ? 'toggle' : null);
     // Video wall too: the illustrated header, as a card of its own above the wall (see the styles)
-    this._renderHeader(head, { title, right, side, sub, badges, state });
+    this._renderHeader(head, { title, right, side, sub, badges, state, heard: state === 'motion' ? this._heard(visible) : null });
     if (kind) {
       for (const el of head.querySelectorAll(`[data-${kind}]`)) {
         if (el.dataset[kind] !== focused.dataset[kind]) continue;
@@ -1146,13 +1175,15 @@ export class HomeCameraCard extends HTMLElement {
     if (cams.length && !visible.length) return 'privacy';
     const up = visible.filter((cam) => this._usable(cam.camera));
     if (!up.length) return 'offline';
+    // A sound heard (a baby crying…) is an alert too: the header turns amber as for a motion
+    if (this._heard(up)) return 'motion';
     if (this._config.show_motion !== false && up.some((cam) => cam.motion.some((id) => this._state(id) === 'on'))) return 'motion';
     return 'live';
   }
 
   // The card's own header: icon, title with HD / SD, status line, then the privacy badges. With the illustration
   // (default), the icon and the titles sit on a wall, left of a camera drawn in the header's state.
-  _renderHeader(head, { title, right, side, sub, badges, state }) {
+  _renderHeader(head, { title, right, side, sub, badges, state, heard }) {
     const c = this._config;
     // show_header: false (the Cameras panel, whose top bar carries the title, status and HD / SD): the privacy
     // badges alone
@@ -1163,7 +1194,8 @@ export class HomeCameraCard extends HTMLElement {
     const zoom = this._zoomButton();
     // The status pill right after the title, in the icon's colour: live, motion, private (every camera hidden) or
     // unavailable.
-    const label = this._t({ live: 'live', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
+    // A sound heard (a baby crying…) says what it is, over a motion.
+    const label = heard ? this._t(`heard_${heard}`) : this._t({ live: 'live', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
     const pill = `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
     const row =
       `<div class="header"><div class="hicon ${state}"><ha-icon icon="${hcEsc(c.icon || 'mdi:cctv')}"></ha-icon></div>` +
@@ -1259,7 +1291,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.setAttribute('role', 'group');
     tile.innerHTML =
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
-      '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span><span class="kind" hidden></span></div>' +
+      '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
       '<div class="tools"></div><div class="pad"></div>';
     const stream = document.createElement('hc-camera-stream');
@@ -1313,6 +1345,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.querySelector('.label .text').textContent = single ? this._t('live') : cam.name;
     tile.querySelector('.na span').textContent = this._t('unavailable');
     tile.dataset.motion = cam.motion.join(' ');
+    tile.dataset.sound = cam.sound.join(' ');
     tile.querySelector('.mot').setAttribute('aria-label', this._t('motion'));
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
@@ -1328,7 +1361,7 @@ export class HomeCameraCard extends HTMLElement {
     const full = this._fullscreen(tile);
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
-    const sig = JSON.stringify([this._lang(), cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.preset, presets]);
+    const sig = JSON.stringify([this._lang(), cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
 
@@ -1365,12 +1398,15 @@ export class HomeCameraCard extends HTMLElement {
       frs.className = 'frs';
       tile.querySelector('.pad').before(frs);
     }
-    frs.innerHTML = cam.switches
-      .map(([action, entity]) =>
-        btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, action === 'fdetect' ? 'mdi:motion-sensor' : 'mdi:record-rec', ''),
-      )
+    // Frigate's switches, then the camera's own: its lamp (a baby camera's night light, a spotlight, a floodlight), its
+    // auto tracking and its alarm
+    const switches = [...cam.switches, ['light', cam.light], ['track', cam.track], ['siren', cam.siren]].filter(([, e]) => e);
+    const icon = (action, entity) =>
+      action === 'light' ? HC_LIGHT_ICONS[hcLightKind(this._hass, entity)] : HC_SWITCH_ICONS[action];
+    frs.innerHTML = switches
+      .map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), ''))
       .join('');
-    tile.classList.toggle('has-frs', cam.switches.length > 0);
+    tile.classList.toggle('has-frs', switches.length > 0);
     // Preset positions with the arrows (Reolink's PTZ preset select)
     let sel = tile.querySelector('.presetsel');
     if (presets.length) {
@@ -1863,14 +1899,19 @@ export class HomeCameraCard extends HTMLElement {
     if (!quiet) this._syncTiles();
   }
 
-  // Frigate's detection and recording switches of a tile: lit while on, dimmed while off, greyed while unavailable.
+  // The switch buttons of a tile (Frigate's detection and recording, the lamp, auto tracking, the alarm): lit while on,
+  // dimmed while off, greyed while unavailable.
   _syncFrigate(tile) {
     for (const b of tile.querySelectorAll('.frs .btn')) {
       const state = this._state(b.dataset.entity);
       const on = state === 'on';
       b.classList.toggle('off', !on);
-      b.classList.toggle('dis', !this._usable(b.dataset.entity));
-      const label = this._t(`${b.dataset.action === 'fdetect' ? 'detect' : 'rec'}_${on ? 'on' : 'off'}`);
+      const action = b.dataset.action;
+      // A siren whose state the camera does not report (unknown) can still be started
+      const usable = action === 'siren' ? !['unavailable', undefined].includes(state) : this._usable(b.dataset.entity);
+      b.classList.toggle('dis', !usable);
+      const word = action === 'light' ? hcLightKind(this._hass, b.dataset.entity) : HC_SWITCH_WORDS[action];
+      const label = this._t(`${word}_${on ? 'on' : 'off'}`);
       if (b.title !== label) {
         b.title = label;
         b.setAttribute('aria-label', label);
@@ -2109,7 +2150,7 @@ export class HomeCameraCard extends HTMLElement {
       ' box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--warning-color, #ffa600) 35%, transparent); }' +
       ':host([wall]) .grid { gap: 8px; }' +
       ':host([wall]) .tile { border-radius: 12px; }' +
-      ':host([wall]) .tile.motion { outline: 2px solid var(--warning-color, #ffa600); outline-offset: -2px; }' +
+      ':host([wall]) :is(.tile.motion, .tile.sound) { outline: 2px solid var(--warning-color, #ffa600); outline-offset: -2px; }' +
       '.grid { display: grid; gap: 8px; }' +
       // A lone camera: the image bleeds to the card's sides and bottom (the card's corners round it), right
       // under the illustrated header's ground strip; no hairline ring on the card's edge.
@@ -2207,9 +2248,19 @@ export class HomeCameraCard extends HTMLElement {
       '.mot { display: none; flex: none; color: var(--warning-color, #ffa600); animation: hc-motion 1.2s ease-in-out infinite; }' +
       '.label .mot ha-icon { --mdc-icon-size: 14px; }' +
       '.tile.motion .label .mot, .thumb.live.motion .label .mot { display: inline-flex; }' +
+      // Sound mark (a baby crying…): the same amber pulse, its icon saying what is heard
+      '.snd { display: none; flex: none; color: var(--warning-color, #ffa600); animation: hc-motion 1.2s ease-in-out infinite; }' +
+      '.label .snd ha-icon { --mdc-icon-size: 14px; }' +
+      '.tile.sound .label .snd, .thumb.live.sound .label .snd { display: inline-flex; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .label .snd ha-icon { --mdc-icon-size: 18px; }' +
+      // The lamp, lit: warm yellow
+      '.frs .btn.light:not(.off) ha-icon { color: #ffd54f; }' +
+      // Auto tracking on: accent; the alarm sounding: red, pulsing
+      '.frs .btn.track:not(.off) ha-icon { color: var(--primary-color, #03a9f4); }' +
+      '.frs .btn.siren:not(.off) ha-icon { color: #ff5a52; animation: hc-motion 0.8s ease-in-out infinite; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label .mot ha-icon { --mdc-icon-size: 18px; }' +
       '@keyframes hc-motion { 50% { opacity: 0.45; transform: scale(0.82); } }' +
-      '@media (prefers-reduced-motion: reduce) { .label .dot, .spin, .pending ha-icon, .mot { animation: none; } }' +
+      '@media (prefers-reduced-motion: reduce) { .label .dot, .spin, .pending ha-icon, .mot, .snd, .frs .btn.siren ha-icon { animation: none; } }' +
       // Every camera hidden: a quiet panel where the grid would be, saying how to bring one back.
       '.asleep { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 64px; padding: 12px; box-sizing: border-box;' +
       ' border-radius: 12px; border: 1px dashed var(--divider-color, rgba(128,128,128,0.3)); font-size: 12px; color: var(--secondary-text-color); text-align: center; }' +
@@ -2347,8 +2398,14 @@ export class HomeCameraCard extends HTMLElement {
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'live') this._stopClip(tile);
-    else if (action === 'fdetect' || action === 'frec') {
-      if (!btn.classList.contains('dis')) this._call('switch', 'toggle', { entity_id: btn.dataset.entity }).catch(() => {});
+    else if (HC_SWITCH_WORDS[action]) {
+      // A siren has no toggle: started while off (or of unknown state), stopped while sounding
+      const entity = btn.dataset.entity;
+      const call =
+        action === 'siren'
+          ? ['siren', this._state(entity) === 'on' ? 'turn_off' : 'turn_on']
+          : [action === 'light' ? 'light' : 'switch', 'toggle'];
+      if (!btn.classList.contains('dis')) this._call(call[0], call[1], { entity_id: entity }).catch(() => {});
     } else if (action === 'frigate') {
       const url = this._frigateUrl(tile._cam);
       if (url) this._openFrigate(url);

@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.16.0 - 2026-12-08
+
+### Features
+- **Baby cameras (Tapo C840)**: the night light of the camera's device (`light.*_night_light` of Tapo Cameras 1.4.0) gets a round button in the image's bottom right corner, warm yellow while on — a spotlight or a floodlight too; `light` option (visual editor too), `false` for none.
+- **Sounds heard**: a baby crying (and barking, meowing, glass breaking) puts its own pulsing amber mark on the image's name and the mini card's snapshot, outlines the tile on the wall, and turns the header amber with what is heard in its status pill (*Baby crying*); the Cameras panel counts it as an alert. Found on the camera's device by translation key, else by the `sound` device class; `sound` option (visual editor too), `false` for none.
+- **Tapo C225 (and the other Tapo pan & tilt cameras)**: Tapo Cameras' `preset` select lists the saved positions with the arrows; buttons on the image sound the camera's siren and stop it (red and pulsing while it sounds) and turn its auto tracking on and off; `siren` and `track` options (visual editor too), `false` for none.
+
 ## 4.15.1 - 2026-12-07
 
 ### Fixes

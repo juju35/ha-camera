@@ -2,7 +2,7 @@
 import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'motion', 'ptz', 'preset', 'controls_from', 'player'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {
@@ -41,6 +41,10 @@ export class HomeCameraCardEditor extends HTMLElement {
       notify: { selector: sw },
       ptz: { selector: { text: {} } },
       motion: { selector: { entity: { domain: 'binary_sensor' } } },
+      sound: { selector: { entity: { domain: 'binary_sensor' } } },
+      light: { selector: { entity: { domain: 'light' } } },
+      track: { selector: { entity: { domain: 'switch' } } },
+      siren: { selector: { entity: { domain: 'siren' } } },
       preset: { selector: { entity: { domain: 'select' } } },
       controls_from: { selector: camera },
       player: { selector: { select: { mode: 'dropdown', options: players } } },

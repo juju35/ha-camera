@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCard } from "./load.mjs";
 
-const { hcStreamRank, hcCamera, hcHidden } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden"]);
+const { hcStreamRank, hcCamera, hcHidden, hcSoundKind, hcLightKind } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden", "hcSoundKind", "hcLightKind"]);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test("stream cameras ranked from their entity id, as the server's discovery does", () => {
@@ -76,4 +76,70 @@ test("an NVR's channels whose names hold stream words are not taken for streams 
     states: Object.fromEntries(ids.map((id) => [id, { state: "idle", attributes: { supported_features: 2 } }])),
   };
   assert.equal(hcCamera(hass, "camera.nvr_main_gate", 0).sd, null);
+});
+
+// A Tapo C840 (Tapo Cameras, ha-tapo): entity ids in the user's language, translation keys in the registry
+const babyCamera = () => {
+  const reg = {
+    "camera.chambre": { translation_key: null },
+    "binary_sensor.chambre_mouvement": { translation_key: "motion" },
+    "binary_sensor.chambre_pleurs": { translation_key: "baby_cry" },
+    "light.chambre_veilleuse": { translation_key: "night_light" },
+    "switch.chambre_confidentialite": { translation_key: "privacy_mode" },
+  };
+  return {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, e]) => [id, { entity_id: id, device_id: "c840", platform: "tapo_cameras", ...e }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "off", attributes: { supported_features: 2 } }])),
+  };
+};
+
+test("Tapo C840: its crying sensor and its night light are found on its device by translation key", () => {
+  const hass = babyCamera();
+  const cam = hcCamera(hass, "camera.chambre", 0);
+  assert.deepEqual(plain(cam.sound), ["binary_sensor.chambre_pleurs"]);
+  assert.deepEqual(plain(cam.motion), ["binary_sensor.chambre_mouvement"]);
+  assert.equal(cam.light, "light.chambre_veilleuse");
+  assert.equal(hcSoundKind(hass, "binary_sensor.chambre_pleurs"), "baby_cry");
+  assert.equal(hcLightKind(hass, "light.chambre_veilleuse"), "night_light");
+  // The config wins, false drops them
+  const off = hcCamera(hass, { camera: "camera.chambre", sound: false, light: false }, 0);
+  assert.deepEqual(plain(off.sound), []);
+  assert.equal(off.light, null);
+  const own = hcCamera(hass, { camera: "camera.chambre", sound: "binary_sensor.x", light: "light.y" }, 0);
+  assert.deepEqual(plain(own.sound), ["binary_sensor.x"]);
+  assert.equal(own.light, "light.y");
+});
+
+test("sound sensors without a known translation key are found by their sound device class", () => {
+  const hass = babyCamera();
+  delete hass.entities["binary_sensor.chambre_pleurs"].translation_key;
+  hass.states["binary_sensor.chambre_pleurs"].attributes.device_class = "sound";
+  delete hass.entities["light.chambre_veilleuse"];
+  const cam = hcCamera(hass, "camera.chambre", 0);
+  assert.deepEqual(plain(cam.sound), ["binary_sensor.chambre_pleurs"]);
+  assert.equal(cam.light, null);
+  assert.equal(hcSoundKind(hass, "binary_sensor.chambre_pleurs"), "sound");
+});
+
+test("Tapo C225: its preset select, alarm and auto-tracking switch are found on its device by translation key", () => {
+  const reg = {
+    "camera.salon": null,
+    "select.salon_position_predefinie": "preset",
+    "siren.salon_sirene": "siren",
+    "switch.salon_suivi_automatique": "auto_track",
+    "binary_sensor.salon_aboiement": "bark",
+  };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, key]) => [id, { entity_id: id, device_id: "c225", platform: "tapo_cameras", translation_key: key }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "off", attributes: { supported_features: 2 } }])),
+  };
+  const cam = hcCamera(hass, "camera.salon", 0);
+  assert.equal(cam.preset, "select.salon_position_predefinie");
+  assert.equal(cam.siren, "siren.salon_sirene");
+  assert.equal(cam.track, "switch.salon_suivi_automatique");
+  assert.deepEqual(plain(cam.sound), ["binary_sensor.salon_aboiement"]);
+  assert.equal(hcSoundKind(hass, "binary_sensor.salon_aboiement"), "bark");
+  const none = hcCamera(hass, { camera: "camera.salon", siren: false, track: false }, 0);
+  assert.equal(none.siren, null);
+  assert.equal(none.track, null);
 });
