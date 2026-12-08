@@ -2339,6 +2339,24 @@ export class HomeCameraCard extends HTMLElement {
       ':is(.tile:fullscreen, .tile.pseudo).has-ptz .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }' +
       // The name stops before the buttons, however many
       '.tile.has-frs:not(.ptz-open) .label { max-width: calc(100% - 24px - var(--frs-n, 2) * (var(--frs-b) + 6px)); }' +
+      // Small tiles (a phone's two-column wall): smaller buttons closer to the edges, so the image stays visible.
+      // Fullscreen keeps its own sizes (a phone in portrait is narrow too).
+      '@container (max-width: 399px) or (max-height: 224px) {' +
+      ' .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }' +
+      // Very small tiles: only the essentials (pan & tilt, sound, details); picture in picture, Frigate's page and the
+      // switches that are off wait for fullscreen, a tap away. A switch that is on (the alarm sounding, the night
+      // light lit) stays, so it can be seen and turned off.
+      '@container (max-width: 279px) or (max-height: 157px) {' +
+      ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
+      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }' +
       // The alarm's confirmation, at the top of the tile
       '.sirenask { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); box-sizing: border-box;' +
       ' display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 18px; border: 1px solid var(--hc-glass-line);' +
