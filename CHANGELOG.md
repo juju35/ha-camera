@@ -3,7 +3,7 @@
 ## 4.18.0 - 2026-12-09
 
 ### Features
-- **Mini card: live player on demand** (#127): with `zoom: false`, a tap on a live snapshot opens the card's own player in a popup at the top of the card, instead of Home Assistant's camera dialog. It says what it is doing — *Connecting…* over the blurred last picture, **Live** with the time watched, **Unavailable** with **Retry** when no picture comes within 20 seconds (no retry of its own, so a camera on battery is not woken again and again) — with sound, fullscreen and details (the camera's dialog) buttons. ✕, Escape, a click outside the card, the card leaving the screen or the page hidden close it, and its stream stops at once. A hidden or offline camera still opens its dialog.
+- **Mini card: live player on demand** (#127): with `zoom: false`, a tap on a live snapshot opens the card's own player in a popup at the top of the card, instead of Home Assistant's camera dialog. It says what it is doing — *Connecting…* over the blurred last picture, **Live** with the time watched, **Unavailable** with **Retry** when no picture comes within 20 seconds (no retry of its own, so a camera on battery is not woken again and again) — with sound, fullscreen and details (the camera's dialog) buttons. ✕, Escape, a click outside the card, the card leaving the screen or the page hidden close it, and its stream stops at once. A hidden or offline camera still opens its dialog. A camera made private while watched (privacy switch on, plug off) closes it at once; HD / SD switched while watched asks for the other stream; closing it gives the focus back to its thumbnail.
 
 ## 4.17.0 - 2026-12-09
 

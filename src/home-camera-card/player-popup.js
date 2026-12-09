@@ -50,11 +50,16 @@ export const HcPlayerPopup = (Base) =>
       stream.fitMode = 'contain';
       el.querySelector('.pvid').prepend(stream);
       shell.appendChild(el);
-      this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null, look: null };
+      this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null, look: null, resize: null };
       stream.addEventListener('load', () => this._popLive());
       this._popConnect();
-      // The card grows to hold the popup when it is shorter than it (one row of small thumbnails)
+      // The card grows to hold the popup when it is shorter than it (one row of small thumbnails), and follows its
+      // height when the card's width changes (a phone turned, the dashboard's columns)
       this._popFit();
+      if (typeof ResizeObserver === 'function') {
+        this._pop.resize = new ResizeObserver(() => this._popFit());
+        this._pop.resize.observe(el);
+      }
       // The focus moves into the popup (screen readers announce it), without ringing its close button
       el.tabIndex = -1;
       el.focus({ preventScroll: true });
@@ -143,10 +148,12 @@ export const HcPlayerPopup = (Base) =>
       if (this._pop) shell.style.minHeight = `${this._pop.el.offsetHeight + 16}px`;
     }
 
-    _closePlayer() {
+    // `restore`: closed from the popup itself (✕, Escape), the focus goes back to the thumbnail that opened it
+    _closePlayer(restore = false) {
       const pop = this._pop;
       if (!pop) return;
       this._pop = null;
+      pop.resize?.disconnect();
       clearTimeout(pop.wait);
       clearInterval(pop.tick);
       clearInterval(pop.look);
@@ -154,6 +161,7 @@ export const HcPlayerPopup = (Base) =>
       if (document.fullscreenElement && pop.el.contains(document.fullscreenElement)) document.exitFullscreen?.().catch(() => {});
       pop.el.remove();
       this._popFit();
+      if (restore) this.shadowRoot.querySelector(`.thumb[data-key="${CSS.escape(pop.key)}"]`)?.focus({ preventScroll: true });
     }
 
     // Its buttons; true when the click was the popup's
@@ -162,7 +170,7 @@ export const HcPlayerPopup = (Base) =>
       const b = path.find((n) => n.dataset?.action?.startsWith?.('p') && this._pop.el.contains(n));
       if (!b) return path.includes(this._pop.el);
       const action = b.dataset.action;
-      if (action === 'pclose') this._closePlayer();
+      if (action === 'pclose') this._closePlayer(true);
       else if (action === 'pretry') this._popConnect();
       else if (action === 'pdetails') this._moreInfo(this._pop.cam.camera);
       else if (action === 'psound') {
@@ -180,12 +188,22 @@ export const HcPlayerPopup = (Base) =>
       return true;
     }
 
-    // Each update: the camera gone unavailable while watched; the card off screen or the page hidden: closed
+    // Each update: the card off screen, the page hidden, or the camera made private (its privacy switch on, its plug
+    // off: hidden like its thumbnail): closed, its stream stopped. The camera gone unavailable while watched:
+    // Unavailable. HD / SD switched: the other stream, asked again.
     _popSync() {
       const pop = this._pop;
       if (!pop) return;
-      if (this._paused() || !this.isConnected) {
+      const cam = this._hass && this._config ? this._cameras().find((c) => c.key === pop.key) : null;
+      if (this._paused() || !this.isConnected || !cam || this._hidden(cam)) {
         this._closePlayer();
+        return;
+      }
+      const entity = this._popEntity(cam);
+      if (entity !== pop.entity) {
+        pop.entity = entity;
+        pop.cam = cam;
+        if (pop.state !== 'off') this._popConnect();
         return;
       }
       const st = this._hass?.states[pop.entity];

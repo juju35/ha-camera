@@ -36,6 +36,12 @@ export class HomeCameraMiniCard extends HcPlayerPopup(HomeCameraCard) {
     this._popSync();
   }
 
+  // Every redraw (HD / SD switched on this page or another one, a camera made private…): the live player follows
+  _update() {
+    super._update();
+    this._popSync();
+  }
+
   connectedCallback() {
     super.connectedCallback();
     document.addEventListener('click', this._onOutside, true);
@@ -69,7 +75,7 @@ export class HomeCameraMiniCard extends HcPlayerPopup(HomeCameraCard) {
 
   _onKey(ev) {
     if (ev.key === 'Escape' && this._pop) {
-      this._closePlayer();
+      this._closePlayer(true);
       return;
     }
     super._onKey(ev);

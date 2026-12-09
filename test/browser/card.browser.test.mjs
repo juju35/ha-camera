@@ -1191,6 +1191,51 @@ test("mini card live player: Unavailable when no frame comes, Retry asks again, 
   assert.equal(r.gone, "pop off");
 });
 
+test("mini card live player: closed at once when the camera is made private; ✕ gives the focus back", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[0].click();
+    const stream = $(".pop hc-camera-stream");
+    $('[data-action="pclose"]').click();
+    const focus = el.shadowRoot.activeElement?.dataset.key;
+    // Camera b is private: shown again, then its privacy switch is turned on while it is watched
+    const states = baseStates();
+    states["camera.a_sd_stream"].attributes = { entity_picture: "/api/camera_proxy/camera.a_sd_stream?token=abc" };
+    el.hass = makeHass(states);
+    $$(".thumb")[1].click();
+    const opened = !!$(".pop");
+    const s2 = $(".pop hc-camera-stream");
+    el.hass = makeHass({ ...states, "switch.b_privacy": st("switch.b_privacy", "on") });
+    return { focus, first: stream.stateObj, opened, closed: !$(".pop"), stopped: s2.stateObj === undefined };
+  });
+  assert.equal(r.focus, "a_hd_stream");
+  assert.deepEqual({ opened: r.opened, closed: r.closed, stopped: r.stopped }, { opened: true, closed: true, stopped: true });
+});
+
+test("mini card live player: HD / SD switched while watched asks for the other stream; follows the card's width", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[0].click();
+    const stream = $(".pop hc-camera-stream");
+    const first = stream.stateObj?.entity_id;
+    el._toggleQuality();
+    await frames();
+    const second = stream.stateObj?.entity_id;
+    const h1 = parseFloat($("ha-card").style.minHeight);
+    el.style.display = "block";
+    el.style.width = "600px";
+    await frames();
+    const h2 = parseFloat($("ha-card").style.minHeight);
+    const fits = Math.abs(h2 - ($(".pop").offsetHeight + 16)) < 1;
+    el._closePlayer();
+    el.style.width = "";
+    return { first, second, follows: h2 < h1 && fits };
+  });
+  assert.notEqual(r.first, r.second);
+  assert.deepEqual([r.first, r.second].sort(), ["camera.a_hd_stream", "camera.a_sd_stream"]);
+  assert.equal(r.follows, true);
+});
+
 test("mini card live player: closed by Escape, a click outside, or the page hidden", async () => {
   await mountMini({ zoom: false });
   const r = await page.evaluate(async () => {

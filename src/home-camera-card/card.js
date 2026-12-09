@@ -2481,7 +2481,7 @@ export class HomeCameraCard extends HTMLElement {
       '.pop { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; box-sizing: border-box; padding: 8px; border-radius: 12px;' +
       ' background: var(--ha-card-background, var(--card-background-color, #fff)); border: 1px solid var(--divider-color, rgba(127,127,127,0.25));' +
       ' box-shadow: 0 8px 28px rgba(0,0,0,0.28); }' +
-      'ha-card:has(.pop) .view, ha-card:has(.pop) .banner { filter: blur(1.5px); opacity: 0.5; pointer-events: none; }' +
+      'ha-card:has(.pop) .view, ha-card:has(.pop) .head { filter: blur(1.5px); opacity: 0.5; pointer-events: none; }' +
       '.phead { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; min-width: 0; }' +
       '.pname { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
       '.pstate { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 10px; border-radius: 999px; font-size: 12px;' +
