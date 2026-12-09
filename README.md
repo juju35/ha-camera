@@ -59,6 +59,8 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-hidden-light.png" alt="Camera card with every camera hidden" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-hidden.png" alt="Camera card with every camera hidden, dark theme" width="400"> |
 | **Mini card** | **Mini card, dark** |
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-mini.png" alt="Camera mini card with a snapshot per camera" width="300"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-mini-dark.png" alt="Camera mini card with a snapshot per camera, dark theme" width="300"> |
+| **Mini card, battery cameras** | **Mini card, battery cameras, dark** |
+| <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-mini-snapshot.png" alt="Camera mini card on battery cameras: each picture with its source and age, and a capture button" width="380"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-mini-snapshot-dark.png" alt="Camera mini card on battery cameras: each picture with its source and age, and a capture button, dark theme" width="380"> |
 | **Fullscreen, pan & tilt** | **Fullscreen, pan & tilt, dark** |
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-fullscreen-light.png" alt="Fullscreen camera with the round pan and tilt pad" width="700"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-fullscreen.png" alt="Fullscreen camera with the round pan and tilt pad, dark theme" width="700"> |
 | **Frigate cameras** | **Frigate cameras, dark** |
@@ -104,7 +106,8 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 - Mouse: tile buttons show on hover; touch: always shown, with larger targets
 - Hiding or showing a camera, or switching HD / SD, never reloads the streams of the other cameras
 - Streams stop while the page is hidden (other tab, phone locked) or the card is scrolled off screen, and resume when it comes back
-- **Mini card** (`home-camera-mini-card`): a snapshot of each camera with its name and status, refreshed every 10 seconds instead of a live stream; its detail button (top right) or a tap on a snapshot shows the full card, a click outside folds it back
+- **Mini card** (`home-camera-mini-card`): a snapshot of each camera with its name and status, refreshed every 10 seconds (`snapshot_interval`) instead of a live stream; its detail button (top right) or a tap on a snapshot shows the full card, a click outside folds it back
+- **Battery and cloud cameras** (mini card, `snapshot`, `capture_action`): the thumbnail shows the camera's newest picture — its last motion picture or last manual capture, as `image` entities (EZVIZ, Blink, Ring…) — with where it comes from and how old it is (*Motion · 4 min*, amber once older than `snapshot_max_age`, *Time unknown* when its time isn't known); fetched again only when a new picture comes, so an idle camera is never woken up. A camera button takes a new picture: it spins until a newer one arrives, or marks *Update failed* and keeps the last picture with its own time. A small thumbnail keeps the age only
 - **[Frigate](https://docs.frigate.video/integrations/home-assistant/)** cameras: their privacy switch and PTZ buttons come from their native camera (`controls_from`, found by itself in the same area); SD plays Frigate's go2rtc sub-stream (`{camera}_sub`) through the Frigate integration's proxy, on a path signed by Home Assistant, falling back to Home Assistant's player when it brings no picture; `player: frigate` plays every stream that way; `ptz: frigate` moves an ONVIF camera with `frigate.ptz`, from the press to the release; an **Open in Frigate** button on the tile opens `frigate.url`, or the sidebar panel of a Frigate app (Frigate, Frigate Proxy)
 - **Frigate events** under the grid (both cards): folded into one row — today's count, the last event, its thumbnails — or unfolded into the list of the latest events (object, camera, time, duration, score) with a filter by object; a tap on an event plays its clip in its camera's tile (the live stream stops meanwhile, one clip at a time), **Live** goes back; the mini card's row opens the full card with the list. Asked again every 30 seconds and when a motion ends, never while the card is off screen; thumbnails load only once on screen
 - **Frigate switches** on the tiles: detection and recording, lit or dimmed by their state, a tap toggles them
@@ -244,7 +247,25 @@ cameras:
   - camera.bedroom_hd_stream
 ```
 
-The mini card takes the same options as the full card except `layout`, plus `zoom`. Its compact view shows the title with its status and a snapshot of each camera (the SD stream's when there is one; a hidden camera's snapshot is never fetched), refreshed every 10 seconds while the card is on screen in a visible page. The detail button at the top right, or a tap on a snapshot, switches it to the full card (live streams, privacy badges, HD / SD); a click outside the card brings the compact view back.
+The mini card takes the same options as the full card except `layout`, plus `zoom`, `snapshot_interval` and `snapshot_max_age`. Its compact view shows the title with its status and a snapshot of each camera (the SD stream's when there is one; a hidden camera's snapshot is never fetched), refreshed every 10 seconds (`snapshot_interval`) while the card is on screen in a visible page. The detail button at the top right, or a tap on a snapshot, switches it to the full card (live streams, privacy badges, HD / SD); a click outside the card brings the compact view back.
+
+**Battery and cloud cameras**: waking a camera on battery for each snapshot drains it, and its stream's snapshot may be an old cloud picture with no date. Give it the pictures its integration already keeps — `image` entities such as its last motion picture and its last manual capture — and, optionally, the action that takes a new picture:
+
+```yaml
+type: custom:home-camera-mini-card
+snapshot_max_age: 60   # minutes; older pictures are shown in amber
+cameras:
+  - camera: camera.garden
+    snapshot:
+      - image.garden_last_motion
+      - image.garden_last_capture
+    capture_action:
+      action: ezviz_cloud.capture_picture   # any action: a button.press, a script…
+      data:
+        serial: ABC123
+```
+
+The newest of the `snapshot` pictures is shown (by the time each `image` entity reports), with its source — *Motion* or *Manual*, guessed from the entity id, or set with `{ entity: image.x, source: motion }` — and its age; it is fetched again only when a newer picture comes, never on a timer. The camera button runs `capture_action` and waits up to 30 seconds for a newer picture; if the action fails or none comes, the thumbnail says *Update failed* and keeps the last picture with its own time. A `camera` entity can be listed too: it has no known time (*Time unknown*), and the capture just fetches its snapshot again.
 
 ### Options reference
 
@@ -267,6 +288,8 @@ The mini card takes the same options as the full card except `layout`, plus `zoo
 | `illustration` | ❌ | `true` | Both cards: the illustrated header (a camera on a wall drawn in the cards' state); `false` for the classic header |
 | `illustration_theme` | ❌ | `auto` | Both cards: `auto` (follows the Home Assistant theme: night with a dark theme, day with a light theme), `day` or `night` |
 | `zoom` | ❌ | `true` | Mini card only: its detail button to the full card; with `false`, a tap on a snapshot opens the camera's dialog |
+| `snapshot_interval` | ❌ | `10` | Mini card only: seconds between two snapshots of a camera stream; `0` takes one when the thumbnails show, none after. Pictures from `snapshot` entities are fetched only when they change |
+| `snapshot_max_age` | ❌ | `60` | Mini card only: minutes after which a dated picture's age shows in amber; `0`: never |
 | `frigate` | ❌ | — | Frigate cameras, see below |
 | `language` | ❌ | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
@@ -277,6 +300,8 @@ The mini card takes the same options as the full card except `layout`, plus `zoo
 | `camera` | Camera entity, shown in HD |
 | `name` | Name on the grid; defaults to the entity name |
 | `short_name` | Name on the privacy badge; defaults to `name` |
+| `snapshot` | Mini card: picture(s) its thumbnail shows instead of its stream's snapshot — `image` (or `camera`) entities, an entity id or a list, items optionally `{ entity, source: motion \| manual }`; the newest is shown with its source and age |
+| `capture_action` | Mini card, YAML only: action run by the thumbnail's camera button to take a picture (`action`, `data`, `target`) |
 | `sd` | Camera entity shown in SD; defaults to the `*_sd_stream` next to a `*_hd_stream` camera, else the lightest stream camera of the same device (Fluent, Low, substream…), else the HD one |
 | `privacy` | Switch hiding the camera when **on**, or a camera entity (the camera itself) hiding it when **off**; defaults to the `switch.*_privacy` / `*_privacy_mode` of the camera's device, else the camera itself when it can be turned off (Arlo, Netatmo), `false` for none |
 | `power` | Switch (smart plug) hiding the camera when **off** |

@@ -8,6 +8,7 @@
 import { pickerDefine } from "./card-picker.js";
 import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
+import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight, hcSceneSvg } from "./illustrated-header.js";
@@ -671,6 +672,8 @@ export class HomeCameraCard extends HTMLElement {
     window.removeEventListener('keydown', this._onEscape);
     this._observer?.disconnect();
     this._stopSnapshots();
+    for (const cap of this._captures?.values() || []) clearTimeout(cap.timer);
+    this._captures?.clear();
     this._stopRepeat();
     // Privacy badges waiting for their switch: drop their timers so none fires on the detached card.
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
@@ -866,7 +869,7 @@ export class HomeCameraCard extends HTMLElement {
           'compact',
           this._config.aspect_ratio,
           this._config.zoom,
-          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.name, cam.short, this._thumbState(cam), cam.motion, cam.sound]),
+          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.snapshot, !!cam.capture, cam.name, cam.short, this._thumbState(cam), cam.motion, cam.sound]),
         ])
       : JSON.stringify([
           this._lang(),
@@ -925,22 +928,37 @@ export class HomeCameraCard extends HTMLElement {
     return `<span class="mot" role="img" aria-label="${label}"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>${HC_SOUND_MARK}`;
   }
 
-  // ── Compact view (mini card): a snapshot per camera, refreshed every HC_SNAPSHOT_MS ──
+  // ── Compact view (mini card): a snapshot per camera ──
   // The lighter SD stream when the camera has one: a thumbnail needs no more.
   _snapEntity(cam) {
     return cam.sd || cam.camera;
   }
 
+  // What a thumbnail shows (#127): with `snapshot`, its newest picture by time (the first one when no time is known),
+  // dated; else its stream's snapshot, as before (no time, no age shown).
+  _snapSource(cam) {
+    if (!cam.snapshot?.length) return { entity: this._snapEntity(cam), source: null, time: null, dated: false };
+    const list = cam.snapshot.map((s) => ({ ...s, time: hcSnapTime(this._hass.states[s.entity]) }));
+    const known = list.filter((s) => s.time != null).sort((a, b) => b.time - a.time);
+    return { ...(known[0] || list[0]), dated: true };
+  }
+
   // live, hidden (privacy: no snapshot is fetched) or off (camera unavailable).
   _thumbState(cam) {
     if (this._hidden(cam)) return 'hidden';
-    const st = this._hass.states[this._snapEntity(cam)];
-    return st && st.state !== 'unavailable' ? 'live' : 'off';
+    const ids = cam.snapshot?.length ? cam.snapshot.map((s) => s.entity) : [this._snapEntity(cam)];
+    return ids.some((id) => {
+      const st = this._hass.states[id];
+      return st && st.state !== 'unavailable';
+    })
+      ? 'live'
+      : 'off';
   }
 
   _renderThumbs(cams) {
     this._viewRendered = true;
     this._dropTiles();
+    this._thumbCams = new Map(cams.map((cam) => [cam.key, cam]));
     const view = this.shadowRoot.querySelector('.view');
     if (!cams.length) {
       view.innerHTML = `<div class="empty"><ha-icon icon="mdi:cctv-off"></ha-icon>${hcEsc(this._t('no_cameras'))}</div>`;
@@ -968,13 +986,20 @@ export class HomeCameraCard extends HTMLElement {
           : state === 'off'
             ? this._t('privacy_unavailable', { c: cam.name })
             : cam.name;
+      // Its picture's age and source (top left), and its capture button (top right): filled by _syncSnapshots
+      const live = state === 'live';
+      const extras =
+        (live && cam.snapshot.length ? '<span class="age" hidden></span>' : '') +
+        (live && cam.capture
+          ? `<span class="cap" data-action="capture" data-key="${hcEsc(cam.key)}" role="button" tabindex="0"><ha-icon icon="mdi:camera"></ha-icon></span>`
+          : '');
       return (
-        `<div class="thumb ${state}" data-action="zoom" data-entity="${hcEsc(cam.camera)}"` +
+        `<div class="thumb ${state}" data-action="zoom" data-key="${hcEsc(cam.key)}" data-entity="${hcEsc(cam.camera)}"` +
         ` data-motion="${hcEsc(cam.motion.join(' '))}" data-sound="${hcEsc(cam.sound.join(' '))}" data-name="${hcEsc(cam.name)}" role="button" tabindex="0"` +
         ` title="${hcEsc(title)}" aria-label="${hcEsc(label)}">` +
-        (state === 'live' ? `<img alt="" data-snap="${hcEsc(this._snapEntity(cam))}">` : '') +
+        (live ? '<img alt="">' : '') +
         '<div class="na"></div>' +
-        `<div class="label">${mark}<span class="text">${hcEsc(cam.short)}</span>${this._motionMark()}</div></div>`
+        `<div class="label">${mark}<span class="text">${hcEsc(cam.short)}</span>${this._motionMark()}</div>${extras}</div>`
       );
     });
     view.innerHTML =
@@ -999,28 +1024,135 @@ export class HomeCameraCard extends HTMLElement {
     thumb.setAttribute('aria-label', failed ? this._t('privacy_unavailable', { c: name }) : name);
   }
 
-  // Snapshot of each live thumbnail, with a cache-busting stamp that moves on every refresh. The refresh
-  // only runs while thumbnails are shown and the card is on screen in a visible page; it takes a fresh
-  // snapshot as soon as it starts again.
+  // Seconds between two snapshots of a stream (snapshot_interval, 0: once, when the thumbnails show)
+  _snapEvery() {
+    const v = Number(this._config.snapshot_interval ?? HC_SNAPSHOT_MS / 1000);
+    return Number.isFinite(v) && v > 0 ? Math.max(2, v) * 1000 : 0;
+  }
+
+  // Snapshot of each live thumbnail. A stream's snapshot has a stamp that moves every snapshot_interval; a dated
+  // picture (image entity) is fetched again only when its time changes, so an idle battery camera costs nothing.
+  // The timer only runs while thumbnails are shown and the card is on screen in a visible page (it also moves the
+  // ages on); a stream's snapshot is taken again as soon as it starts again.
   _syncSnapshots() {
-    const imgs = this.isConnected && this._hass ? this.shadowRoot?.querySelectorAll('.thumb img') || [] : [];
-    if (!imgs.length || this._paused()) {
+    const thumbs = this.isConnected && this._hass ? this.shadowRoot?.querySelectorAll('.thumb.live') || [] : [];
+    if (!thumbs.length || this._paused()) {
       this._stopSnapshots();
       return;
     }
+    const every = this._snapEvery();
     if (!this._snapTimer) {
       this._snapAt = Date.now();
-      this._snapTimer = setInterval(() => {
-        this._snapAt = Date.now();
-        this._syncSnapshots();
-      }, HC_SNAPSHOT_MS);
+      this._snapTimer = setInterval(
+        () => {
+          if (every && Date.now() - this._snapAt >= every - 50) this._snapAt = Date.now();
+          this._syncSnapshots();
+        },
+        Math.min(every || HC_AGE_TICK_MS, HC_AGE_TICK_MS),
+      );
     }
-    for (const img of imgs) {
-      const id = img.dataset.snap;
-      const pic = this._hass.states[id]?.attributes?.entity_picture || `/api/camera_proxy/${id}`;
-      const src = `${pic}${pic.includes('?') ? '&' : '?'}_t=${this._snapAt}`;
-      if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+    for (const thumb of thumbs) {
+      const cam = this._thumbCams?.get(thumb.dataset.key);
+      const img = thumb.querySelector('img');
+      if (!cam || !img) continue;
+      const src = this._snapSource(cam);
+      const st = this._hass.states[src.entity];
+      const kind = src.entity.startsWith('image.') ? 'image' : 'camera';
+      const pic = st?.attributes?.entity_picture || `/api/${kind}_proxy/${src.entity}`;
+      const url = `${pic}${pic.includes('?') ? '&' : '?'}_t=${src.time ?? this._snapAt}`;
+      if (img.getAttribute('src') !== url) img.setAttribute('src', url);
+      this._syncAge(thumb, cam, src);
     }
+  }
+
+  // The age pill (top left) and the capture button (top right) of a thumbnail. A capture waits for a newer picture
+  // than the one shown when it was asked; it is marked failed when the action fails or none comes in time, the old
+  // picture kept with its own time.
+  _syncAge(thumb, cam, src) {
+    const cap = this._captures?.get(cam.key);
+    if (cap && src.time != null && src.time > cap.before) {
+      clearTimeout(cap.timer);
+      this._captures.delete(cam.key);
+    }
+    const state = this._captures?.get(cam.key)?.state || '';
+    const pill = thumb.querySelector('.age');
+    if (pill) {
+      const lang = this._lang();
+      const taken = src.time != null ? new Date(src.time).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : '';
+      let tone = '';
+      let icon = 'mdi:clock-alert-outline';
+      let text = this._t('snap_unknown');
+      let source = '';
+      if (state === 'failed') {
+        tone = 'ko';
+        icon = 'mdi:alert-outline';
+        text = this._t('snap_failed');
+      } else if (src.time != null) {
+        const age = Date.now() - src.time;
+        const old = Number(this._config.snapshot_max_age ?? 60);
+        tone = old > 0 && age > old * 60000 ? 'old' : 'ok';
+        icon = src.source === 'motion' ? 'mdi:motion-sensor' : src.source === 'manual' ? 'mdi:gesture-tap' : 'mdi:clock-outline';
+        text = hcAgo(lang, Math.max(0, age), this._t('snap_now'));
+        if (src.source) source = this._t(`snap_${src.source}`);
+      }
+      const html =
+        `<ha-icon icon="${icon}"></ha-icon>` +
+        (source ? `<span class="src">${hcEsc(source)}</span><span class="src sep">·</span>` : '') +
+        `<span>${hcEsc(text)}</span>`;
+      if (pill._html !== html) {
+        pill._html = html;
+        pill.innerHTML = html;
+      }
+      pill.className = `age ${tone}`;
+      pill.hidden = false;
+      const said = [source, state === 'failed' ? text : taken ? this._t('snap_taken', { t: taken }) : text].filter(Boolean).join(' · ');
+      pill.title = said;
+      pill.setAttribute('aria-label', said);
+    }
+    const btn = thumb.querySelector('.cap');
+    if (btn) {
+      const icon = state === 'busy' ? 'mdi:loading' : state === 'failed' ? 'mdi:refresh' : 'mdi:camera';
+      const ha = btn.firstElementChild;
+      if (ha.getAttribute('icon') !== icon) ha.setAttribute('icon', icon);
+      btn.classList.toggle('busy', state === 'busy');
+      const label = this._t(state === 'busy' ? 'capture_busy' : 'capture');
+      btn.title = label;
+      btn.setAttribute('aria-label', `${label} · ${cam.name}`);
+      btn.setAttribute('aria-disabled', String(state === 'busy'));
+    }
+  }
+
+  // Take a picture now (capture_action): the button spins until a newer picture comes, or says it failed.
+  // A camera with no dated picture has nothing to wait for: its snapshot is just fetched again.
+  async _capture(key) {
+    const cam = this._thumbCams?.get(key);
+    if (!cam?.capture || this._captures?.get(key)?.state === 'busy') return;
+    this._captures ||= new Map();
+    clearTimeout(this._captures.get(key)?.timer);
+    const entry = { state: 'busy', before: this._snapSource(cam).time ?? 0, timer: null };
+    this._captures.set(key, entry);
+    this._syncSnapshots();
+    const { action, data, target } = cam.capture;
+    const [domain, service] = action.split('.');
+    try {
+      await this._call(domain, service, target ? { ...data, ...target } : data);
+    } catch {
+      entry.state = 'failed';
+      this._syncSnapshots();
+      return;
+    }
+    if (this._captures.get(key) !== entry) return;
+    if (!cam.snapshot.some((s) => s.entity.startsWith('image.'))) {
+      this._captures.delete(key);
+      this._snapAt = Date.now();
+      this._syncSnapshots();
+      return;
+    }
+    entry.timer = setTimeout(() => {
+      if (this._captures?.get(key) !== entry) return;
+      entry.state = 'failed';
+      this._syncSnapshots();
+    }, HC_CAPTURE_WAIT_MS);
   }
 
   _stopSnapshots() {
@@ -2318,6 +2450,29 @@ export class HomeCameraCard extends HTMLElement {
       '.thumb .label ha-icon { --mdc-icon-size: 13px; flex: none; }' +
       '.thumb.hidden .label { color: color-mix(in srgb, var(--hc-on) 55%, #fff); }' +
       '.thumb:is(.off, .failed) .label { color: rgba(255,255,255,0.62); }' +
+      // Its picture's age and source, top left (amber when old, red when a capture failed), and its capture button, top
+      // right, in the frosted glass of the tile buttons. A small thumbnail keeps the icon and the age only.
+      '.thumb { container-type: inline-size; }' +
+      '.thumb .age { position: absolute; top: 4px; left: 4px; z-index: 1; max-width: calc(100% - 44px); box-sizing: border-box; display: inline-flex; align-items: center;' +
+      ' gap: 4px; padding: 1px 7px 1px 5px; border-radius: 999px; font-size: 11px; line-height: 16px; color: #fff; white-space: nowrap; overflow: hidden;' +
+      ' background: var(--hc-glass); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
+      '.thumb .age[hidden] { display: none; }' +
+      '.thumb .age ha-icon { --mdc-icon-size: 13px; flex: none; }' +
+      '.thumb .age span { overflow: hidden; text-overflow: ellipsis; }' +
+      '.thumb .age.ok ha-icon { color: #9fe1cb; }' +
+      '.thumb .age.old { color: #fac775; }' +
+      '.thumb .age.ko { color: #f7a1a1; }' +
+      '.thumb .cap { position: absolute; top: 4px; right: 4px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; display: grid;' +
+      ' place-items: center; color: #fff; --mdc-icon-size: 17px; cursor: pointer; background: var(--hc-glass); border: 1px solid var(--hc-glass-line);' +
+      ' -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); -webkit-tap-highlight-color: transparent; }' +
+      '.thumb .cap:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
+      '.thumb .cap.busy { cursor: progress; }' +
+      '.thumb .cap.busy ha-icon { animation: hc-spin 1s linear infinite; }' +
+      '.thumb.failed .age, .thumb.failed .cap { display: none; }' +
+      '@container (max-width: 159px) { .thumb .age .src { display: none; } }' +
+      // A tiny thumbnail (four in a row on a phone): the age alone, and a smaller button clear of the name
+      '@container (max-width: 119px) { .thumb .age { padding: 1px 6px; max-width: calc(100% - 36px); } .thumb .age ha-icon { display: none; }' +
+      ' .thumb .cap { width: 24px; height: 24px; --mdc-icon-size: 14px; } }' +
       // Preset positions, with the arrows (top left of the tile)
       '.presetsel { display: none; position: absolute; top: 8px; left: 8px; z-index: 2; max-width: calc(100% - 60px); height: 30px; padding: 0 10px;' +
       ' border-radius: 15px; border: 1px solid var(--hc-glass-line); background: var(--hc-glass); color: #fff; font: inherit; font-size: 13px;' +

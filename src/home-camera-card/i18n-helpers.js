@@ -70,6 +70,10 @@ export const HC_DEFAULTS = {
   show_motion: true,
   illustration: true,
   illustration_theme: 'auto',
+  // Mini card: seconds between two snapshots of a camera stream (0: once, when shown); minutes after which a dated
+  // snapshot is shown as old
+  snapshot_interval: 10,
+  snapshot_max_age: 60,
 };
 
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];

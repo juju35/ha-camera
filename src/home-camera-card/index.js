@@ -5,6 +5,7 @@ import "./version.js";
 import "./i18n/hci18n.js";
 import "./i18n-helpers.js";
 import "./entity-discovery.js";
+import "./snapshot-helpers.js";
 import "./frigate.js";
 import "./frigate-events.js";
 import "./illustrated-header.js";

@@ -2,7 +2,7 @@
 import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {
@@ -36,6 +36,8 @@ export class HomeCameraCardEditor extends HTMLElement {
       short_name: { selector: { text: {} } },
       camera: { selector: camera, required: true },
       sd: { selector: camera },
+      // Mini card (#127): the pictures its thumbnail shows instead of the stream (image entities: last motion, last capture)
+      snapshot: { selector: { entity: { domain: ['image', 'camera'], multiple: true } } },
       privacy: { selector: privacySel },
       power: { selector: sw },
       notify: { selector: sw },
@@ -89,6 +91,19 @@ export class HomeCameraCardEditor extends HTMLElement {
               },
             },
           ]),
+      // Mini card only: how often a stream's snapshot is taken again, and when a dated picture counts as old (#127)
+      ...(this.constructor.mini
+        ? [
+            {
+              type: 'grid',
+              name: '',
+              schema: [
+                { name: 'snapshot_interval', selector: { number: { min: 0, max: 3600, step: 1, mode: 'box', unit_of_measurement: 's' } } },
+                { name: 'snapshot_max_age', selector: { number: { min: 0, max: 10080, step: 1, mode: 'box', unit_of_measurement: 'min' } } },
+              ],
+            },
+          ]
+        : []),
       { name: 'quality_entity', selector: { entity: { domain: ['input_select', 'select'] } } },
       {
         type: 'grid',
