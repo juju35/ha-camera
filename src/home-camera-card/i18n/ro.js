@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Secunde între două capturi ale unui flux (0: o dată, la afișare)',
   ed_snapshot_max_age: 'Veche după',
   ed_snapshot_max_age_helper: 'Minute după care o imagine datată e marcată veche (0: niciodată)',
+  connecting: 'Se conectează…',
+  retry: 'Reîncearcă',
+  close: 'Închide',
+  fullscreen: 'Ecran complet',
 };

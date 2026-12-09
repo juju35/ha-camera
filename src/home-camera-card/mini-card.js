@@ -6,13 +6,17 @@
 import { hcEsc } from "./i18n-helpers.js";
 import { HomeCameraCard } from "./card.js";
 import { hcInDialog } from "./mini-helpers.js";
+import { HcPlayerPopup } from "./player-popup.js";
 
-export class HomeCameraMiniCard extends HomeCameraCard {
+export class HomeCameraMiniCard extends HcPlayerPopup(HomeCameraCard) {
   constructor() {
     super();
     this._zoomed = false;
     this._onOutside = (ev) => {
-      if (this._zoomed && !ev.composedPath().includes(this) && !hcInDialog(ev)) this._setZoom(false);
+      if (ev.composedPath().includes(this) || hcInDialog(ev)) return;
+      // A click outside the card: its live player closes, the full card folds back
+      this._closePlayer();
+      if (this._zoomed) this._setZoom(false);
     };
   }
 
@@ -23,7 +27,13 @@ export class HomeCameraMiniCard extends HomeCameraCard {
   setConfig(config) {
     // The host attribute behind the mini card's styles (its size container); never set in the constructor.
     this.setAttribute?.('mini', '');
+    this._closePlayer();
     super.setConfig(config);
+  }
+
+  set hass(hass) {
+    super.hass = hass;
+    this._popSync();
   }
 
   connectedCallback() {
@@ -34,7 +44,8 @@ export class HomeCameraMiniCard extends HomeCameraCard {
   disconnectedCallback() {
     super.disconnectedCallback();
     document.removeEventListener('click', this._onOutside, true);
-    // Left the page (another view, a conditional card hidden): back to the compact view.
+    // Left the page (another view, a conditional card hidden): back to the compact view, its live player closed.
+    this._closePlayer();
     this._zoomed = false;
   }
 
@@ -50,7 +61,22 @@ export class HomeCameraMiniCard extends HomeCameraCard {
     return !this._zoomed;
   }
 
+  // The card off screen or the page hidden: the snapshots stop, and so does the live player
+  _syncLive() {
+    super._syncLive();
+    this._popSync();
+  }
+
+  _onKey(ev) {
+    if (ev.key === 'Escape' && this._pop) {
+      this._closePlayer();
+      return;
+    }
+    super._onKey(ev);
+  }
+
   _setZoom(zoomed) {
+    this._closePlayer();
     this._zoomed = zoomed;
     this._update();
     this._syncLive();
@@ -66,6 +92,11 @@ export class HomeCameraMiniCard extends HomeCameraCard {
   }
 
   _onClick(ev) {
+    // The live player's own buttons (and any click inside it): nothing else happens under it
+    if (this._popClick(ev.composedPath())) {
+      ev.stopPropagation?.();
+      return;
+    }
     // The capture button of a thumbnail (#127): takes a picture, without opening anything
     const cap = ev.composedPath().find((n) => n.dataset?.action === 'capture');
     if (cap) {
@@ -79,9 +110,11 @@ export class HomeCameraMiniCard extends HomeCameraCard {
       return;
     }
     ev.stopPropagation?.();
-    // Without the detail button, a snapshot opens its camera's dialog instead of the full card.
+    // Without the detail button, a live snapshot opens the card's own live player (#127); a hidden or offline one,
+    // its camera's dialog.
     if (this._config.zoom === false) {
-      if (target.dataset.entity) this._moreInfo(target.dataset.entity);
+      if (target.classList?.contains('live') && target.dataset.key) this._openPlayer(target.dataset.key);
+      else if (target.dataset.entity) this._moreInfo(target.dataset.entity);
       return;
     }
     this._setZoom(!this._zoomed);

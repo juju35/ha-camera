@@ -1127,10 +1127,75 @@ test("mini card: a tap on a snapshot opens the full card; without the detail but
   const r = await page.evaluate(() => {
     const seen = [];
     el.addEventListener("hass-more-info", (ev) => seen.push(ev.detail.entityId));
+    // A hidden camera: its dialog; a live one: the card's own live player (#127)
+    $$(".thumb")[1].click();
     $$(".thumb")[2].click();
-    return { button: !!$(".zoom"), seen, players: $$("ha-camera-stream").length };
+    return { button: !!$(".zoom"), seen, pop: !!$(".pop"), name: $(".pname")?.textContent, thumbs: $$(".thumb").length };
   });
-  assert.deepEqual(r, { button: false, seen: ["camera.c"], players: 0 });
+  assert.deepEqual(r, { button: false, seen: ["camera.b_hd_stream"], pop: true, name: "camera.c", thumbs: 3 });
+});
+
+test("mini card live player: Connecting, then Live with its clock, the stream stopped when closed", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const stream = $(".pop hc-camera-stream");
+    const connecting = { cls: $(".pop").className, state: $(".pstate").textContent, over: $(".pover").textContent, obj: stream.stateObj?.entity_id };
+    stream.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+    const live = { cls: $(".pop").className, state: $(".pstate").textContent, over: $(".pover").textContent };
+    $('[data-action="psound"]').click();
+    const unmuted = !stream.muted;
+    $('[data-action="pclose"]').click();
+    return { connecting, live, unmuted, gone: !$(".pop"), stopped: stream.stateObj === undefined, height: $("ha-card").style.minHeight };
+  });
+  assert.deepEqual(r.connecting, { cls: "pop connecting", state: "Connecting…", over: "Connecting…", obj: "camera.c" });
+  assert.deepEqual(r.live, { cls: "pop live", state: "Live · 0:00", over: "" });
+  assert.equal(r.unmuted, true);
+  assert.equal(r.gone, true);
+  assert.equal(r.stopped, true);
+  assert.equal(r.height, "");
+});
+
+test("mini card live player: Unavailable when no frame comes, Retry asks again, never by itself", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const stream = $(".pop hc-camera-stream");
+    el._popOff();
+    const off = { cls: $(".pop").className, state: $(".pstate").textContent, obj: stream.stateObj, retry: !!$(".pretry") };
+    $(".pretry").click();
+    const again = { cls: $(".pop").className, obj: stream.stateObj?.entity_id };
+    // The camera goes unavailable while watched
+    const states = { ...el._hass.states, "camera.c": st("camera.c", "unavailable") };
+    el.hass = makeHass(states);
+    return { off, again, gone: $(".pop").className };
+  });
+  assert.deepEqual(r.off, { cls: "pop off", state: "Unavailable", obj: undefined, retry: true });
+  assert.deepEqual(r.again, { cls: "pop connecting", obj: "camera.c" });
+  assert.equal(r.gone, "pop off");
+});
+
+test("mini card live player: closed by Escape, a click outside, or the page hidden", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    const open = () => $$(".thumb")[2].click();
+    open();
+    $('[data-action="pclose"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    const escaped = !$(".pop");
+    open();
+    $(".pop").click();
+    const inside = !!$(".pop");
+    document.body.click();
+    const outside = !$(".pop");
+    open();
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const hidden = !$(".pop");
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    return { escape: escaped, inside, outside, hidden };
+  });
+  assert.deepEqual(r, { escape: true, inside: true, outside: true, hidden: true });
 });
 
 test("mini card: snapshots stop refreshing while the page is hidden or the card off screen, and refresh on return", async () => {

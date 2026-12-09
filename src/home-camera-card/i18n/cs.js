@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekundy mezi dvěma snímky streamu (0: jednou, při zobrazení)',
   ed_snapshot_max_age: 'Staré po',
   ed_snapshot_max_age_helper: 'Minuty, po kterých se datovaný snímek označí jako starý (0: nikdy)',
+  connecting: 'Připojování…',
+  retry: 'Zkusit znovu',
+  close: 'Zavřít',
+  fullscreen: 'Celá obrazovka',
 };

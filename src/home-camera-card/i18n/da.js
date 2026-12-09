@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekunder mellem to snapshots af en stream (0: én gang, ved visning)',
   ed_snapshot_max_age: 'Gammel efter',
   ed_snapshot_max_age_helper: 'Minutter, hvorefter et dateret billede vises som gammelt (0: aldrig)',
+  connecting: 'Forbinder…',
+  retry: 'Prøv igen',
+  close: 'Luk',
+  fullscreen: 'Fuld skærm',
 };

@@ -248,6 +248,9 @@ const SHOTS = [
   // office's capture is old, in amber) and a capture button.
   { file: "card-mini-snapshot", theme: "light", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
   { file: "card-mini-snapshot-dark", theme: "dark", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
+  // Its live player (zoom: false), open on the terrace: the name, Live and its time, the stream, its buttons.
+  { file: "card-mini-player", theme: "light", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
+  { file: "card-mini-player-dark", theme: "dark", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
   // Fullscreen on the first camera, with its pan & tilt arrows: a 1280 x 720 screen in the frame.
   { file: "card-fullscreen", theme: "dark", lang: "en", fullscreen: 0, width: 1280 },
   { file: "card-fullscreen-light", theme: "light", lang: "en", fullscreen: 0, width: 1280 },
@@ -319,6 +322,15 @@ for (const s of SHOTS) {
   if (s.frigate) await page.waitForTimeout(300);
   if (s.events) await page.locator("home-camera-card .events [data-ev=toggle]").first().click();
   if (s.hover !== undefined) await tile(s.hover).hover();
+  // The mini card's live player (#127), open on a camera: its first frame in, its clock held at 0:00
+  if (s.player !== undefined) {
+    await page.evaluate((i) => {
+      const el = document.querySelector("home-camera-mini-card");
+      el.shadowRoot.querySelectorAll(".thumb")[i].click();
+      el._pop.stream.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+      clearInterval(el._pop.tick);
+    }, s.player);
+  }
   // The card's own fullscreen (what a headless browser can show): same look as the browser's.
   if (s.fullscreen !== undefined) {
     await page.evaluate(() => document.getElementById("root").classList.add("screen"));

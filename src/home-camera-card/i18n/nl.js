@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Seconden tussen twee snapshots van een stream (0: één keer, bij tonen)',
   ed_snapshot_max_age: 'Oud na',
   ed_snapshot_max_age_helper: 'Minuten waarna een gedateerd beeld als oud wordt getoond (0: nooit)',
+  connecting: 'Verbinden…',
+  retry: 'Opnieuw',
+  close: 'Sluiten',
+  fullscreen: 'Volledig scherm',
 };

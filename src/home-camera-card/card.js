@@ -2476,6 +2476,41 @@ export class HomeCameraCard extends HTMLElement {
       // A picture that failed to load has no age to show; its capture button stays, to try again
       '.thumb.failed .age { display: none; }' +
       '@container (max-width: 159px) { .thumb .age .src { display: none; } }' +
+      // The mini card's live player (#127): a popup at the top of the card, over the thumbnails (dimmed under it).
+      ':host([mini]) ha-card { position: relative; }' +
+      '.pop { position: absolute; left: 8px; right: 8px; top: 8px; z-index: 5; box-sizing: border-box; padding: 8px; border-radius: 12px;' +
+      ' background: var(--ha-card-background, var(--card-background-color, #fff)); border: 1px solid var(--divider-color, rgba(127,127,127,0.25));' +
+      ' box-shadow: 0 8px 28px rgba(0,0,0,0.28); }' +
+      'ha-card:has(.pop) .view, ha-card:has(.pop) .banner { filter: blur(1.5px); opacity: 0.5; pointer-events: none; }' +
+      '.phead { display: flex; align-items: center; gap: 8px; margin: 0 0 8px; min-width: 0; }' +
+      '.pname { flex: 1; min-width: 0; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+      '.pstate { display: inline-flex; align-items: center; gap: 5px; flex: none; padding: 2px 10px; border-radius: 999px; font-size: 12px;' +
+      ' background: var(--secondary-background-color, rgba(127,127,127,0.12)); color: var(--secondary-text-color); }' +
+      '.pstate ha-icon { --mdc-icon-size: 14px; }' +
+      '.pstate .rec { width: 8px; height: 8px; border-radius: 50%; background: var(--hc-live); animation: hc-live 1.6s ease-in-out infinite; }' +
+      '.pop.live .pstate { color: var(--hc-live); background: color-mix(in srgb, var(--hc-live) 12%, transparent); }' +
+      '.pop.off .pstate { color: var(--warning-color, #ffa600); background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); }' +
+      '.phead .pbtn { position: static; color: var(--secondary-text-color); background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }' +
+      '.pvid { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0d0f12; }' +
+      '.pvid > hc-camera-stream, .pvid > .ppost { position: absolute; inset: 0; width: 100%; height: 100%; }' +
+      '.pvid :is(ha-camera-stream, ha-web-rtc-player, hc-camera-still, hc-frigate-player) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
+      '.pop:focus { outline: none; }' +
+      '.pvid > .ppost { object-fit: cover; filter: blur(6px) brightness(0.6); transform: scale(1.06); }' +
+      '.pop.live .ppost, .pop.connecting hc-camera-stream, .pop.off hc-camera-stream { visibility: hidden; }' +
+      '.pover { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; color: #fff;' +
+      ' font-size: 13px; pointer-events: none; }' +
+      '.pover:empty { display: none; }' +
+      '.pover ha-icon { --mdc-icon-size: 26px; color: #fac775; }' +
+      '.pop.off .pover > span:not(.pretry) { color: #fac775; }' +
+      '.pspin { width: 26px; height: 26px; border-radius: 50%; border: 2px solid rgba(255,255,255,0.25); border-top-color: #fff; animation: hc-spin 0.8s linear infinite; }' +
+      '.pretry { pointer-events: auto; cursor: pointer; padding: 3px 14px; border-radius: 999px; border: 1px solid rgba(255,255,255,0.55); color: #fff; }' +
+      '.pretry:focus-visible, .pbtn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
+      '.ptools { position: absolute; right: 6px; bottom: 6px; display: flex; gap: 6px; }' +
+      '.pbtn { width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; color: #fff; --mdc-icon-size: 18px;' +
+      ' cursor: pointer; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);' +
+      ' -webkit-tap-highlight-color: transparent; }' +
+      '.pop:not(.live) .ptools [data-action="psound"], .pop:not(.live) .ptools [data-action="pfull"] { display: none; }' +
+      '.pvid:fullscreen { border-radius: 0; }' +
       // A tiny thumbnail (four in a row on a phone): the age alone, and a smaller button clear of the name
       '@container (max-width: 119px) { .thumb .age { padding: 1px 6px; max-width: calc(100% - 36px); } .thumb .age ha-icon { display: none; }' +
       ' .tcell > .cap { width: 24px; height: 24px; --mdc-icon-size: 14px; } }' +

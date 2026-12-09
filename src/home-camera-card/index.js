@@ -12,5 +12,6 @@ import "./illustrated-header.js";
 import "./card.js";
 import "./editor.js";
 import "./mini-helpers.js";
+import "./player-popup.js";
 import "./mini-card.js";
 import "./frigate-timeline.js";

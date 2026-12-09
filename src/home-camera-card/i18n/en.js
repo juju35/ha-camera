@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Seconds between two snapshots of a stream (0: once, when shown)',
   ed_snapshot_max_age: 'Old after',
   ed_snapshot_max_age_helper: 'Minutes after which a dated picture is shown as old (0: never)',
+  connecting: 'Connecting…',
+  retry: 'Retry',
+  close: 'Close',
+  fullscreen: 'Fullscreen',
 };

@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekundy między dwoma zrzutami strumienia (0: raz, przy wyświetleniu)',
   ed_snapshot_max_age: 'Stare po',
   ed_snapshot_max_age_helper: 'Minuty, po których datowany obraz jest oznaczany jako stary (0: nigdy)',
+  connecting: 'Łączenie…',
+  retry: 'Ponów',
+  close: 'Zamknij',
+  fullscreen: 'Pełny ekran',
 };
