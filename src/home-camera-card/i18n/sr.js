@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Секунде између два снимка тока (0: једном, при приказу)',
   ed_snapshot_max_age: 'Старо после',
   ed_snapshot_max_age_helper: 'Минути после којих се датирана слика означава као стара (0: никад)',
+  connecting: 'Повезивање…',
+  retry: 'Покушај поново',
+  close: 'Затвори',
+  fullscreen: 'Цео екран',
 };

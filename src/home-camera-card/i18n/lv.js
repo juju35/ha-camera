@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekundes starp diviem straumes uzņēmumiem (0: vienreiz, rādot)',
   ed_snapshot_max_age: 'Novecojis pēc',
   ed_snapshot_max_age_helper: 'Minūtes, pēc kurām datēts attēls tiek rādīts kā vecs (0: nekad)',
+  connecting: 'Savienojas…',
+  retry: 'Mēģināt vēlreiz',
+  close: 'Aizvērt',
+  fullscreen: 'Pilnekrāns',
 };

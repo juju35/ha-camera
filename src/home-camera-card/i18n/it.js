@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Secondi tra due istantanee di uno stream (0: una volta, alla visualizzazione)',
   ed_snapshot_max_age: 'Vecchia dopo',
   ed_snapshot_max_age_helper: 'Minuti dopo i quali un’immagine datata è segnata come vecchia (0: mai)',
+  connecting: 'Connessione…',
+  retry: 'Riprova',
+  close: 'Chiudi',
+  fullscreen: 'Schermo intero',
 };

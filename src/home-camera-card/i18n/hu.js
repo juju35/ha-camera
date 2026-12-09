@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Másodpercek egy stream két pillanatképe között (0: egyszer, megjelenéskor)',
   ed_snapshot_max_age: 'Régi ennyi után',
   ed_snapshot_max_age_helper: 'Percek, amelyek után egy dátumozott kép régiként jelenik meg (0: soha)',
+  connecting: 'Csatlakozás…',
+  retry: 'Újra',
+  close: 'Bezárás',
+  fullscreen: 'Teljes képernyő',
 };

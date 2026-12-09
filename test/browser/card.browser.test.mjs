@@ -1127,10 +1127,136 @@ test("mini card: a tap on a snapshot opens the full card; without the detail but
   const r = await page.evaluate(() => {
     const seen = [];
     el.addEventListener("hass-more-info", (ev) => seen.push(ev.detail.entityId));
+    // A hidden camera: its dialog; a live one: the card's own live player (#127)
+    $$(".thumb")[1].click();
     $$(".thumb")[2].click();
-    return { button: !!$(".zoom"), seen, players: $$("ha-camera-stream").length };
+    return { button: !!$(".zoom"), seen, pop: !!$(".pop"), name: $(".pname")?.textContent, thumbs: $$(".thumb").length };
   });
-  assert.deepEqual(r, { button: false, seen: ["camera.c"], players: 0 });
+  assert.deepEqual(r, { button: false, seen: ["camera.b_hd_stream"], pop: true, name: "camera.c", thumbs: 3 });
+});
+
+test("mini card live player: Connecting, then Live with its clock, the stream stopped when closed", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const stream = $(".pop hc-camera-stream");
+    const connecting = { cls: $(".pop").className, state: $(".pstate").textContent, over: $(".pover").textContent, obj: stream.stateObj?.entity_id };
+    stream.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+    const live = { cls: $(".pop").className, state: $(".pstate").textContent, over: $(".pover").textContent };
+    $('[data-action="psound"]').click();
+    const unmuted = !stream.muted;
+    $('[data-action="pclose"]').click();
+    return { connecting, live, unmuted, gone: !$(".pop"), stopped: stream.stateObj === undefined, height: $("ha-card").style.minHeight };
+  });
+  assert.deepEqual(r.connecting, { cls: "pop connecting", state: "Connecting…", over: "Connecting…", obj: "camera.c" });
+  assert.deepEqual(r.live, { cls: "pop live", state: "Live · 0:00", over: "" });
+  assert.equal(r.unmuted, true);
+  assert.equal(r.gone, true);
+  assert.equal(r.stopped, true);
+  assert.equal(r.height, "");
+});
+
+test("mini card live player: a frame seen is Live even when the player never says so (MJPEG)", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const img = new Image();
+    img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    await img.decode().catch(() => {});
+    $(".pop hc-camera-stream").appendChild(img);
+    await new Promise((res) => setTimeout(res, 700));
+    const cls = $(".pop").className;
+    el._closePlayer();
+    return cls;
+  });
+  assert.equal(r, "pop live");
+});
+
+test("mini card live player: Unavailable when no frame comes, Retry asks again, never by itself", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const stream = $(".pop hc-camera-stream");
+    el._popOff();
+    const off = { cls: $(".pop").className, state: $(".pstate").textContent, obj: stream.stateObj, retry: !!$(".pretry") };
+    $(".pretry").click();
+    const again = { cls: $(".pop").className, obj: stream.stateObj?.entity_id };
+    // The camera goes unavailable while watched
+    const states = { ...el._hass.states, "camera.c": st("camera.c", "unavailable") };
+    el.hass = makeHass(states);
+    return { off, again, gone: $(".pop").className };
+  });
+  assert.deepEqual(r.off, { cls: "pop off", state: "Unavailable", obj: undefined, retry: true });
+  assert.deepEqual(r.again, { cls: "pop connecting", obj: "camera.c" });
+  assert.equal(r.gone, "pop off");
+});
+
+test("mini card live player: closed at once when the camera is made private; ✕ gives the focus back", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[0].click();
+    const stream = $(".pop hc-camera-stream");
+    $('[data-action="pclose"]').click();
+    const focus = el.shadowRoot.activeElement?.dataset.key;
+    // Camera b is private: shown again, then its privacy switch is turned on while it is watched
+    const states = baseStates();
+    states["camera.a_sd_stream"].attributes = { entity_picture: "/api/camera_proxy/camera.a_sd_stream?token=abc" };
+    el.hass = makeHass(states);
+    $$(".thumb")[1].click();
+    const opened = !!$(".pop");
+    const s2 = $(".pop hc-camera-stream");
+    el.hass = makeHass({ ...states, "switch.b_privacy": st("switch.b_privacy", "on") });
+    return { focus, first: stream.stateObj, opened, closed: !$(".pop"), stopped: s2.stateObj === undefined };
+  });
+  assert.equal(r.focus, "a_hd_stream");
+  assert.deepEqual({ opened: r.opened, closed: r.closed, stopped: r.stopped }, { opened: true, closed: true, stopped: true });
+});
+
+test("mini card live player: HD / SD switched while watched asks for the other stream; follows the card's width", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[0].click();
+    const stream = $(".pop hc-camera-stream");
+    const first = stream.stateObj?.entity_id;
+    el._toggleQuality();
+    await frames();
+    const second = stream.stateObj?.entity_id;
+    const h1 = parseFloat($("ha-card").style.minHeight);
+    el.style.display = "block";
+    el.style.width = "600px";
+    await frames();
+    const h2 = parseFloat($("ha-card").style.minHeight);
+    const fits = Math.abs(h2 - ($(".pop").offsetHeight + 16)) < 1;
+    el._closePlayer();
+    el.style.width = "";
+    return { first, second, follows: h2 < h1 && fits };
+  });
+  assert.notEqual(r.first, r.second);
+  assert.deepEqual([r.first, r.second].sort(), ["camera.a_hd_stream", "camera.a_sd_stream"]);
+  assert.equal(r.follows, true);
+});
+
+test("mini card live player: closed by Escape, a click outside, or the page hidden", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    const open = () => $$(".thumb")[2].click();
+    open();
+    $('[data-action="pclose"]').dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, composed: true }));
+    const escaped = !$(".pop");
+    open();
+    $(".pop").click();
+    const inside = !!$(".pop");
+    document.body.click();
+    const outside = !$(".pop");
+    open();
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "hidden" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    const hidden = !$(".pop");
+    Object.defineProperty(document, "visibilityState", { configurable: true, get: () => "visible" });
+    document.dispatchEvent(new Event("visibilitychange"));
+    return { escape: escaped, inside, outside, hidden };
+  });
+  assert.deepEqual(r, { escape: true, inside: true, outside: true, hidden: true });
 });
 
 test("mini card: snapshots stop refreshing while the page is hidden or the card off screen, and refresh on return", async () => {

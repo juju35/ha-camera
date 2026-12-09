@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Segundos entre duas capturas de uma transmissão (0: uma vez, ao mostrar)',
   ed_snapshot_max_age: 'Antiga após',
   ed_snapshot_max_age_helper: 'Minutos após os quais uma imagem datada é marcada como antiga (0: nunca)',
+  connecting: 'A ligar…',
+  retry: 'Tentar novamente',
+  close: 'Fechar',
+  fullscreen: 'Ecrã inteiro',
 };

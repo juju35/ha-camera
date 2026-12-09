@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Δευτερόλεπτα μεταξύ δύο στιγμιότυπων μιας ροής (0: μία φορά, κατά την εμφάνιση)',
   ed_snapshot_max_age: 'Παλιά μετά από',
   ed_snapshot_max_age_helper: 'Λεπτά μετά τα οποία μια χρονολογημένη εικόνα εμφανίζεται ως παλιά (0: ποτέ)',
+  connecting: 'Σύνδεση…',
+  retry: 'Επανάληψη',
+  close: 'Κλείσιμο',
+  fullscreen: 'Πλήρης οθόνη',
 };

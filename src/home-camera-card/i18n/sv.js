@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekunder mellan två ögonblicksbilder av en ström (0: en gång, när den visas)',
   ed_snapshot_max_age: 'Gammal efter',
   ed_snapshot_max_age_helper: 'Minuter efter vilka en daterad bild visas som gammal (0: aldrig)',
+  connecting: 'Ansluter…',
+  retry: 'Försök igen',
+  close: 'Stäng',
+  fullscreen: 'Helskärm',
 };

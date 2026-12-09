@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Секунди між двома знімками потоку (0: один раз, під час показу)',
   ed_snapshot_max_age: 'Застаріває через',
   ed_snapshot_max_age_helper: 'Хвилини, після яких датований знімок позначається як старий (0: ніколи)',
+  connecting: 'Підключення…',
+  retry: 'Повторити',
+  close: 'Закрити',
+  fullscreen: 'Повний екран',
 };

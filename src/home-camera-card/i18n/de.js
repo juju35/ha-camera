@@ -187,4 +187,8 @@ export default {
   ed_snapshot_interval_helper: 'Sekunden zwischen zwei Schnappschüssen eines Streams (0: einmal, beim Anzeigen)',
   ed_snapshot_max_age: 'Alt nach',
   ed_snapshot_max_age_helper: 'Minuten, nach denen ein datiertes Bild als alt gilt (0: nie)',
+  connecting: 'Verbindung…',
+  retry: 'Erneut versuchen',
+  close: 'Schließen',
+  fullscreen: 'Vollbild',
 };
