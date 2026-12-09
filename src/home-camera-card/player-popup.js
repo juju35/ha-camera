@@ -5,6 +5,7 @@
 // the screen or the page is hidden — the stream stops then. A camera that does not answer within HC_CONNECT_MS is
 // Unavailable, with a Retry button and no attempt of its own, so a camera on battery is not woken again and again.
 import { hcEsc } from "./i18n-helpers.js";
+import { hcFindMedia } from "./card.js";
 
 export const HC_CONNECT_MS = 20000;
 
@@ -49,7 +50,7 @@ export const HcPlayerPopup = (Base) =>
       stream.fitMode = 'contain';
       el.querySelector('.pvid').prepend(stream);
       shell.appendChild(el);
-      this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null };
+      this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null, look: null };
       stream.addEventListener('load', () => this._popLive());
       this._popConnect();
       // The card grows to hold the popup when it is shorter than it (one row of small thumbnails)
@@ -74,12 +75,20 @@ export const HcPlayerPopup = (Base) =>
       pop.stream.stateObj = st;
       this._popState('connecting');
       pop.wait = setTimeout(() => this._popOff(), HC_CONNECT_MS);
+      // Not every player says when its first frame is in (an MJPEG picture never does): a frame seen is Live too
+      clearInterval(pop.look);
+      pop.look = setInterval(() => {
+        const video = hcFindMedia(pop.stream, 'video');
+        const img = hcFindMedia(pop.stream, 'img');
+        if ((video && video.readyState >= 2) || (img?.complete && img.naturalWidth > 0)) this._popLive();
+      }, 500);
     }
 
     _popLive() {
       const pop = this._pop;
       if (!pop || pop.state === 'live' || pop.state === 'off') return;
       clearTimeout(pop.wait);
+      clearInterval(pop.look);
       pop.since = Date.now();
       pop.tick = setInterval(() => this._popState('live'), 1000);
       this._popState('live');
@@ -91,6 +100,7 @@ export const HcPlayerPopup = (Base) =>
       if (!pop) return;
       clearTimeout(pop.wait);
       clearInterval(pop.tick);
+      clearInterval(pop.look);
       pop.stream.stateObj = undefined;
       this._popState('off');
     }
@@ -139,6 +149,7 @@ export const HcPlayerPopup = (Base) =>
       this._pop = null;
       clearTimeout(pop.wait);
       clearInterval(pop.tick);
+      clearInterval(pop.look);
       pop.stream.stateObj = undefined;
       if (document.fullscreenElement && pop.el.contains(document.fullscreenElement)) document.exitFullscreen?.().catch(() => {});
       pop.el.remove();

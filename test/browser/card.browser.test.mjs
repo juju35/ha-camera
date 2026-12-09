@@ -1156,6 +1156,22 @@ test("mini card live player: Connecting, then Live with its clock, the stream st
   assert.equal(r.height, "");
 });
 
+test("mini card live player: a frame seen is Live even when the player never says so (MJPEG)", async () => {
+  await mountMini({ zoom: false });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].click();
+    const img = new Image();
+    img.src = "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7";
+    await img.decode().catch(() => {});
+    $(".pop hc-camera-stream").appendChild(img);
+    await new Promise((res) => setTimeout(res, 700));
+    const cls = $(".pop").className;
+    el._closePlayer();
+    return cls;
+  });
+  assert.equal(r, "pop live");
+});
+
 test("mini card live player: Unavailable when no frame comes, Retry asks again, never by itself", async () => {
   await mountMini({ zoom: false });
   const r = await page.evaluate(async () => {
