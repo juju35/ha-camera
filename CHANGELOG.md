@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.17.0 - 2026-12-09
+
+### Features
+- **Mini card on battery and cloud cameras** (#127): `snapshot` gives a camera the pictures its thumbnail shows instead of its stream's snapshot (`image` entities such as the last motion picture and the last manual capture). The newest is shown with its source and age in a pill at the top left (*Motion · 4 min*; amber once older than `snapshot_max_age`, 60 min by default; *Time unknown* for a picture with no time), and it is fetched again only when a newer picture comes, so an idle battery camera is never woken up.
+- **Capture button** (`capture_action`): a round camera button at the top right of the thumbnail runs the action (e.g. `ezviz_cloud.capture_picture`), spins until a newer picture arrives, and marks *Update failed* — keeping the last picture and its own time — when the action fails or nothing comes within 30 seconds.
+- **`snapshot_interval`** (mini card, 10 s by default): how often a camera stream's snapshot is taken again; `0` takes one when the thumbnails show and no more. A small thumbnail keeps the age alone, and a smaller button.
+
 ## 4.16.1 - 2026-12-08
 
 ### Fixes

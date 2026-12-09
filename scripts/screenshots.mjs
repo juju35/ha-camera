@@ -214,6 +214,17 @@ const config = {
   ],
 };
 
+// Battery cameras of the mini card (#127): their pictures as image entities, taken this many minutes ago (and the
+// scene each one shows); the capture action does nothing here.
+const SNAPS = { "image.terrace_last_motion": [4, "camera.terrace"], "image.office_capture": [190, "camera.office"] };
+const snapConfig = {
+  snapshot_max_age: 60,
+  cameras: [
+    { camera: "camera.terrace", name: "Terrace", snapshot: ["image.terrace_last_motion"], capture_action: { action: "ezviz_cloud.capture_picture" } },
+    { camera: "camera.office_hd_stream", name: "Office", short_name: "Office", snapshot: ["image.office_capture"], capture_action: { action: "ezviz_cloud.capture_picture" } },
+  ],
+};
+
 // All in English, card 460 px wide. The mouse rests on a tile (its buttons only show on hover).
 // Every shot comes as a light / dark pair of the exact same state: only the theme changes.
 const SHOTS = [
@@ -233,6 +244,10 @@ const SHOTS = [
   // The mini card: a snapshot of each camera (the parents' one hidden), its detail button top right.
   { file: "card-mini", theme: "light", lang: "en", mini: true, width: 300 },
   { file: "card-mini-dark", theme: "dark", lang: "en", mini: true, width: 300 },
+  // The mini card on battery cameras (#127): each thumbnail shows its newest picture, with its source and age (the
+  // office's capture is old, in amber) and a capture button.
+  { file: "card-mini-snapshot", theme: "light", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
+  { file: "card-mini-snapshot-dark", theme: "dark", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
   // Fullscreen on the first camera, with its pan & tilt arrows: a 1280 x 720 screen in the frame.
   { file: "card-fullscreen", theme: "dark", lang: "en", fullscreen: 0, width: 1280 },
   { file: "card-fullscreen-light", theme: "light", lang: "en", fullscreen: 0, width: 1280 },
@@ -267,9 +282,13 @@ async function openCard(browser, s) {
   const shotStates = s.hidden
     ? Object.fromEntries(Object.entries(states).map(([k, v]) => [k, k.endsWith("_privacy") ? { ...v, state: "on" } : k.endsWith("_plug") ? { ...v, state: "off" } : v]))
     : states;
-  await page.evaluate(({ config, hass, type, events }) => {
+  await page.evaluate(({ config, hass, type, events, snaps }) => {
     // Snapshots for the mini card's thumbnails.
     window.withSnapshots(hass.states);
+    // Pictures of battery cameras: image entities whose state is when they were taken
+    for (const [id, [minutes, scene]] of Object.entries(snaps || {})) {
+      hass.states[id] = { entity_id: id, state: new Date(Date.now() - minutes * 60000).toISOString(), attributes: { entity_picture: window.snapshot(scene) } };
+    }
     const el = document.createElement(type);
     el.setConfig({ type: `custom:${type}`, ...config });
     el.hass = {
@@ -278,7 +297,7 @@ async function openCard(browser, s) {
       ...(events ? { callWS: window.frigateWS(events), hassUrl: (p) => p, panels: { "ccab4aaf_frigate-proxy": {} } } : {}),
     };
     document.getElementById("root").appendChild(el);
-  }, { events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
+  }, { snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
   return page;
 }
 

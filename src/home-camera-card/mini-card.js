@@ -66,6 +66,13 @@ export class HomeCameraMiniCard extends HomeCameraCard {
   }
 
   _onClick(ev) {
+    // The capture button of a thumbnail (#127): takes a picture, without opening anything
+    const cap = ev.composedPath().find((n) => n.dataset?.action === 'capture');
+    if (cap) {
+      ev.stopPropagation?.();
+      this._capture(cap.dataset.key);
+      return;
+    }
     const target = ev.composedPath().find((n) => n.dataset?.action === 'zoom');
     if (!target) {
       super._onClick(ev);

@@ -4,6 +4,7 @@
 // through the integration's proxy) or home_assistant (never). instance: the Frigate client id, when there are
 // several; else the camera's own. url: Frigate's address for the "Open in Frigate" button, else the sidebar panel
 // of a Frigate app (Frigate, Frigate Proxy…) when there is one. duplicates: the panel's discovery only.
+import { hcCaptureAction, hcSnapshots } from "./snapshot-helpers.js";
 import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
 
 export const HC_FRIGATE_DEFAULTS = {
@@ -147,6 +148,9 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS) {
     siren: hcSiren(hass, cam, ctl),
     track: hcTrack(hass, cam, ctl),
     player: player,
+    // Mini card (#127): the entities its thumbnail shows instead of its stream, and the action that takes a picture
+    snapshot: hcSnapshots(cam.snapshot),
+    capture: hcCaptureAction(cam.capture_action),
     // Frigate: its camera name and instance (the integration's proxy), and its SD stream when there is no SD entity
     // The thumbnail and clip proxies need the instance in their path: Frigate's default client id when unknown
     frigate: frigate ? { name: fname, instance: fc.instance || st?.attributes?.client_id || 'frigate' } : null,

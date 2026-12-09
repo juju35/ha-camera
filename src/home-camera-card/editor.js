@@ -2,7 +2,7 @@
 import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {
@@ -36,6 +36,8 @@ export class HomeCameraCardEditor extends HTMLElement {
       short_name: { selector: { text: {} } },
       camera: { selector: camera, required: true },
       sd: { selector: camera },
+      // Mini card (#127): the pictures its thumbnail shows instead of the stream (image entities: last motion, last capture)
+      snapshot: { selector: { entity: { domain: ['image', 'camera'], multiple: true } } },
       privacy: { selector: privacySel },
       power: { selector: sw },
       notify: { selector: sw },
@@ -50,14 +52,17 @@ export class HomeCameraCardEditor extends HTMLElement {
       player: { selector: { select: { mode: 'dropdown', options: players } } },
     };
     for (const k of HC_CAMERA_FIELDS) fields[k].label = t(`cf_${k}`);
+    // The thumbnail's pictures only matter to the mini card: not on the full card nor in the Cameras panel
+    if (!this.constructor.mini) delete fields.snapshot;
+    const keys = HC_CAMERA_FIELDS.filter((k) => fields[k]);
     // section 'camera' (the Cameras panel's Settings): one camera's fields, two by two
     if (this.section === 'camera') {
       const pairs = [];
-      for (let i = 0; i < HC_CAMERA_FIELDS.length; i += 2) {
+      for (let i = 0; i < keys.length; i += 2) {
         pairs.push({
           type: 'grid',
           name: '',
-          schema: HC_CAMERA_FIELDS.slice(i, i + 2).map((k) => ({ name: k, selector: fields[k].selector, required: fields[k].required })),
+          schema: keys.slice(i, i + 2).map((k) => ({ name: k, selector: fields[k].selector, required: fields[k].required })),
         });
       }
       return pairs;
@@ -89,6 +94,19 @@ export class HomeCameraCardEditor extends HTMLElement {
               },
             },
           ]),
+      // Mini card only: how often a stream's snapshot is taken again, and when a dated picture counts as old (#127)
+      ...(this.constructor.mini
+        ? [
+            {
+              type: 'grid',
+              name: '',
+              schema: [
+                { name: 'snapshot_interval', selector: { number: { min: 0, max: 3600, step: 1, mode: 'box', unit_of_measurement: 's' } } },
+                { name: 'snapshot_max_age', selector: { number: { min: 0, max: 10080, step: 1, mode: 'box', unit_of_measurement: 'min' } } },
+              ],
+            },
+          ]
+        : []),
       { name: 'quality_entity', selector: { entity: { domain: ['input_select', 'select'] } } },
       {
         type: 'grid',

@@ -1160,6 +1160,131 @@ test("mini card: snapshots stop refreshing while the page is hidden or the card 
   assert.deepEqual(r, { running: true, hidden: false, back: { timer: true, fresh: true }, offscreen: false, onscreen: true, detached: false });
 });
 
+// #127: a battery camera's thumbnail shows its newest picture (image entities), dated, fetched only when it changes,
+// with a capture button that waits for a newer picture or says it failed.
+const mountSnap = (config = {}) =>
+  page.evaluate((config) => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-mini-card");
+    el.setConfig({
+      cameras: [
+        {
+          camera: "camera.c",
+          snapshot: ["image.c_last_motion", "image.c_capture"],
+          capture_action: { action: "ezviz_cloud.capture_picture", data: { serial: "X" } },
+        },
+      ],
+      ...config,
+    });
+    document.body.appendChild(el);
+    const ago = (min) => new Date(Date.now() - min * 60000).toISOString();
+    window.snapStates = (motion, capture) => {
+      const states = baseStates();
+      states["image.c_last_motion"] = { entity_id: "image.c_last_motion", state: motion, attributes: { entity_picture: "/api/image_proxy/image.c_last_motion?token=m" } };
+      states["image.c_capture"] = { entity_id: "image.c_capture", state: capture, attributes: { entity_picture: "/api/image_proxy/image.c_capture?token=c" } };
+      return states;
+    };
+    window.ago = ago;
+    el.hass = makeHass(snapStates(ago(4), ago(180)));
+    window.el = el;
+    window.$ = (sel) => el.shadowRoot.querySelector(sel);
+    window.$$ = (sel) => [...el.shadowRoot.querySelectorAll(sel)];
+  }, config);
+
+test("mini card snapshot: the newest picture, its source and age, fetched again only when it changes", async () => {
+  await mountSnap();
+  const r = await page.evaluate(async () => {
+    await frames();
+    const pill = $(".age");
+    const first = { src: $("img").getAttribute("src"), text: pill.textContent, tone: pill.className, title: pill.title, cap: $(".cap").getAttribute("aria-label") };
+    // Same pictures again (another entity changed, the stream timer ticked): the image is not fetched again
+    el.hass = makeHass({ ...el._hass.states, "switch.other": st("switch.other", "on") });
+    el._snapAt = Date.now() + 99999;
+    el._syncSnapshots();
+    return { first, same: $("img").getAttribute("src") === first.src };
+  });
+  assert.match(r.first.src, /^\/api\/image_proxy\/image\.c_last_motion\?token=m&_t=\d+$/);
+  assert.match(r.first.text, /^Motion·4 min/);
+  assert.equal(r.first.tone, "age ok");
+  assert.match(r.first.title, /^Motion · Picture of /);
+  assert.equal(r.first.cap, "Take a picture · camera.c");
+  assert.equal(r.same, true);
+});
+
+test("mini card snapshot: old pictures in amber, the source dropped on a small thumbnail", async () => {
+  await mountSnap({ snapshot_max_age: 2 });
+  const r = await page.evaluate(async () => {
+    await frames();
+    const tone = $(".age").className;
+    el.style.display = "block";
+    el.style.width = "150px";
+    await frames();
+    const small = getComputedStyle($(".age .src")).display;
+    return { tone, small };
+  });
+  assert.deepEqual(r, { tone: "age old", small: "none" });
+});
+
+test("mini card snapshot: capture spins until a newer picture comes, then shows it", async () => {
+  await mountSnap();
+  const r = await page.evaluate(async () => {
+    await frames();
+    calls.length = 0;
+    $(".cap").click();
+    await frames();
+    const busy = { icon: $(".cap ha-icon").getAttribute("icon"), cls: $(".cap").className, call: calls[0] };
+    el.hass = makeHass(snapStates(ago(4), new Date().toISOString()));
+    await frames();
+    return { busy, after: { icon: $(".cap ha-icon").getAttribute("icon"), src: $("img").getAttribute("src"), text: $(".age").textContent }, opened: $$("ha-camera-stream").length };
+  });
+  assert.deepEqual(r.busy, { icon: "mdi:loading", cls: "cap busy", call: ["ezviz_cloud", "capture_picture", undefined] });
+  assert.equal(r.after.icon, "mdi:camera");
+  assert.match(r.after.src, /image\.c_capture\?token=c&_t=\d+$/);
+  assert.match(r.after.text, /^Manual·now/);
+  assert.equal(r.opened, 0);
+});
+
+test("mini card snapshot: the capture button stays beside a picture that cannot load, outside the thumbnail's button", async () => {
+  await mountSnap();
+  const r = await page.evaluate(async () => {
+    await frames();
+    el._snapFailed($("img"), true);
+    const cap = $(".cap");
+    return {
+      failed: $(".thumb").classList.contains("failed"),
+      shown: getComputedStyle(cap).display !== "none",
+      nested: !!cap.closest(".thumb"),
+      age: getComputedStyle($(".age")).display,
+    };
+  });
+  assert.deepEqual(r, { failed: true, shown: true, nested: false, age: "none" });
+});
+
+test("mini card snapshot: a new snapshot_interval takes effect at once", async () => {
+  await mountMini();
+  const r = await page.evaluate(async () => {
+    await frames();
+    const before = el._snapTimer;
+    el.setConfig({ cameras: CAMS, snapshot_interval: 30 });
+    await frames();
+    return { restarted: !!el._snapTimer && el._snapTimer !== before, every: el._snapEvery() };
+  });
+  assert.deepEqual(r, { restarted: true, every: 30000 });
+});
+
+test("mini card snapshot: a capture that fails keeps the old picture and says so", async () => {
+  await mountSnap();
+  const r = await page.evaluate(async () => {
+    await frames();
+    const src = $("img").getAttribute("src");
+    el._hass.callService = () => Promise.reject(new Error("camera asleep"));
+    $(".cap").click();
+    await frames();
+    return { src: $("img").getAttribute("src") === src, text: $(".age").textContent, tone: $(".age").className, icon: $(".cap ha-icon").getAttribute("icon") };
+  });
+  assert.deepEqual(r, { src: true, text: "Update failed", tone: "age ko", icon: "mdi:refresh" });
+});
+
 test("motion badge: shown on a tile and its snapshot while a motion sensor of its device is on, and show_motion: false removes it", async () => {
   const r = await page.evaluate(() => {
     const withMotion = (on) => {
