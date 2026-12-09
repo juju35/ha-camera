@@ -34,7 +34,7 @@ export class HomeCameraPanel extends HTMLElement {
   static VERSION = HOME_CAMERA_PANEL_VERSION;
 
   static STYLE = `
-    :host { display:block; min-height:100%; background:var(--primary-background-color); color:var(--primary-text-color); }
+    :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color); }
     /* The top bar: the card's illustrated header across the page (a camera on a wall, a parquet strip, day and
        night), as on the ENT ONE panel — title and status, how many cameras are live, HD / SD and the integration */
     .toolbar { position:relative; height:90px; overflow:hidden; background:#f2efe9; color:#1f2328; --hcp-muted:#5d6670; }
