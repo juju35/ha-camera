@@ -58,3 +58,22 @@ test("a camera carries its snapshot pictures and capture action", () => {
   assert.deepEqual(plain(bare.snapshot), []);
   assert.equal(bare.capture, null);
 });
+
+test("the snapshot options are offered by the mini card's editor only, not the full card's nor the panel's", () => {
+  const { customElements } = loadCard("home-camera-card.js", ["HcI18n"]);
+  const flat = (schema) => schema.flatMap((f) => (f.type === "grid" ? f.schema : [f]));
+  const cameraFields = (editor) => Object.keys(flat(editor._schema()).find((f) => f.name === "cameras")?.selector.object.fields || {});
+  const mini = new (customElements.get("home-camera-mini-card-editor"))();
+  mini._config = { cameras: [] };
+  assert.ok(cameraFields(mini).includes("snapshot"));
+  assert.ok(flat(mini._schema()).some((f) => f.name === "snapshot_interval"));
+  const full = new (customElements.get("home-camera-card-editor"))();
+  full._config = { cameras: [] };
+  assert.ok(!cameraFields(full).includes("snapshot"));
+  assert.ok(!flat(full._schema()).some((f) => f.name === "snapshot_interval"));
+  const panel = new (customElements.get("home-camera-card-editor"))();
+  panel.section = "camera";
+  panel._config = { cameras: [] };
+  const names = flat(panel._schema()).map((f) => f.name);
+  assert.ok(names.includes("sd") && !names.includes("snapshot"));
+});

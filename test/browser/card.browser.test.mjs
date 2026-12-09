@@ -1244,6 +1244,34 @@ test("mini card snapshot: capture spins until a newer picture comes, then shows 
   assert.equal(r.opened, 0);
 });
 
+test("mini card snapshot: the capture button stays beside a picture that cannot load, outside the thumbnail's button", async () => {
+  await mountSnap();
+  const r = await page.evaluate(async () => {
+    await frames();
+    el._snapFailed($("img"), true);
+    const cap = $(".cap");
+    return {
+      failed: $(".thumb").classList.contains("failed"),
+      shown: getComputedStyle(cap).display !== "none",
+      nested: !!cap.closest(".thumb"),
+      age: getComputedStyle($(".age")).display,
+    };
+  });
+  assert.deepEqual(r, { failed: true, shown: true, nested: false, age: "none" });
+});
+
+test("mini card snapshot: a new snapshot_interval takes effect at once", async () => {
+  await mountMini();
+  const r = await page.evaluate(async () => {
+    await frames();
+    const before = el._snapTimer;
+    el.setConfig({ cameras: CAMS, snapshot_interval: 30 });
+    await frames();
+    return { restarted: !!el._snapTimer && el._snapTimer !== before, every: el._snapEvery() };
+  });
+  assert.deepEqual(r, { restarted: true, every: 30000 });
+});
+
 test("mini card snapshot: a capture that fails keeps the old picture and says so", async () => {
   await mountSnap();
   const r = await page.evaluate(async () => {

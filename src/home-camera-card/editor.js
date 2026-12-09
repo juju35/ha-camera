@@ -52,14 +52,17 @@ export class HomeCameraCardEditor extends HTMLElement {
       player: { selector: { select: { mode: 'dropdown', options: players } } },
     };
     for (const k of HC_CAMERA_FIELDS) fields[k].label = t(`cf_${k}`);
+    // The thumbnail's pictures only matter to the mini card: not on the full card nor in the Cameras panel
+    if (!this.constructor.mini) delete fields.snapshot;
+    const keys = HC_CAMERA_FIELDS.filter((k) => fields[k]);
     // section 'camera' (the Cameras panel's Settings): one camera's fields, two by two
     if (this.section === 'camera') {
       const pairs = [];
-      for (let i = 0; i < HC_CAMERA_FIELDS.length; i += 2) {
+      for (let i = 0; i < keys.length; i += 2) {
         pairs.push({
           type: 'grid',
           name: '',
-          schema: HC_CAMERA_FIELDS.slice(i, i + 2).map((k) => ({ name: k, selector: fields[k].selector, required: fields[k].required })),
+          schema: keys.slice(i, i + 2).map((k) => ({ name: k, selector: fields[k].selector, required: fields[k].required })),
         });
       }
       return pairs;

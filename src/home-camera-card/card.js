@@ -551,6 +551,8 @@ export class HomeCameraCard extends HTMLElement {
     }
     this._headSig = null;
     this._viewSig = null;
+    // snapshot_interval may have changed: the timer starts again with it
+    this._stopSnapshots();
     this._update();
   }
 
@@ -988,18 +990,21 @@ export class HomeCameraCard extends HTMLElement {
             : cam.name;
       // Its picture's age and source (top left), and its capture button (top right): filled by _syncSnapshots
       const live = state === 'live';
-      const extras =
-        (live && cam.snapshot.length ? '<span class="age" hidden></span>' : '') +
-        (live && cam.capture
+      // The capture button sits beside the thumbnail, not in it: a button inside the thumbnail's own button
+      // would be lost to screen readers.
+      const age = live && cam.snapshot.length ? '<span class="age" hidden></span>' : '';
+      const cap =
+        live && cam.capture
           ? `<span class="cap" data-action="capture" data-key="${hcEsc(cam.key)}" role="button" tabindex="0"><ha-icon icon="mdi:camera"></ha-icon></span>`
-          : '');
+          : '';
       return (
+        '<div class="tcell">' +
         `<div class="thumb ${state}" data-action="zoom" data-key="${hcEsc(cam.key)}" data-entity="${hcEsc(cam.camera)}"` +
         ` data-motion="${hcEsc(cam.motion.join(' '))}" data-sound="${hcEsc(cam.sound.join(' '))}" data-name="${hcEsc(cam.name)}" role="button" tabindex="0"` +
         ` title="${hcEsc(title)}" aria-label="${hcEsc(label)}">` +
         (live ? '<img alt="">' : '') +
         '<div class="na"></div>' +
-        `<div class="label">${mark}<span class="text">${hcEsc(cam.short)}</span>${this._motionMark()}</div>${extras}</div>`
+        `<div class="label">${mark}<span class="text">${hcEsc(cam.short)}</span>${this._motionMark()}</div>${age}</div>${cap}</div>`
       );
     });
     view.innerHTML =
@@ -1109,7 +1114,7 @@ export class HomeCameraCard extends HTMLElement {
       pill.title = said;
       pill.setAttribute('aria-label', said);
     }
-    const btn = thumb.querySelector('.cap');
+    const btn = thumb.parentElement?.querySelector(':scope > .cap');
     if (btn) {
       const icon = state === 'busy' ? 'mdi:loading' : state === 'failed' ? 'mdi:refresh' : 'mdi:camera';
       const ha = btn.firstElementChild;
@@ -2452,7 +2457,7 @@ export class HomeCameraCard extends HTMLElement {
       '.thumb:is(.off, .failed) .label { color: rgba(255,255,255,0.62); }' +
       // Its picture's age and source, top left (amber when old, red when a capture failed), and its capture button, top
       // right, in the frosted glass of the tile buttons. A small thumbnail keeps the icon and the age only.
-      '.thumb { container-type: inline-size; }' +
+      '.tcell { position: relative; min-width: 0; container-type: inline-size; }' +
       '.thumb .age { position: absolute; top: 4px; left: 4px; z-index: 1; max-width: calc(100% - 44px); box-sizing: border-box; display: inline-flex; align-items: center;' +
       ' gap: 4px; padding: 1px 7px 1px 5px; border-radius: 999px; font-size: 11px; line-height: 16px; color: #fff; white-space: nowrap; overflow: hidden;' +
       ' background: var(--hc-glass); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
@@ -2462,17 +2467,18 @@ export class HomeCameraCard extends HTMLElement {
       '.thumb .age.ok ha-icon { color: #9fe1cb; }' +
       '.thumb .age.old { color: #fac775; }' +
       '.thumb .age.ko { color: #f7a1a1; }' +
-      '.thumb .cap { position: absolute; top: 4px; right: 4px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; display: grid;' +
+      '.tcell > .cap { position: absolute; top: 4px; right: 4px; z-index: 1; width: 30px; height: 30px; border-radius: 50%; box-sizing: border-box; display: grid;' +
       ' place-items: center; color: #fff; --mdc-icon-size: 17px; cursor: pointer; background: var(--hc-glass); border: 1px solid var(--hc-glass-line);' +
       ' -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); -webkit-tap-highlight-color: transparent; }' +
-      '.thumb .cap:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
-      '.thumb .cap.busy { cursor: progress; }' +
-      '.thumb .cap.busy ha-icon { animation: hc-spin 1s linear infinite; }' +
-      '.thumb.failed .age, .thumb.failed .cap { display: none; }' +
+      '.tcell > .cap:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
+      '.tcell > .cap.busy { cursor: progress; }' +
+      '.tcell > .cap.busy ha-icon { animation: hc-spin 1s linear infinite; }' +
+      // A picture that failed to load has no age to show; its capture button stays, to try again
+      '.thumb.failed .age { display: none; }' +
       '@container (max-width: 159px) { .thumb .age .src { display: none; } }' +
       // A tiny thumbnail (four in a row on a phone): the age alone, and a smaller button clear of the name
       '@container (max-width: 119px) { .thumb .age { padding: 1px 6px; max-width: calc(100% - 36px); } .thumb .age ha-icon { display: none; }' +
-      ' .thumb .cap { width: 24px; height: 24px; --mdc-icon-size: 14px; } }' +
+      ' .tcell > .cap { width: 24px; height: 24px; --mdc-icon-size: 14px; } }' +
       // Preset positions, with the arrows (top left of the tile)
       '.presetsel { display: none; position: absolute; top: 8px; left: 8px; z-index: 2; max-width: calc(100% - 60px); height: 30px; padding: 0 10px;' +
       ' border-radius: 15px; border: 1px solid var(--hc-glass-line); background: var(--hc-glass); color: #fff; font: inherit; font-size: 13px;' +
