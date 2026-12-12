@@ -73,11 +73,11 @@ export const HC_BANNER_STYLE =
   '.banner.night .toggle { background: #3d3e46; color: #fff; }' +
   '.banner .toggle.private { background: color-mix(in srgb, var(--hc-on) 22%, #fff); color: color-mix(in srgb, var(--hc-on) 60%, #1f2328); }' +
   '.banner.night .toggle.private { background: color-mix(in srgb, var(--hc-on) 26%, #2a2b33); color: color-mix(in srgb, var(--hc-on) 55%, #fff); }' +
-  '.banner .seg { background: rgba(255,255,255,0.6); }' +
-  '.banner.night .seg { background: rgba(0,0,0,0.25); }' +
-  '.banner .opt { color: var(--hc-muted); }' +
-  '.banner .opt.on { background: #fff; color: var(--primary-color, #03a9f4); }' +
-  '.banner.night .opt.on { background: rgba(255,255,255,0.2); color: #fff; }' +
+  // On the picture each option keeps the banner buttons' frosted face; the current one is outlined in the accent color.
+  '.banner .opt { color: var(--hc-muted); background: rgba(255,255,255,0.6); border-color: rgba(255,255,255,0.7); }' +
+  '.banner.night .opt { background: rgba(0,0,0,0.25); border-color: rgba(255,255,255,0.2); }' +
+  '.banner .opt.on { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, transparent); color: color-mix(in srgb, var(--primary-color, #03a9f4) 55%, #1f2328); }' +
+  '.banner.night .opt.on { color: color-mix(in srgb, var(--primary-color, #03a9f4) 45%, #fff); }' +
   // The status pill on the wall: the state colour on frosted glass.
   '.banner .stpill { background: color-mix(in srgb, var(--c) 18%, rgba(255,255,255,.78)); color: color-mix(in srgb, var(--c) 45%, #0d2a45); }' +
   '.banner.night .stpill { background: color-mix(in srgb, var(--c) 30%, rgba(8,18,38,.55)); color: color-mix(in srgb, var(--c) 35%, #ffffff); }' +

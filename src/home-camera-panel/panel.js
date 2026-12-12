@@ -95,12 +95,14 @@ export class HomeCameraPanel extends HTMLElement {
     .msg { font-size:12px; color:var(--secondary-text-color); overflow-wrap:anywhere; }
     .msg.good { color:color-mix(in srgb, var(--success-color, #43a047) 50%, var(--primary-text-color)); }
     .msg.bad { color:color-mix(in srgb, var(--error-color, #db4437) 50%, var(--primary-text-color)); }
-    /* Tinted buttons, never filled (the convention of the ha-* cards) */
-    .act { display:inline-flex; align-items:center; gap:6px; border:0; cursor:pointer; font:inherit; font-size:13px; font-weight:500;
-           padding:7px 12px; border-radius:8px; --mdc-icon-size:16px; color:var(--primary-color); text-decoration:none;
-           background:color-mix(in srgb, var(--primary-color) 14%, transparent); }
-    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--primary-color) 22%, transparent); }
-    .act.quiet { color:var(--primary-text-color); background:var(--secondary-background-color, rgba(127,127,127,.12)); }
+    /* Buttons, never filled (ha-* charter): an outline on a see-through face; the block's main action (no .quiet) has
+       an accent outline, its icon in the accent color. */
+    .act { display:inline-flex; align-items:center; gap:6px; cursor:pointer; font:inherit; font-size:13px; font-weight:500;
+           padding:7px 12px; border-radius:8px; --mdc-icon-size:16px; color:var(--primary-text-color); text-decoration:none;
+           background:transparent; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
+    .act:hover:not([disabled]) { background:color-mix(in srgb, var(--primary-color) 8%, transparent); border-color:color-mix(in srgb, var(--primary-color) 40%, transparent); }
+    .act:not(.quiet) { border-color:color-mix(in srgb, var(--primary-color) 60%, transparent); color:color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); }
+    .act:not(.quiet) ha-icon { color:var(--primary-color); }
     .act[disabled] { opacity:.5; cursor:default; }
     ha-card { display:block; }
     ha-card[hidden] { display:none; }
@@ -109,7 +111,6 @@ export class HomeCameraPanel extends HTMLElement {
        uppercase title whose rows are filled and rounded, each with a round tinted icon; pill buttons */
     :host { --hcp-sec: color-mix(in srgb, var(--primary-text-color) 6%, var(--card-background-color, #fff)); }
     .act { min-height:36px; box-sizing:border-box; padding:0 14px; border-radius:18px; }
-    .act.quiet { background:var(--hcp-sec); }
     ha-card.list { padding:12px 16px 14px; display:flex; flex-direction:column; gap:6px; }
     ha-card.list[hidden] { display:none; }
     .lhead { display:flex; align-items:center; gap:8px; min-height:36px; padding-bottom:2px; }
@@ -122,7 +123,7 @@ export class HomeCameraPanel extends HTMLElement {
     .item.found { background:color-mix(in srgb, var(--primary-color) 9%, var(--hcp-sec)); border-color:color-mix(in srgb, var(--primary-color) 22%, transparent); }
     .item.open { border-color:color-mix(in srgb, var(--primary-color) 45%, transparent); }
     .item.over { border-color:var(--primary-color); border-style:dashed; }
-    .item .act.quiet, .item .round { background:var(--card-background-color, #fff); }
+    .item .round { background:transparent; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); }
     .ic { width:40px; height:40px; flex:none; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:22px;
           color:var(--primary-text-color); background:color-mix(in srgb, var(--secondary-text-color) 14%, transparent); }
     .ic.info { color:color-mix(in srgb, var(--primary-color) 70%, var(--primary-text-color)); background:color-mix(in srgb, var(--primary-color) 16%, transparent); }
@@ -135,13 +136,15 @@ export class HomeCameraPanel extends HTMLElement {
     .tag { padding:2px 9px; border-radius:11px; font-size:11.5px; font-weight:500; line-height:16px; white-space:nowrap;
            background:var(--card-background-color, #fff); color:var(--primary-text-color); }
     .tag.good { background:color-mix(in srgb, var(--success-color, #43a047) 16%, transparent); color:color-mix(in srgb, var(--success-color, #43a047) 55%, var(--primary-text-color)); }
-    .round { width:40px; height:40px; flex:none; border-radius:50%; border:0; display:grid; place-items:center; cursor:pointer; color:var(--primary-text-color); --mdc-icon-size:18px; }
+    .round { width:40px; height:40px; flex:none; box-sizing:border-box; border-radius:50%; border:0; background:transparent; display:grid; place-items:center; cursor:pointer; color:var(--primary-text-color); --mdc-icon-size:18px; }
     .round:hover { color:var(--primary-color); }
-    .round[aria-expanded="true"] { color:var(--primary-color); background:color-mix(in srgb, var(--primary-color) 14%, transparent); }
+    .round[aria-expanded="true"] { color:var(--primary-color); border-color:color-mix(in srgb, var(--primary-color) 60%, transparent); }
     .drag { width:24px; height:40px; flex:none; border:0; padding:0; background:none; display:grid; place-items:center; cursor:grab; color:var(--secondary-text-color); --mdc-icon-size:20px; border-radius:6px; }
     .drag:focus-visible, .round:focus-visible, .act:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
     .editbox { margin:0 0 4px 34px; padding:4px 4px 0; display:flex; flex-direction:column; gap:8px; }
-    .act.danger { color:var(--error-color, #db4437); }
+    .act.danger { border-color:color-mix(in srgb, var(--error-color, #db4437) 60%, transparent); color:color-mix(in srgb, var(--error-color, #db4437) 40%, var(--primary-text-color, #212121)); }
+    .act.danger ha-icon { color:var(--error-color, #db4437); }
+    .act.danger:hover:not([disabled]) { background:color-mix(in srgb, var(--error-color, #db4437) 8%, transparent); border-color:color-mix(in srgb, var(--error-color, #db4437) 40%, transparent); }
     .savebar { padding:10px 12px; position:sticky; bottom:12px; z-index:1; }
     .savebar .msg { text-align:right; }
     /* The header card: the 90 px illustrated banner of the ha-* cards, edge to edge */
@@ -187,9 +190,13 @@ export class HomeCameraPanel extends HTMLElement {
     :host([bare]) .toolbar > :not(.bhead), :host([bare]) .toolbar .bhead > :not(ha-menu-button) { display:none; }
     :host([bare]) .toolbar .bhead { position:static; padding:0; display:contents; }
     :host([bare]) .toolbar .grow { display:none; }
-    .seg { display:inline-flex; flex-wrap:wrap; gap:4px; padding:3px; border-radius:20px; background:var(--hcp-sec); align-self:flex-start; }
-    .seg button { border:0; background:none; cursor:pointer; font:inherit; font-size:13px; font-weight:500; padding:7px 14px; border-radius:17px; color:var(--secondary-text-color); }
-    .seg button[aria-checked="true"] { background:var(--card-background-color, #fff); color:var(--primary-color); box-shadow:0 1px 2px rgba(0,0,0,.14); }
+    /* A segmented control as on the cards: no frame of its own, each option an outline button, the current one outlined
+       in the accent color (no tint); 2 px more padding + the 1 px outline keep the control's height. */
+    .seg { display:inline-flex; flex-wrap:wrap; gap:4px; align-self:flex-start; }
+    .seg button { box-sizing:border-box; background:transparent; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); cursor:pointer;
+                  font:inherit; font-size:13px; font-weight:500; padding:9px 14px; border-radius:18px; color:var(--secondary-text-color); }
+    .seg button:hover { background:color-mix(in srgb, var(--primary-color) 8%, transparent); border-color:color-mix(in srgb, var(--primary-color) 40%, transparent); }
+    .seg button[aria-checked="true"] { border-color:color-mix(in srgb, var(--primary-color) 60%, transparent); color:color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); }
     .seg button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
   `;
 
