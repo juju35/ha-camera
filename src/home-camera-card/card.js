@@ -2257,11 +2257,15 @@ export class HomeCameraCard extends HTMLElement {
       '.chips.badges, .chips.sub { justify-content: flex-start; }' +
       '.chips.badges { margin-top: 8px; }' +
       '.chips.sub { margin-top: 4px; }' +
-      // HD / SD switch: a track with the current option raised on it.
-      '.seg { display: inline-flex; padding: 2px; gap: 2px; border-radius: 12px; background: var(--secondary-background-color, rgba(128,128,128,0.12)); }' +
-      '.opt { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; line-height: 18px; padding: 0 8px; border-radius: 10px; cursor: pointer;' +
-      ' color: var(--secondary-text-color); user-select: none; transition: background 0.15s, color 0.15s; }' +
-      '.opt.on { background: var(--card-background-color, #fff); color: var(--primary-color, #03a9f4); box-shadow: 0 1px 2px rgba(0,0,0,0.18); cursor: default; }' +
+      // HD / SD switch, a segmented control as on the other ha-* cards: no frame of its own, each option an outline
+      // button, the current one outlined in the accent color (no tint). 1 px padding + 1 px outline keep its 22 px.
+      '.seg { display: inline-flex; gap: 4px; }' +
+      '.opt { font-size: 11px; font-weight: 600; letter-spacing: 0.02em; line-height: 18px; padding: 1px 8px; border-radius: 10px; cursor: pointer;' +
+      ' box-sizing: border-box; background: transparent; border: 1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent);' +
+      ' color: var(--secondary-text-color); user-select: none; transition: background 0.15s, color 0.15s, border-color 0.15s; }' +
+      '.opt:not(.on):hover { background: color-mix(in srgb, var(--primary-color, #03a9f4) 8%, transparent); border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }' +
+      '.opt.on { border-color: color-mix(in srgb, var(--primary-color, #03a9f4) 60%, transparent);' +
+      ' color: color-mix(in srgb, var(--primary-color, #03a9f4) 40%, var(--primary-text-color, #212121)); cursor: default; }' +
       '.opt:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       // Single camera: its badge as a round button, styled like the badges (neutral with the live dot,
       // green-tinted with the lock).

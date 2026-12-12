@@ -17,3 +17,17 @@ test("charter: no filled button in the panel — an outline on a see-through fac
   assert.match(panel, /\.act:not\(\.quiet\) \{ border-color:color-mix\(in srgb, var\(--primary-color\) 60%, transparent\); color:color-mix\(in srgb, var\(--primary-color\) 40%/);
   assert.match(panel, /\.act\.danger \{ border-color:color-mix\(in srgb, var\(--error-color, #db4437\) 60%, transparent\)/);
 });
+
+const card = readFileSync(new URL("../src/home-camera-card/card.js", import.meta.url), "utf8");
+
+test("charter: segmented controls (HD / SD, the panel's) — no frame, each option outlined, the current one in the accent color, no tint", () => {
+  assert.match(card, /'\.seg \{ display: inline-flex; gap: 4px; \}'/);
+  assert.match(card, /'\.opt \{[^']*'\s*\+\s*' box-sizing: border-box; background: transparent; border: 1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\);/);
+  assert.match(card, /'\.opt\.on \{ border-color: color-mix\(in srgb, var\(--primary-color, #03a9f4\) 60%, transparent\);'/);
+  assert.doesNotMatch(card.match(/'\.opt\.on \{[^}]*\}/)[0], /background|box-shadow/);
+  assert.doesNotMatch(panel.match(/\.seg \{([^}]*)\}/)[1], /background|border|padding/);
+  assert.match(panel, /\.seg button \{[^}]*background:transparent; border:1px solid color-mix\(in srgb, var\(--primary-text-color, #212121\) 18%, transparent\)/);
+  const on = panel.match(/\.seg button\[aria-checked="true"\] \{([^}]*)\}/)[1];
+  assert.match(on, /border-color:color-mix\(in srgb, var\(--primary-color\) 60%, transparent\)/);
+  assert.doesNotMatch(on, /background|box-shadow/);
+});

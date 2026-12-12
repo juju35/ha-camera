@@ -190,9 +190,13 @@ export class HomeCameraPanel extends HTMLElement {
     :host([bare]) .toolbar > :not(.bhead), :host([bare]) .toolbar .bhead > :not(ha-menu-button) { display:none; }
     :host([bare]) .toolbar .bhead { position:static; padding:0; display:contents; }
     :host([bare]) .toolbar .grow { display:none; }
-    .seg { display:inline-flex; flex-wrap:wrap; gap:4px; padding:3px; border-radius:20px; background:var(--hcp-sec); align-self:flex-start; }
-    .seg button { border:0; background:none; cursor:pointer; font:inherit; font-size:13px; font-weight:500; padding:7px 14px; border-radius:17px; color:var(--secondary-text-color); }
-    .seg button[aria-checked="true"] { background:var(--card-background-color, #fff); color:var(--primary-color); box-shadow:0 1px 2px rgba(0,0,0,.14); }
+    /* A segmented control as on the cards: no frame of its own, each option an outline button, the current one outlined
+       in the accent color (no tint); 2 px more padding + the 1 px outline keep the control's height. */
+    .seg { display:inline-flex; flex-wrap:wrap; gap:4px; align-self:flex-start; }
+    .seg button { box-sizing:border-box; background:transparent; border:1px solid color-mix(in srgb, var(--primary-text-color, #212121) 18%, transparent); cursor:pointer;
+                  font:inherit; font-size:13px; font-weight:500; padding:9px 14px; border-radius:18px; color:var(--secondary-text-color); }
+    .seg button:hover { background:color-mix(in srgb, var(--primary-color) 8%, transparent); border-color:color-mix(in srgb, var(--primary-color) 40%, transparent); }
+    .seg button[aria-checked="true"] { border-color:color-mix(in srgb, var(--primary-color) 60%, transparent); color:color-mix(in srgb, var(--primary-color) 40%, var(--primary-text-color, #212121)); }
     .seg button:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
   `;
 

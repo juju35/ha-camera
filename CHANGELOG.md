@@ -4,6 +4,7 @@
 
 ### Fixes
 - Translations: a card built before its language had loaded (masonry view, a cached view, a cold start of the Home Assistant app) now switches to its language once the file is in, instead of staying in English; a language file that fails to load is fetched again a few times; the language picked in Home Assistant is fetched at once too.
+- HD / SD switch and the Cameras panel's choices: segmented controls without a frame of their own, each option outlined, the current one in the accent color instead of raised on a track.
 - Cameras panel: its buttons (Save, Add, Copy from a dashboard, Cancel, Remove, edit) are an outline on a see-through face instead of a tinted face, the main action of each block outlined in the accent color and Remove in red, as on the other ha-* cards; same size.
 
 ## 4.18.3 - 2026-12-10
