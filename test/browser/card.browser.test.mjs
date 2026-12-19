@@ -249,6 +249,35 @@ test("without element fullscreen (iPhone), the card covers the screen itself, wi
   });
 });
 
+test("the card's own fullscreen covers the screen inside a dashboard that holds fixed elements", async () => {
+  const r = await page.evaluate(() => {
+    mount(CAMS);
+    // A section or a theme effect on an ancestor (transform, filter, containment) confines position: fixed.
+    const box = document.createElement("div");
+    box.style.cssText = "transform: translateZ(0); width: 300px; margin: 40px;";
+    document.body.appendChild(box);
+    box.appendChild(el);
+    const original = [Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen];
+    Element.prototype.requestFullscreen = undefined;
+    Element.prototype.webkitRequestFullscreen = undefined;
+    const start = window.__connects;
+    const tile = tiles()[0];
+    tile.querySelector(".open").click();
+    const rect = tile.getBoundingClientRect();
+    const raised = tile.matches(":popover-open");
+    tile.querySelector(".open").click();
+    const after = { popover: tile.hasAttribute("popover"), shown: getComputedStyle(tile).display !== "none" };
+    [Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen] = original;
+    return {
+      covers: Math.round(rect.left) === 0 && Math.round(rect.top) === 0 && Math.round(rect.width) === innerWidth && Math.round(rect.height) === innerHeight,
+      raised,
+      after,
+      connects: window.__connects - start,
+    };
+  });
+  assert.deepEqual(r, { covers: true, raised: true, after: { popover: false, shown: true }, connects: 0 });
+});
+
 test("in fullscreen, a camera without pan & tilt shows no pad", async () => {
   const r = await page.evaluate(() => {
     mount(CAMS);

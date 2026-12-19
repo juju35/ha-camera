@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.19.1 - 2026-12-19
+
+### Fixes
+- Fullscreen in a dashboard of the Home Assistant app: a tap on the image now covers the whole screen again. Where the app does not offer the browser's fullscreen, the card's own one was held inside the card by the dashboard around it (sections, a theme's effects); the camera is now raised above the page, as in the Cameras panel.
+
 ## 4.19.0 - 2026-12-13
 
 ### Features
