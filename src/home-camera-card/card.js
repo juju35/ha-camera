@@ -1634,6 +1634,7 @@ export class HomeCameraCard extends HTMLElement {
   _setPseudo(tile, on) {
     tile.classList.toggle('pseudo', on);
     this._pseudo = on ? tile : null;
+    this._topLayer(tile, on);
     // The tile only covers the page: a drag on the image would still scroll the dashboard behind it.
     // The page's own overflow is put back on the way out, not cleared.
     const html = document.documentElement.style;
@@ -1647,6 +1648,25 @@ export class HomeCameraCard extends HTMLElement {
       this._overflow = null;
     }
     this._fullscreenChanged(tile);
+  }
+
+  // In a dashboard, an ancestor of the card (a section, a theme's transform, filter or backdrop-filter on
+  // ha-card, containment) holds a position: fixed tile inside the card, as in the Home Assistant app where
+  // the browser's fullscreen is not offered. The tile is raised to the top layer as a popover, which no
+  // ancestor confines; it stays in place in the page, so its stream keeps playing.
+  _topLayer(tile, on) {
+    if (typeof tile.showPopover !== 'function') return;
+    try {
+      if (on) {
+        tile.setAttribute('popover', 'manual');
+        if (!tile.matches(':popover-open')) tile.showPopover();
+      } else if (tile.hasAttribute('popover')) {
+        if (tile.matches(':popover-open')) tile.hidePopover();
+        tile.removeAttribute('popover');
+      }
+    } catch (_e) {
+      tile.removeAttribute('popover');
+    }
   }
 
   // The stream badge of a tile: WebRTC, HLS, MJPEG, or the refreshed still of a camera without a live stream.
@@ -2343,6 +2363,9 @@ export class HomeCameraCard extends HTMLElement {
       '.tile :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, hc-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
       ':is(.tile:fullscreen, .tile.pseudo) { display: flex; align-items: center; justify-content: center; border-radius: 0; background: #000; }' +
       '.tile.pseudo { position: fixed; inset: 0; z-index: 10000; aspect-ratio: auto; }' +
+      // Raised as a popover (top layer): the browser's popover box (centred, sized to its content, bordered) is undone.
+      '.tile.pseudo:popover-open { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: inherit; }' +
+      '.tile.pseudo::backdrop { background: #000; }' +
       ':is(.tile:fullscreen, .tile.pseudo) :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, hc-camera-still) { height: auto; --video-max-height: 100vh; }' +
       '.tile.off hc-camera-stream { display: none; }' +
       '.na { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px;' +
