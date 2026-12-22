@@ -40,14 +40,14 @@ export const HC_BANNER_STYLE =
   ' -webkit-mask-image: linear-gradient(90deg, transparent var(--hc-f0, 0px), #000 var(--hc-f1, 40px), #000 calc(100% - var(--hc-fr, 0px)), transparent calc(100% + 1px));' +
   ' mask-image: linear-gradient(90deg, transparent var(--hc-f0, 0px), #000 var(--hc-f1, 40px), #000 calc(100% - var(--hc-fr, 0px)), transparent calc(100% + 1px)); }' +
   '.banner.zoomable .hc-scene { right: calc(26px - var(--hc-w) * 0.1154); }' +
-  // The floor: parquet, a road in front of the gate and the garage, tiles in the loggia, the lawn in the garden.
+  // The floor: parquet, a road in front of the gate and the garage, a deck in the loggia, the lawn in the garden.
   '.hc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px;' +
   ' background: repeating-linear-gradient(90deg, #c99a6b 0 38px, #b98a5c 38px 40px); box-shadow: inset 0 2px 0 #a97c50; }' +
   '.night .hc-ground { background: repeating-linear-gradient(90deg, #4a3a2c 0 38px, #3e3024 38px 40px); box-shadow: inset 0 2px 0 #5a4634; }' +
   ':is(.s-outdoor, .s-garage) .hc-ground { background: repeating-linear-gradient(90deg, #fff 0 12px, transparent 12px 21px) 0 5px / 100% 1.5px no-repeat #7b838d; box-shadow: inset 0 1px 0 #a9b0b8; }' +
   '.night:is(.s-outdoor, .s-garage) .hc-ground { background-color: #3a4049; box-shadow: inset 0 1px 0 #59616c; }' +
-  '.s-loggia .hc-ground { background: repeating-linear-gradient(90deg, #d9a27c 0 22px, #b97f5b 22px 23.5px); box-shadow: inset 0 1.5px 0 #b97f5b; }' +
-  '.night.s-loggia .hc-ground { background: repeating-linear-gradient(90deg, #5a4338 0 22px, #45332b 22px 23.5px); box-shadow: inset 0 1.5px 0 #6d5345; }' +
+  '.s-loggia .hc-ground { background: linear-gradient(#c79a6c 0 4px, #8a6340 4px 5px, #b4865a 5px); }' +
+  '.night.s-loggia .hc-ground { background: linear-gradient(#6b513b 0 4px, #3d2d20 4px 5px, #5a4331 5px); }' +
   '.s-garden .hc-ground { background: repeating-linear-gradient(90deg, #69b84a 0 20px, #5aa83d 20px 40px); box-shadow: inset 0 1px 0 #86cc69; }' +
   '.night.s-garden .hc-ground { background: repeating-linear-gradient(90deg, #2b5a38 0 20px, #254f31 20px 40px); box-shadow: inset 0 1px 0 #3a6d49; }' +
   // The text row on the wall, left of the camera (whose picture starts halfway across it).
