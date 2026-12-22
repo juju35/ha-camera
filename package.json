@@ -1,6 +1,6 @@
 {
   "name": "ha-camera",
-  "version": "4.19.1",
+  "version": "4.20.0",
   "description": "Home Assistant integration with a Cameras sidebar panel for every user, and the home camera Lovelace cards.",
   "private": true,
   "type": "module",
