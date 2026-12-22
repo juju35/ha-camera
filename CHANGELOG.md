@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.24.0 - 2026-12-22
+
+### Features
+- Illustrated header: a new place, the loggia (`scene: loggia`), day and night, in the camera's four states. `auto` picks it from the cameras' names and areas.
+
 ## 4.23.0 - 2026-12-22
 
 ### Features

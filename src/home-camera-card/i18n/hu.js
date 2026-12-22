@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Beltér és kültér',
   ed_scene_nursery: 'Babaszoba',
   ed_scene_garden: 'Kert',
+  ed_scene_loggia: 'Loggia',
   ed_scene_garage: 'Garázs',
   open_frigate: 'Megnyitás a Frigate-ben',
   ed_frigate: 'Frigate',

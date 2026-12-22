@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Unutra i spolja',
   ed_scene_nursery: 'Bebina soba',
   ed_scene_garden: 'Bašta',
+  ed_scene_loggia: 'Lođa',
   ed_scene_garage: 'Garaža',
   open_frigate: 'Otvori u Frigate',
   ed_frigate: 'Frigate',

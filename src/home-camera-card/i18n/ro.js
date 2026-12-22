@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Interior și exterior',
   ed_scene_nursery: 'Camera bebelușului',
   ed_scene_garden: 'Grădină',
+  ed_scene_loggia: 'Logie',
   ed_scene_garage: 'Garaj',
   open_frigate: 'Deschide în Frigate',
   ed_frigate: 'Frigate',

@@ -195,6 +195,22 @@ const hcCat = (x, y, s, up) => {
           head(-8, -5, hcL('M-10.8 -5q.9 .8 1.8 0M-7 -5q.9 .8 1.8 0', '#24303d', 0.8)),
   );
 };
+// A pigeon, its feet at x, y
+const hcPigeon = (x, y, s) =>
+  hcAt(
+    x,
+    y,
+    s,
+    hcL('M-1 -5V0M2.5 -5V0M-3 0h3.5M.5 0H4', '#e2725b', 1.2) +
+      hcP('M7 -11L17 -7.5L15.5 -5L5 -5.5Z', '#5f6b7d') +
+      hcP('M-9 -14q-1 9 7 10q8 .5 12 -5q-5 -5 -11 -5q-1 -8 -5.5 -8q-4.5 0 -4.5 4Z', '#93a0b3') +
+      hcP('M-8.8 -15q3 2.5 7 1.5l1.5 4q-5 1.5 -8.7 -1Z', '#5fae93', 'opacity=".8"') +
+      hcP('M-1 -12q7 -2 12 3.5q-6 3 -11 .5Z', '#b4bfce') +
+      hcL('M4 -11l1 4M7 -10l.5 3', '#4a5563', 1.3) +
+      hcP('M-10.5 -19.5l-4 1.5l4 1Z', '#f2b03d') +
+      hcO(-7.5, -19, 1.1, '#e8590c') +
+      hcO(-7.5, -19, 0.5, '#24303d'),
+  );
 const hcFox = (x, y, s) => {
   const c = '#e8762c';
   return hcAt(
@@ -321,9 +337,9 @@ const HC_PLACES = {
       p.bricks(376, 38, 54, 42, p.k('#cfc5b6', '#57524f'), 13, 7) +
       hcP('M386 80V60q0 -10 17 -10t17 10V80Z', '#2b2320') +
       p.glow(403, 73, 24, 20, '#ff9f43', 0.7) +
-      hcP('M393 78q-3 -8 3 -12q0 4 2.5 4.500q-1 -8 5.5 -13q0 6 4 9q1.5 -1.5 1.5 -4q5 6 2.5 15.500Z', '#ff7a2f') +
-      hcP('M398 78q-2 -5 2 -7.500q.5 2 1.5 2q0 -4 3 -6.500q.5 4 2.5 6t.5 6Z', '#ffd257') +
-      hcL('M392 78.500H414M395 76l16 2.5', '#6e4027', 2.4) +
+      hcP('M393 78q-3 -8 3 -12q0 4 2.5 4.5q-1 -8 5.5 -13q0 6 4 9q1.5 -1.5 1.5 -4q5 6 2.5 15.5Z', '#ff7a2f') +
+      hcP('M398 78q-2 -5 2 -7.5q.5 2 1.5 2q0 -4 3 -6.5q.5 4 2.5 6t.5 6Z', '#ffd257') +
+      hcL('M392 78.5H414M395 76l16 2.5', '#6e4027', 2.4) +
       hcR(371, 34, 64, 5, wood, 1.2) +
       hcPlant(p, 421, 34, 0.55) +
       hcR(378, 25, 7, 9, p.k('#fff', '#d5dbe6'), 0.8, 'stroke="#b8895a" stroke-width="1"') +
@@ -443,6 +459,58 @@ const HC_PLACES = {
       hcNoSignal(p, 362, 20) +
       hcBush(p, 420, 80, 1.1) +
       hcBush(p, 442, 80, 0.9)
+    );
+  },
+  // The loggia: white pillars, a wooden ceiling and its string lights, two armchairs around a table, the camera under the
+  // ceiling, a pigeon on the railing
+  loggia: (p) => {
+    const plaster = p.k(['#ffffff', '#e3e0da'], ['#5d6678', '#434b5b']);
+    const inner = p.k('#cfcdcb', '#333a48');
+    const beam = p.k(['#b98f62', '#8f6a45'], ['#735740', '#543e2d']);
+    const rail = p.k('#425974', '#7b8fa8');
+    const wood = p.k('#a87a4c', '#6b5039');
+    const [sofa, light, edge] = p.k([['#bf6be0', '#8a3aad'], '#a94fcb', '#d9a0ee'], [['#8a55aa', '#5f3480'], '#74429a', '#b98ad0']);
+    const clay = p.k('#e0762f', '#a5562a');
+    const armchair = (x, side, cushion) =>
+      `<g transform="translate(${x} 0) scale(${side} 1)">` +
+      hcL('M8 72L5 79M44 72L47 79', wood, 3.4) +
+      p.box(0, 43, 50, 31, sofa, 9) +
+      hcR(6, 60, 43, 11, light, 5, `stroke="${edge}" stroke-width="1"`) +
+      p.box(0, 54, 10, 20, sofa, 4) +
+      `<g transform="rotate(-10 23 54)">${hcR(15, 47, 17, 14, cushion, 3.5)}${hcP('M19 54l4.5 -4l4.5 4l-4.5 4Z', 'none', 'stroke="#fff" stroke-width="1" opacity=".7"')}</g></g>`;
+    const bulbs = Array.from({ length: 9 }, (_, i) => [234 + i * 21, 18 + 9 * Math.sin((Math.PI * (i % 4)) / 4)]);
+    return (
+      hcCloud(p, 296, 38, 0.6) +
+      (p.night ? hcStars + hcMoon(p, 264, 33, 5) : hcSun(p, 264, 33, 6)) +
+      hcHills(p) +
+      hcConeSvg(p, 'M377 31L282 80H386Z') +
+      hcL('M222 52H418M222 76H418', rail, 2.6) +
+      hcSeq(17, (i) => hcL(`M${227 + i * 11.5} 52V76`, rail, 1.3)) +
+      // The frame: ceiling, inner walls, pillars
+      hcP('M222 8L230 17V80H222ZM418 8L410 17V80H418Z', inner) +
+      p.box(222, 7, 196, 10, beam) +
+      hcL('M222 12H418', p.k('#7d5a39', '#443224'), 0.8) +
+      p.box(210, 0, 220, 8, plaster) +
+      [211, 417].map((x) => p.box(x, 6, 12, 74, plaster) + hcR(x - 2, 75, 16, 5, p.k('#c9c9cb', '#6d7689'), 0.8)).join('') +
+      // The string lights, lit at night
+      hcL('M232 15Q276 36 318 17Q360 36 404 15', p.k('#644937', '#8a6a50'), 1) +
+      bulbs.map(([x, y]) => (p.night ? p.glow(x, y, 9, 9, '#ffd257', 0.6) : '') + hcO(x, y, 2.3, p.k('#ffe9a8', '#fff6d0'), p.night ? '' : 'stroke="#c99a4a" stroke-width=".5"')).join('') +
+      // The rug, the armchairs, the table and its cups
+      hcR(246, 77, 152, 3, clay, 1.5) +
+      hcL('M250 78.5H394', '#ffddb7', 0.8, 'stroke-dasharray="3 3"') +
+      hcPlant(p, 238, 78, 1) +
+      armchair(250, 1, p.k('#12a594', '#0f8577')) +
+      armchair(394, -1, p.k('#e8b13a', '#b0852c')) +
+      hcL('M322 65V77M314 77.5H330', rail, 2.6) +
+      hcR(303, 62, 38, 4, wood, 1.8) +
+      hcR(310, 56, 7, 6, '#fff', 1) +
+      hcR(327, 56, 7, 6, '#fff', 1) +
+      hcL('M317 57.5q3 0 0 3M327 57.5q-3 0 0 3', '#fff', 1.1) +
+      hcPlant(p, 405, 79, 0.72) +
+      hcL('M388 16v8', p.k('#7b8794', '#aeb8c4'), 3.2) +
+      hcBullet(p, 392, 22, 1.2, -14) +
+      hcSubject(p, hcPigeon(324, 51, 1.05), [306, 25, 38, 30]) +
+      hcNoSignal(p, 356, 34)
     );
   },
   // The driveway, the camera over the garage door, the car

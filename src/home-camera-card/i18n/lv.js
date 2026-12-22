@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Iekštelpās un ārā',
   ed_scene_nursery: 'Mazuļa istaba',
   ed_scene_garden: 'Dārzs',
+  ed_scene_loggia: 'Lodžija',
   ed_scene_garage: 'Garāža',
   open_frigate: 'Atvērt Frigate',
   ed_frigate: 'Frigate',

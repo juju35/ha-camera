@@ -1,5 +1,5 @@
 // ── Illustrated header ───────────────────────────────────────────────────────
-// The banner's colours, layout and animations; the pictures (eight places, `scene`) are drawn in scenes.js, at the
+// The banner's colours, layout and animations; the pictures (nine places, `scene`) are drawn in scenes.js, at the
 // banner's right edge, over a 10 px floor strip that runs its whole width. They fade out under the text.
 // state: live (red recording light, field of view), motion (someone framed in the field of view), privacy (lens
 // shut, no field of view) or offline (camera greyed, no signal).
@@ -33,19 +33,21 @@ export const HC_BANNER_STYLE =
   hcPlaceCss('bedroom', 'linear-gradient(#e4eff6, #bcd5e4)', 'linear-gradient(#1b2c40, #2a455e)', true) +
   hcPlaceCss('nursery', 'linear-gradient(#f7ecfb, #e2cdf0)', 'linear-gradient(#2e2a4c, #443c69)', true) +
   hcPlaceCss('mixed', 'linear-gradient(#e8eef8, #c9d6ec)', 'linear-gradient(#1c2740, #2a3a5c)', true) +
-  ['outdoor', 'garden', 'garage'].map((s) => hcPlaceCss(s, 'linear-gradient(90deg, #e3f2fd, #9fd0f5)', 'linear-gradient(90deg, #14233f, #294468)')).join('') +
+  ['outdoor', 'garden', 'loggia', 'garage'].map((s) => hcPlaceCss(s, 'linear-gradient(90deg, #e3f2fd, #9fd0f5)', 'linear-gradient(90deg, #14233f, #294468)')).join('') +
   // The picture: 260 units wide of which the last 30 stay past the banner's edge, except beside the mini card's button.
   // --hc-f0 / --hc-f1: where it fades in, right of the text (set by the card, see _fitScene).
   '.hc-scene { --hc-w: min(260px, 80.6%); position: absolute; right: calc(var(--hc-w) * -0.1154); bottom: 10px; width: var(--hc-w); height: 80px;' +
   ' -webkit-mask-image: linear-gradient(90deg, transparent var(--hc-f0, 0px), #000 var(--hc-f1, 40px), #000 calc(100% - var(--hc-fr, 0px)), transparent calc(100% + 1px));' +
   ' mask-image: linear-gradient(90deg, transparent var(--hc-f0, 0px), #000 var(--hc-f1, 40px), #000 calc(100% - var(--hc-fr, 0px)), transparent calc(100% + 1px)); }' +
   '.banner.zoomable .hc-scene { right: calc(26px - var(--hc-w) * 0.1154); }' +
-  // The floor: parquet, a road in front of the gate and the garage, the lawn in the garden.
+  // The floor: parquet, a road in front of the gate and the garage, a deck in the loggia, the lawn in the garden.
   '.hc-ground { position: absolute; left: 0; right: 0; bottom: 0; height: 10px;' +
   ' background: repeating-linear-gradient(90deg, #c99a6b 0 38px, #b98a5c 38px 40px); box-shadow: inset 0 2px 0 #a97c50; }' +
   '.night .hc-ground { background: repeating-linear-gradient(90deg, #4a3a2c 0 38px, #3e3024 38px 40px); box-shadow: inset 0 2px 0 #5a4634; }' +
   ':is(.s-outdoor, .s-garage) .hc-ground { background: repeating-linear-gradient(90deg, #fff 0 12px, transparent 12px 21px) 0 5px / 100% 1.5px no-repeat #7b838d; box-shadow: inset 0 1px 0 #a9b0b8; }' +
   '.night:is(.s-outdoor, .s-garage) .hc-ground { background-color: #3a4049; box-shadow: inset 0 1px 0 #59616c; }' +
+  '.s-loggia .hc-ground { background: linear-gradient(#c79a6c 0 4px, #8a6340 4px 5px, #b4865a 5px); }' +
+  '.night.s-loggia .hc-ground { background: linear-gradient(#6b513b 0 4px, #3d2d20 4px 5px, #5a4331 5px); }' +
   '.s-garden .hc-ground { background: repeating-linear-gradient(90deg, #69b84a 0 20px, #5aa83d 20px 40px); box-shadow: inset 0 1px 0 #86cc69; }' +
   '.night.s-garden .hc-ground { background: repeating-linear-gradient(90deg, #2b5a38 0 20px, #254f31 20px 40px); box-shadow: inset 0 1px 0 #3a6d49; }' +
   // The text row on the wall, left of the camera (whose picture starts halfway across it).
