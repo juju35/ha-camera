@@ -11,7 +11,9 @@ import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hc
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
-import { HC_BANNER_STYLE, hcIsNight, hcSceneSvg } from "./illustrated-header.js";
+import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
+import { hcSceneKind } from "./scene-kind.js";
+import { hcSceneSvg } from "./scenes.js";
 
 export let hcUid = 0;
 
@@ -617,6 +619,20 @@ export class HomeCameraCard extends HTMLElement {
         else s.removeAttribute('title');
       }
     }
+    this._fitScene();
+  }
+
+  // The header's picture fades in right of its text, never further than its middle: the camera always shows.
+  _fitScene() {
+    const banner = this.shadowRoot?.querySelector?.('.head > .banner');
+    const box = banner?.querySelector('.hc-scene')?.getBoundingClientRect?.();
+    if (!box?.width) return;
+    // A line's text, not its box: the summary's runs the whole row
+    const right = (n) => Math.min(n.getBoundingClientRect().right, n.getBoundingClientRect().left + (n.matches('.name, .summary') ? hcTextWidth(n) : Infinity));
+    const end = Math.max(0, ...[...banner.querySelectorAll('.titles :is(.name, .stpill, .summary, .seg)')].map(right));
+    const from = Math.round(Math.min(Math.max(end - box.left - 6, 0), box.width * 0.36));
+    banner.style.setProperty('--hc-f0', `${from}px`);
+    banner.style.setProperty('--hc-f1', `${from + Math.round(box.width * 0.15)}px`);
   }
 
   connectedCallback() {
@@ -848,6 +864,7 @@ export class HomeCameraCard extends HTMLElement {
       this._headState(cams, visible),
       this._heard(visible),
       banner && hcIsNight(this._hass, this._config),
+      banner && this._scene(cams),
       this._zoomButton(),
       hd,
       [...(this._pending?.keys() || [])],
@@ -1302,7 +1319,7 @@ export class HomeCameraCard extends HTMLElement {
     const focused = this.shadowRoot.activeElement;
     const kind = head.contains(focused) && (focused.dataset?.quality ? 'quality' : focused.dataset?.toggle ? 'toggle' : null);
     // Video wall too: the illustrated header, as a card of its own above the wall (see the styles)
-    this._renderHeader(head, { title, right, side, sub, badges, state, heard: state === 'motion' ? this._heard(visible) : null });
+    this._renderHeader(head, { title, right, side, sub, badges, state, scene: this._scene(cams), heard: state === 'motion' ? this._heard(visible) : null });
     if (kind) {
       for (const el of head.querySelectorAll(`[data-${kind}]`)) {
         if (el.dataset[kind] !== focused.dataset[kind]) continue;
@@ -1310,6 +1327,17 @@ export class HomeCameraCard extends HTMLElement {
         break;
       }
     }
+  }
+
+  // The place the header's picture shows (`scene`). Worked out again only with the registries or the cameras' names: the
+  // cameras are read at every update.
+  _scene(cams) {
+    const h = this._hass;
+    const key = cams.map((cam) => `${cam.camera} ${cam.name} ${cam.sound}`).join('\n');
+    const m = this._sceneMemo;
+    if (m && m.key === key && m.config === this._config && m.entities === h.entities && m.devices === h.devices && m.areas === h.areas) return m.kind;
+    this._sceneMemo = { key, config: this._config, entities: h.entities, devices: h.devices, areas: h.areas, kind: hcSceneKind(h, this._config, cams) };
+    return this._sceneMemo.kind;
   }
 
   // What the header shows: offline (no camera, or every camera on screen unavailable), privacy (every camera
@@ -1325,8 +1353,8 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // The card's own header: icon, title with HD / SD, status line, then the privacy badges. With the illustration
-  // (default), the icon and the titles sit on a wall, left of a camera drawn in the header's state.
-  _renderHeader(head, { title, right, side, sub, badges, state, heard }) {
+  // (default), the icon and the titles sit left of a camera drawn in its place (`scene`) and the header's state.
+  _renderHeader(head, { title, right, side, sub, badges, state, scene, heard }) {
     const c = this._config;
     // show_header: false (the Cameras panel, whose top bar carries the title, status and HD / SD): the privacy
     // badges alone
@@ -1340,16 +1368,22 @@ export class HomeCameraCard extends HTMLElement {
     // A sound heard (a baby crying…) says what it is, over a motion.
     const label = heard ? this._t(`heard_${heard}`) : this._t({ live: 'live', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
     const pill = `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
+    const banner = c.illustration !== false;
+    // On the picture, HD / SD goes after the summary: the title and its pill have the first line
+    if (banner && right) {
+      sub = `<div class="subrow">${sub}<div class="chips">${right}</div></div>`;
+      right = '';
+    }
+    const night = banner && hcIsNight(this._hass, c);
     const row =
       `<div class="header"><div class="hicon ${state}"><ha-icon icon="${hcEsc(c.icon || 'mdi:cctv')}"></ha-icon></div>` +
       `<div class="titles"><div class="tstack"><div class="name-row"><div class="name">${hcEsc(title)}</div>${pill}<div class="chips">${right}</div></div>` +
       sub +
       `</div></div>${side}`;
-    const top =
-      c.illustration === false
-        ? `${row}${zoom}</div>`
-        : `<div class="banner${hcIsNight(this._hass, c) ? ' night' : ''}${zoom ? ' zoomable' : ''}">` +
-          `${hcSceneSvg(state, this._uid)}${row}</div>${zoom}</div>`;
+    const top = banner
+      ? `<div class="banner${night ? ' night' : ''}${zoom ? ' zoomable' : ''}${side ? ' sided' : ''} s-${scene}">` +
+        `${hcSceneSvg(state, this._uid, { scene, night, heard })}${row}</div>${zoom}</div>`
+      : `${row}${zoom}</div>`;
     hcMorph(head, top + (badges ? `<div class="chips badges">${badges}</div>` : ''));
     this._fitPill();
   }

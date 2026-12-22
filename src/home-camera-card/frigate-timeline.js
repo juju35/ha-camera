@@ -9,7 +9,9 @@ import { hcEsc, hcLang, hcT } from "./i18n-helpers.js";
 import { hcHidden, hcLoadStream, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcTime } from "./frigate-events.js";
-import { HC_BANNER_STYLE, hcIsNight, hcSceneSvg } from "./illustrated-header.js";
+import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
+import { hcSceneSvg } from "./scenes.js";
+import { HC_SCENES } from "./scene-kind.js";
 import { HomeCameraCard } from "./card.js";
 import { HomeCameraCardEditor, HomeCameraMiniCardEditor } from "./editor.js";
 import { HomeCameraMiniCard } from "./mini-card.js";
@@ -408,6 +410,7 @@ if (!customElements.get('home-camera-card')) {
   // What the Cameras panel draws its top bar with: the header's picture and its styles, and the camera entries
   window.HomeCameraKit = {
     sceneSvg: hcSceneSvg,
+    scenes: HC_SCENES,
     isNight: hcIsNight,
     camera: hcCamera,
     hidden: hcHidden,

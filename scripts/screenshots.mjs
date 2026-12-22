@@ -160,6 +160,31 @@ add("camera.terrace", "streaming", "terrace", { friendly_name: "Terrace", suppor
 add("switch.terrace_camera_plug", "on", "plug");
 add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
 
+// The places of the illustrated header (`scene`), each in its motion: one GIF per place, the header alone
+for (const id of ["binary_sensor.scene_motion", "binary_sensor.scene_baby_cry"]) states[id] = { entity_id: id, state: "on", attributes: {} };
+const SCENES = [
+  ["scene-outdoor", "Front gate"],
+  ["scene-indoor", "Living room"],
+  ["scene-nursery", "Nursery"],
+  ["scene-garden", "Garden"],
+  ["scene-garage", "Driveway"],
+  ["scene-mixed", "Cameras"],
+].map(([file, title]) => ({
+  file,
+  lang: "en",
+  width: 460,
+  headOnly: true,
+  config: {
+    title,
+    scene: file.slice(6),
+    show_badges: false,
+    cameras: [
+      { camera: "camera.nursery", name: title, privacy: false, ...(file === "scene-nursery" ? { sound: "binary_sensor.scene_baby_cry" } : { motion: "binary_sensor.scene_motion" }) },
+      { camera: "camera.terrace", name: "Terrace", privacy: false },
+    ],
+  },
+}));
+
 // Frigate: the same rooms seen by Frigate (their privacy switch from the Tapo cameras of the same name), its
 // detection and recording switches, and a morning of events at a fixed time (the shots never move with the clock).
 const FRIGATE_NOW = Date.UTC(2026, 10, 23, 10, 45) / 1000;
@@ -441,7 +466,9 @@ async function makeGif(browser, gif, { fps = 20, seconds = 3, freezeClock = fals
   const page = await openCard(browser, { ...gif, freezeClock });
   await page.waitForTimeout(300);
   const box = await page.locator("#root").boundingBox();
-  const clip = { x: 0, y: 0, width: gif.width + 32, height: Math.ceil(box.height) + 32 };
+  // headOnly: the header, without the images under it
+  const head = gif.headOnly ? await page.locator("home-camera-card .banner").boundingBox() : null;
+  const clip = head || { x: 0, y: 0, width: gif.width + 32, height: Math.ceil(box.height) + 32 };
   const dir = mkdtempSync(join(tmpdir(), "hc-frames-"));
   const frames = Math.round(fps * seconds);
   for (let i = 0; i < frames; i++) {
@@ -477,4 +504,7 @@ await makeGif(browser, { file: "live-dark", theme: "dark", lang: "en", hover: 0,
 // spinner runs. 2.4 s loops both hc-spin (0.8 s) and the live dot's hc-live (2.4 s) seamlessly.
 await makeGif(browser, { file: "loading", theme: "light", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
 await makeGif(browser, { file: "loading-dark", theme: "dark", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
+// The six places of the illustrated header, in motion (someone or something framed, a baby crying). 8 s: one walk there and back.
+for (const s of SCENES)
+  for (const theme of ["light", "dark"]) await makeGif(browser, { ...s, theme, file: `${s.file}${theme === "dark" ? "-dark" : ""}` }, { fps: 10, seconds: 8 });
 await browser.close();

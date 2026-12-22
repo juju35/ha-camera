@@ -36,12 +36,12 @@ export class HomeCameraPanel extends HTMLElement {
 
   static STYLE = `
     :host { display:block; min-height:100%; background:transparent; color:var(--primary-text-color); }
-    /* The top bar: the card's illustrated header across the page (a camera on a wall, a parquet strip, day and
+    /* The top bar: the card's illustrated header across the page (a monitoring desk or the place chosen, day and
        night), as on the ENT ONE panel — title and status, how many cameras are live, HD / SD and the integration */
     .toolbar { position:relative; height:90px; overflow:hidden; background:#f2efe9; color:#1f2328; --hcp-muted:#5d6670; }
     .toolbar.night { background:#2a2b33; color:#fff; --hcp-muted:rgba(255,255,255,.78); }
-    .toolbar .hc-scene { right:var(--tb-acts, 150px); width:min(200px, 34%); }
-    .toolbar .bhead { right:calc(min(200px, 34%) + var(--tb-acts, 150px)); padding:0 8px; }
+    .toolbar .hc-scene { --hc-w:min(230px, 36%); --hc-fr:11%; right:calc(var(--tb-acts, 150px) - 14px); }
+    .toolbar .bhead { right:calc(min(216px, 36% - 14px) + var(--tb-acts, 150px)); padding:0 8px; }
     .toolbar .bhead ha-menu-button { flex:none; color:inherit; }
     .toolbar .bname { font-size:20px; }
     .toolbar .bicon.motion, .toolbar .stpill.motion { --c:var(--warning-color, #ffa600); }
@@ -574,16 +574,21 @@ export class HomeCameraPanel extends HTMLElement {
     var visible = cams.filter((c) => !c.hidden);
     var state = !cams.length ? 'offline' : !visible.length ? 'privacy' : !visible.some((c) => c.up) ? 'offline' : visible.some((c) => c.motion) ? 'motion' : 'live';
     var night = kit ? kit.isNight(this._hass, this._data?.card || {}) : !!this._hass?.themes?.darkMode;
+    // The place chosen in the settings; automatic: the desk where every camera of the house is watched
+    var asked = this._data?.card?.scene;
+    var place = asked !== 'auto' && kit?.scenes?.includes(asked) ? asked : 'mixed';
     var hd = this._card?._hd ? this._card._hd() : true;
     var hidden = cams.length - visible.length;
     var sub = cams.length ? this._t(visible.length === 1 ? 'live_one' : 'live_many', { n: visible.length }) : '';
     if (hidden) sub += ` · ${this._t(hidden === 1 ? 'hidden_one' : 'hidden_many', { n: hidden })}`;
     // A sound heard (a baby crying…) says what it is in the pill, over a motion
     var heard = state === 'motion' ? visible.find((c) => c.sound)?.sound : null;
-    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, hd, sub, !!this._card]);
+    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, place, hd, sub, !!this._card]);
     if (sig === this._topSig) return;
     this._topSig = sig;
     bar.classList.toggle('night', night);
+    for (var c of [...bar.classList]) if (/^s-/.test(c)) bar.classList.remove(c);
+    bar.classList.add(`s-${place}`);
     var scene = bar.querySelector('.tbscene');
     // The picture's colours and animations come with the card (its banner styles, added once)
     if (kit && !this.shadowRoot.getElementById('hc-kit')) {
@@ -592,7 +597,7 @@ export class HomeCameraPanel extends HTMLElement {
       css.textContent = kit.bannerStyle;
       this.shadowRoot.appendChild(css);
     }
-    if (kit && scene) scene.innerHTML = kit.sceneSvg(state, 'panel');
+    if (kit && scene) scene.innerHTML = kit.sceneSvg(state, 'panel', { scene: place, night, heard });
     var icon = bar.querySelector('.bicon');
     if (icon) icon.className = `bicon ${state}`;
     var pill = bar.querySelector('.tpill');
