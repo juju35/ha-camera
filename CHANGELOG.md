@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.22.1 - 2026-12-22
+
+### Fixes
+- Illustrated header: on a narrow card, the picture no longer runs under the end of the summary and the status pill.
+
 ## 4.22.0 - 2026-12-22
 
 ### Features
