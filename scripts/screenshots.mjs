@@ -355,8 +355,8 @@ for (const s of SHOTS) {
 // under it, the filter and tiles, then the wall. A stand-in menu button draws the sidebar toggle.
 const HEADER = { light: { bg: "#03a9f4", text: "#ffffff" }, dark: { bg: "#101e24", text: "#e1e1e1" } };
 // The panel on a fresh page, at `route`; with `events`, the Frigate mock and a fixed clock in UTC.
-async function openPanel(theme, { config, route = "", events = null }) {
-  const page = await browser.newPage({ deviceScaleFactor: 1.5, viewport: { width: 1100, height: 760 }, ...(events ? { timezoneId: "UTC" } : {}) });
+async function openPanel(theme, { config, route = "", events = null, phone = null }) {
+  const page = await browser.newPage({ deviceScaleFactor: phone ? 2 : 1.5, viewport: phone ? { width: 390, height: 520 } : { width: 1100, height: 760 }, ...(events ? { timezoneId: "UTC" } : {}) });
   page.on("pageerror", (err) => console.error(`pageerror (panel ${route || "cameras"} ${theme}): ${err.message}`));
   if (events) await page.clock.setFixedTime(FRIGATE_NOW * 1000);
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
@@ -372,9 +372,9 @@ async function openPanel(theme, { config, route = "", events = null }) {
   });
   await page.addScriptTag({ content: cardJs });
   await page.addScriptTag({ content: panelJs });
-  await page.evaluate(({ config, hass, route, events }) => {
+  await page.evaluate(({ config, hass, route, events, phone }) => {
     window.withSnapshots(hass.states);
-    const settings = { configured: true, card: config, title: "", sidebar_title: "Cameras", default_title: "Cameras" };
+    const settings = { configured: true, card: config, title: "", sidebar_title: "Cameras", default_title: "Cameras", phone_header: phone || "normal" };
     const el = document.createElement("home-camera-panel");
     el.panel = { url_path: "cameras", config: {} };
     el.route = { path: route };
@@ -392,7 +392,7 @@ async function openPanel(theme, { config, route = "", events = null }) {
         : async (msg) =>
             msg.type === "home_camera/discover" ? { cameras: [{ camera: "camera.garage", name: "Garage", area: "Garage", sd: "camera.garage_sd" }] } : [],
     };
-  }, { config, route, events, hass: { states, entities, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
+  }, { config, route, events, phone, hass: { states, entities, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
   return page;
 }
 for (const theme of ["light", "dark"]) {
@@ -408,6 +408,15 @@ for (const theme of ["light", "dark"]) {
   save(`panel-settings${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
   await page.close();
 }
+
+// On a phone, with the normal header and the tall one (Settings › Header on phones)
+for (const [file, phone] of [["phone", "normal"], ["phone-tall", "tall"]])
+  for (const theme of ["light", "dark"]) {
+    const page = await openPanel(theme, { config, phone });
+    await page.waitForTimeout(800);
+    save(`${file}${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
+    await page.close();
+  }
 
 // The Events tab of the panel, with Frigate cameras: the day's timeline by hour, the filters and the player of the
 // newest event (wide), then the same on a phone (the player on top).

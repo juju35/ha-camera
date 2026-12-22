@@ -182,6 +182,7 @@ test("an administrator edits a camera and the title in Settings, then saves them
     card: { cameras: [{ camera: "camera.a", name: "Garden" }] },
     title: "Surveillance",
     hide_toolbar: "never",
+    phone_header: "normal",
   });
   assert.equal(r.msg, "Saved");
   assert.equal(r.toolbar, "Surveillance");

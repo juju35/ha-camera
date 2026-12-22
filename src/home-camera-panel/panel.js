@@ -2,6 +2,7 @@
 import { HCP_CARD, HCP_HIDE, HCP_TABS, HCP_WALL, hcpCardConfig, hcpEsc, hcpFindCard, hcpFoundEntry, hcpT } from "./core.js";
 import { HOME_CAMERA_PANEL_VERSION } from "./version.js";
 import { homeCameraPanelFold } from "./fold.js";
+import { HOME_CAMERA_PHONE_CSS, homeCameraPanelPhoneWatch } from "./phone.js";
 import { HomeCameraPanelI18n } from "./i18n/homecamerapaneli18n.js";
 
 // Contrast (ha-* charter: soft-shadowed cards): the cards stand out from the page and their rows from the cards, in a
@@ -381,7 +382,8 @@ export class HomeCameraPanel extends HTMLElement {
     return (
       JSON.stringify(this._draft.card) !== JSON.stringify(this._data.card) ||
       this._draft.title !== this._data.title ||
-      this._draft.hide !== (this._data.hide_toolbar || 'never')
+      this._draft.hide !== (this._data.hide_toolbar || 'never') ||
+      this._draft.phone !== (this._data.phone_header || 'normal')
     );
   }
 
@@ -458,6 +460,7 @@ export class HomeCameraPanel extends HTMLElement {
   }
 
   _syncBare() {
+    this._phone?.();
     this.toggleAttribute?.('bare', this._bare());
     this.toggleAttribute?.('tabs', this._tabs().length > 1);
     // Where Home Assistant shows the menu button: narrow screen, or the sidebar set to always hidden
@@ -493,7 +496,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (!tabs.includes(this._tab)) this._tab = 'cameras';
     var title = this._data?.sidebar_title || this._panel?.title || this._t('cameras');
     root.innerHTML = `
-      <style>${HomeCameraPanel.STYLE}</style>
+      <style>${HomeCameraPanel.STYLE}${HOME_CAMERA_PHONE_CSS}</style>
       <div class="toolbar${this._hass?.themes?.darkMode ? ' night' : ''}">
         <div class="tbscene"></div>
         <div class="bhead"><ha-menu-button></ha-menu-button><span class="bicon"><ha-icon icon="mdi:cctv"></ha-icon></span>
@@ -703,6 +706,7 @@ export class HomeCameraPanel extends HTMLElement {
         card: JSON.parse(JSON.stringify(this._data.card || {})),
         title: this._data.title || '',
         hide: this._data.hide_toolbar || 'never',
+        phone: this._data.phone_header || 'normal',
       };
     }
     return this._draft;
@@ -726,6 +730,10 @@ export class HomeCameraPanel extends HTMLElement {
               (h) => `<button role="radio" data-hide="${h}" aria-checked="false">${esc(this._t(`toolbar_${h}`))}</button>`,
             ).join('')}</div>
             <small>${esc(this._t('toolbar_helper'))}</small></div>
+          <div class="ctl"><span id="hcp-phone">${esc(this._t('phone_header'))}</span>
+            <div class="seg" role="radiogroup" aria-labelledby="hcp-phone" data-phone-group>${['normal', 'tall']
+              .map((h) => `<button role="radio" data-phone="${h}" aria-checked="false">${esc(this._t(`phone_${h}`))}</button>`)
+              .join('')}</div></div>
         </ha-card>
         <ha-card class="list" data-found hidden></ha-card>
         <ha-card class="list">
@@ -756,6 +764,14 @@ export class HomeCameraPanel extends HTMLElement {
         this._renderHide();
         this._renderStatus();
       });
+      section.querySelector('[data-phone-group]').addEventListener('click', (ev) => {
+        var button = ev.composedPath().find((n) => n.dataset?.phone);
+        if (!button) return;
+        this._formValues().phone = button.dataset.phone;
+        this._status = null;
+        this._renderHide();
+        this._renderStatus();
+      });
       section.querySelector('[data-save]').addEventListener('click', () => this._save());
       section.querySelector('[data-revert]').addEventListener('click', () => {
         this._draft = null;
@@ -782,9 +798,9 @@ export class HomeCameraPanel extends HTMLElement {
   }
 
   _renderHide() {
-    var hide = this._formValues()?.hide || 'never';
-    for (var b of this.shadowRoot.getElementById?.('tab-settings')?.querySelectorAll('[data-hide]') || []) {
-      var on = b.dataset.hide === hide;
+    var values = this._formValues();
+    for (var b of this.shadowRoot.getElementById?.('tab-settings')?.querySelectorAll('[data-hide], [data-phone]') || []) {
+      var on = b.dataset.phone ? b.dataset.phone === (values?.phone || 'normal') : b.dataset.hide === (values?.hide || 'never');
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
@@ -1115,6 +1131,7 @@ export class HomeCameraPanel extends HTMLElement {
         card: values.card,
         title: values.title.trim(),
         hide_toolbar: values.hide,
+        phone_header: values.phone,
       });
       this._draft = null;
       this._status = { tone: 'good', text: this._t('saved') };
@@ -1156,6 +1173,7 @@ export class HomeCameraPanel extends HTMLElement {
   }
 }
 
+homeCameraPanelPhoneWatch(HomeCameraPanel, (panel) => panel._data?.phone_header ?? panel._panel?.config?.phone_header);
 if (!customElements.get('home-camera-panel')) {
   // Home Assistant paints the custom panel's wrapper (ha-panel-custom) with the page color, as an inline style:
   // make it transparent, so the page background a theme sets (ha-panel-background) shows behind the panel.

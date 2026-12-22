@@ -1,7 +1,7 @@
 """Constants for the Home Camera integration."""
 
 DOMAIN = "home_camera"
-VERSION = "4.20.1"
+VERSION = "4.21.0"
 
 # Files served by the integration (their own base, so the panel's route never shadows them)
 URL_BASE = f"/{DOMAIN}"
@@ -32,7 +32,10 @@ CONF_TITLE = "title"  # sidebar title, empty: "Cameras" in the server's language
 # The panel's top bar (title, tabs): shown, hidden for the users who are not administrators, or hidden for everyone
 CONF_HIDE_TOOLBAR = "hide_toolbar"
 HIDE_TOOLBAR_CHOICES = ("never", "users", "everyone")
-DEFAULTS = {CONF_CARD: {"cameras": []}, CONF_TITLE: "", CONF_HIDE_TOOLBAR: "never"}
+# The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
+CONF_PHONE_HEADER = "phone_header"
+PHONE_HEADERS = ("normal", "tall")
+DEFAULTS = {CONF_CARD: {"cameras": []}, CONF_TITLE: "", CONF_HIDE_TOOLBAR: "never", CONF_PHONE_HEADER: "normal"}
 MAX_CAMERAS = 64
 MAX_TITLE_LENGTH = 50
 MAX_CARD_SIZE = 32_000  # bytes of the card configuration, as JSON

@@ -28,6 +28,7 @@ from .const import (
     CARD_URL,
     CONF_CARD,
     CONF_HIDE_TOOLBAR,
+    CONF_PHONE_HEADER,
     CONF_TITLE,
     DEFAULTS,
     DOMAIN,
@@ -39,6 +40,7 @@ from .const import (
     PANEL_ICON,
     PANEL_PATH,
     PANEL_URL,
+    PHONE_HEADERS,
     SIGNAL_UPDATED,
     TITLES,
     VERSION,
@@ -74,6 +76,7 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
         CONF_CARD: current[CONF_CARD],
         CONF_TITLE: current[CONF_TITLE],
         CONF_HIDE_TOOLBAR: current[CONF_HIDE_TOOLBAR],
+        CONF_PHONE_HEADER: current[CONF_PHONE_HEADER],
         "sidebar_title": sidebar_title(hass, current[CONF_TITLE]),
         "default_title": sidebar_title(hass, ""),
     }
@@ -148,6 +151,7 @@ async def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional(CONF_CARD): validate_card,
         vol.Optional(CONF_TITLE): vol.All(str, vol.Strip, vol.Length(max=MAX_TITLE_LENGTH)),
         vol.Optional(CONF_HIDE_TOOLBAR): vol.In(HIDE_TOOLBAR_CHOICES),
+        vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
     }
 )
 @websocket_api.require_admin
