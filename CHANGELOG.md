@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.20.1 - 2026-12-22
+
+### Fixes
+- Frigate's own player no longer stays black when its tile leaves the page and comes back while the stream is being opened.
+
 ## 4.20.0 - 2026-12-22
 
 ### Features
