@@ -17,6 +17,7 @@ from pytest_homeassistant_custom_component.common import MockConfigEntry
 
 from custom_components.home_camera.const import (
     CARD_URL,
+    DEFAULTS,
     DOMAIN,
     ISSUE_LEGACY_DASHBOARD,
     PANEL_PATH,
@@ -51,7 +52,7 @@ async def test_config_flow_single_entry(hass):
     assert result["type"] is FlowResultType.FORM
     result = await hass.config_entries.flow.async_configure(result["flow_id"], {})
     assert result["type"] is FlowResultType.CREATE_ENTRY
-    assert result["options"] == {"card": {"cameras": []}, "title": "", "hide_toolbar": "never"}
+    assert result["options"] == DEFAULTS
     again = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
     assert again["type"] is FlowResultType.ABORT
     assert again["reason"] == "single_instance_allowed"
@@ -134,6 +135,7 @@ async def test_every_user_reads_the_settings_and_follows_their_changes(hass, ent
         "card": CARD,
         "title": "",
         "hide_toolbar": "never",
+        "phone_header": "normal",
         "sidebar_title": "Cameras",
         "default_title": "Cameras",
     }
@@ -169,7 +171,7 @@ async def test_save_card_and_title(hass, entry, hass_ws_client):
     assert event["id"] == sub["id"]
     assert result["result"]["card"] == {"columns": 3, "cameras": [{"camera": "camera.garden", "name": "Garden"}]}
     assert result["result"]["sidebar_title"] == "Surveillance"
-    assert entry.options == {"card": result["result"]["card"], "title": "Surveillance", "hide_toolbar": "never"}
+    assert entry.options == {**DEFAULTS, "card": result["result"]["card"], "title": "Surveillance"}
     assert result["result"]["hide_toolbar"] == "never"
     # The sidebar follows the new title
     assert hass.data[DATA_PANELS][PANEL_PATH].sidebar_title == "Surveillance"
@@ -188,6 +190,8 @@ async def test_save_hide_toolbar(hass, entry, hass_ws_client):
     assert entry.options["hide_toolbar"] == "users"
     # In the panel's registration too, read before its settings arrive
     assert hass.data[DATA_PANELS][PANEL_PATH].config["hide_toolbar"] == "users"
+    msg = await _ws(hass, client, {"type": f"{DOMAIN}/update_settings", "phone_header": "tall"})
+    assert msg["result"]["phone_header"] == "tall"
     msg = await _ws(hass, client, {"type": f"{DOMAIN}/update_settings", "hide_toolbar": "sometimes"})
     assert not msg["success"]
     assert entry.options["hide_toolbar"] == "users"
