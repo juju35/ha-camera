@@ -619,6 +619,7 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
     bedroom: ["Bedroom", "Chambre parents", "Schlafzimmer", "Slaapkamer", "Camera da letto", "Hálószoba", "Ložnice", "Guļamistaba", "Спальня", "Спаваћа соба", "Υπνοδωμάτιο"],
     nursery: ["Nursery", "Baby's room", "Chambre bébé", "Babyzimmer"],
     garden: ["Garden", "Jardin", "Garten", "Terrasse", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
+    loggia: ["Loggia", "Logia", "Caméra loggia", "Lodžie", "Lodžija", "Лоджия", "Лоджія", "Лођа", "Lođa", "Λότζια"],
     garage: ["Garage", "Driveway", "Allée", "Garaż", "Гараж"],
   };
   for (const [kind, list] of Object.entries(names)) for (const name of list) assert.equal(hcPlaceOf(name), kind, name);
@@ -698,6 +699,6 @@ test("the header shows the scene of its cameras, and HD / SD after the summary",
 test("every language has the illustration's editor labels", () => {
   const { HcI18n } = loadCard("home-camera-card.js", ["HcI18n"]);
   for (const [code, strings] of Object.entries(HcI18n))
-    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "living_room", "bedroom", "mixed", "nursery", "garden", "garage"].map((s) => `ed_scene_${s}`)])
+    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "living_room", "bedroom", "mixed", "nursery", "garden", "loggia", "garage"].map((s) => `ed_scene_${s}`)])
       assert.ok(strings[key], `${code}: ${key}`);
 });

@@ -169,6 +169,7 @@ const SCENES = [
   ["scene-bedroom", "Bedroom"],
   ["scene-nursery", "Nursery"],
   ["scene-garden", "Garden"],
+  ["scene-loggia", "Loggia"],
   ["scene-garage", "Driveway"],
   ["scene-mixed", "Cameras"],
 ].map(([file, title]) => ({
@@ -506,7 +507,7 @@ await makeGif(browser, { file: "live-dark", theme: "dark", lang: "en", hover: 0,
 // spinner runs. 2.4 s loops both hc-spin (0.8 s) and the live dot's hc-live (2.4 s) seamlessly.
 await makeGif(browser, { file: "loading", theme: "light", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
 await makeGif(browser, { file: "loading-dark", theme: "dark", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
-// The six places of the illustrated header, in motion (someone or something framed, a baby crying). 8 s: one walk there and back.
+// The nine places of the illustrated header, in motion (someone or something framed, a baby crying). 8 s: one walk there and back.
 for (const s of SCENES)
   for (const theme of ["light", "dark"]) await makeGif(browser, { ...s, theme, file: `${s.file}${theme === "dark" ? "-dark" : ""}` }, { fps: 10, seconds: 8 });
 await browser.close();

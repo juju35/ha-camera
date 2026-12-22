@@ -195,6 +195,22 @@ const hcCat = (x, y, s, up) => {
           head(-8, -5, hcL('M-10.8 -5q.9 .8 1.8 0M-7 -5q.9 .8 1.8 0', '#24303d', 0.8)),
   );
 };
+// A pigeon, its feet at x, y
+const hcPigeon = (x, y, s) =>
+  hcAt(
+    x,
+    y,
+    s,
+    hcL('M-1 -5V0M2.5 -5V0M-3 0h3.5M.5 0H4', '#e2725b', 1.2) +
+      hcP('M7 -11L17 -7.5L15.5 -5L5 -5.5Z', '#5f6b7d') +
+      hcP('M-9 -14q-1 9 7 10q8 .5 12 -5q-5 -5 -11 -5q-1 -8 -5.5 -8q-4.5 0 -4.5 4Z', '#93a0b3') +
+      hcP('M-8.8 -15q3 2.5 7 1.5l1.5 4q-5 1.5 -8.7 -1Z', '#5fae93', 'opacity=".8"') +
+      hcP('M-1 -12q7 -2 12 3.5q-6 3 -11 .5Z', '#b4bfce') +
+      hcL('M4 -11l1 4M7 -10l.5 3', '#4a5563', 1.3) +
+      hcP('M-10.5 -19.5l-4 1.5l4 1Z', '#f2b03d') +
+      hcO(-7.5, -19, 1.1, '#e8590c') +
+      hcO(-7.5, -19, 0.5, '#24303d'),
+  );
 const hcFox = (x, y, s) => {
   const c = '#e8762c';
   return hcAt(
@@ -321,9 +337,9 @@ const HC_PLACES = {
       p.bricks(376, 38, 54, 42, p.k('#cfc5b6', '#57524f'), 13, 7) +
       hcP('M386 80V60q0 -10 17 -10t17 10V80Z', '#2b2320') +
       p.glow(403, 73, 24, 20, '#ff9f43', 0.7) +
-      hcP('M393 78q-3 -8 3 -12q0 4 2.5 4.500q-1 -8 5.5 -13q0 6 4 9q1.5 -1.5 1.5 -4q5 6 2.5 15.500Z', '#ff7a2f') +
-      hcP('M398 78q-2 -5 2 -7.500q.5 2 1.5 2q0 -4 3 -6.500q.5 4 2.5 6t.5 6Z', '#ffd257') +
-      hcL('M392 78.500H414M395 76l16 2.5', '#6e4027', 2.4) +
+      hcP('M393 78q-3 -8 3 -12q0 4 2.5 4.5q-1 -8 5.5 -13q0 6 4 9q1.5 -1.5 1.5 -4q5 6 2.5 15.5Z', '#ff7a2f') +
+      hcP('M398 78q-2 -5 2 -7.5q.5 2 1.5 2q0 -4 3 -6.5q.5 4 2.5 6t.5 6Z', '#ffd257') +
+      hcL('M392 78.5H414M395 76l16 2.5', '#6e4027', 2.4) +
       hcR(371, 34, 64, 5, wood, 1.2) +
       hcPlant(p, 421, 34, 0.55) +
       hcR(378, 25, 7, 9, p.k('#fff', '#d5dbe6'), 0.8, 'stroke="#b8895a" stroke-width="1"') +
@@ -443,6 +459,54 @@ const HC_PLACES = {
       hcNoSignal(p, 362, 20) +
       hcBush(p, 420, 80, 1.1) +
       hcBush(p, 442, 80, 0.9)
+    );
+  },
+  // The loggia over the roofs: the bistro set, the camera under the ceiling, a pigeon on the railing
+  loggia: (p) => {
+    const slab = p.k(['#fbf4e8', '#e3d5bf'], ['#6a6f7d', '#545967']);
+    const rail = p.k('#56657a', '#8b98a8');
+    const metal = p.k('#3d4b5e', '#a5aebf');
+    const [near, far] = p.k(['#d98a66', '#e9b99c'], ['#33415f', '#2a3753']);
+    const lit = p.k('#fff3dc', '#ffd86b');
+    return (
+      hcSkyOrb(p, 246) +
+      hcCloud(p, 286, 26, 0.7) +
+      hcCloud(p, 344, 22, 0.5) +
+      // The town
+      [[206, 50, 20], [240, 46, 22], [278, 52, 20], [314, 45, 22], [350, 51, 24]].map(([x, y, w]) => hcR(x, y, w, 80 - y, far) + hcP(`M${x - 2} ${y}l${w / 2 + 2} -7l${w / 2 + 2} 7Z`, p.k('#c98f78', '#22304a'))).join('') +
+      [[222, 58, 24], [258, 55, 22], [296, 59, 24], [332, 56, 24]].map(([x, y, w]) => hcR(x, y, w, 80 - y, near) + hcP(`M${x - 2} ${y}l${w / 2 + 2} -8l${w / 2 + 2} 8Z`, p.k('#b05a3c', '#1d2940')) + hcR(x + 5, y + 4, 4, 5, lit) + hcR(x + w - 9, y + 4, 4, 5, lit)).join('') +
+      hcConeSvg(p, 'M374 21L284 80H388Z') +
+      // The railing, a flower box on it
+      hcR(200, 50, 180, 30, p.k('#f4fafe', '#22324f'), 0, 'opacity=".68"') +
+      hcSeq(5, (i) => hcL(`M${209 + i * 42} 52V80`, rail, 1.8)) +
+      hcR(200, 77, 180, 1.6, rail) +
+      hcR(200, 49, 180, 3, rail, 1) +
+      hcSeq(6, (i) => hcO(249 + i * 6, 49 - (i % 2) * 2, 3.4, p.k('#5aa845', '#2f6b40')) + hcO(249 + i * 6, 46.5 - (i % 2) * 2, 2, ['#ff6b81', '#ffd257', '#fff'][i % 3])) +
+      hcR(244, 50, 40, 9, p.k('#c8643f', '#7d4530'), 1.5) +
+      // The bistro table and its chair
+      hcL('M310 64V79M303 80l7 -5l7 5', metal, 1.8) +
+      hcR(296, 62, 28, 2.6, metal, 1.3) +
+      hcR(303, 56, 6, 6, '#ef5b62', 1) +
+      hcL('M309 57.5q3 0 3 1.8t-3 1.8', '#ef5b62', 1.1) +
+      hcL('M350 48L346 80M332 80L345 66', metal, 1.8) +
+      hcR(330, 65, 18, 2.8, '#f2b03d', 1.4) +
+      hcL('M349.5 51L348 60', '#f2b03d', 3.4) +
+      // The wall, its glass door, the ceiling and its hanging plant
+      p.box(380, 0, 80, 80, slab) +
+      hcR(396, 18, 40, 62, p.k('#fff', '#8b95a6'), 1.5) +
+      p.box(399, 21, 34, 56, p.k(['#bfe3f7', '#e6f4fc'], ['#ffdf8a', '#e8a652'])) +
+      hcL('M416 21V77', p.k('#fff', '#8b95a6'), 2.4) +
+      hcL('M403 38l8 -10M403 46l8 -10', '#fff', 1.4, 'opacity=".7"') +
+      hcL('M413 49v7', '#5d6b7c', 1.6) +
+      p.box(200, 0, 260, 7, slab) +
+      hcR(200, 6, 260, 1.6, p.k('#c9b797', '#3f4452')) +
+      hcL('M224 7V15M231 7V15', p.k('#8a7350', '#a5aebf'), 0.9) +
+      hcR(221, 15, 13, 7, p.k('#d0744a', '#8a4a2c'), 2) +
+      hcL('M223 16q-4 4 -3 11M227 16q-1 6 1 13M232 16q4 4 3 10', p.k('#4aa564', '#2f7a4e'), 2.4) +
+      hcL('M384 7v7', p.k('#7b8794', '#aeb8c4'), 3.2) +
+      hcBullet(p, 388, 12, 1.25, -14) +
+      hcSubject(p, hcPigeon(328, 49, 1.05), [310, 23, 38, 30]) +
+      hcNoSignal(p, 354, 22)
     );
   },
   // The driveway, the camera over the garage door, the car

@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Inomhus och utomhus',
   ed_scene_nursery: 'Barnkammare',
   ed_scene_garden: 'Trädgård',
+  ed_scene_loggia: 'Loggia',
   ed_scene_garage: 'Garage',
   open_frigate: 'Öppna i Frigate',
   ed_frigate: 'Frigate',

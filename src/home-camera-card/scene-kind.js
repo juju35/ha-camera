@@ -4,13 +4,14 @@
 // none recognised: indoors.
 import { hcSoundKind } from "./entity-discovery.js";
 
-export const HC_SCENES = ['auto', 'outdoor', 'indoor', 'living_room', 'bedroom', 'mixed', 'nursery', 'garden', 'garage'];
+export const HC_SCENES = ['auto', 'outdoor', 'indoor', 'living_room', 'bedroom', 'mixed', 'nursery', 'garden', 'loggia', 'garage'];
 
 // Beginnings of words, in the card's languages, without accents ("$": the whole word; "~": the end of a word). The
 // first place that matches wins: a garden gate is in the garden, the baby's room is a nursery before a bedroom.
 const HC_PLACE_WORDS = {
   nursery:
     'nursery baby babies newborn crib cot$ bebe bebi berceau neonat cameretta cuna$ bercario niemowl wieg$ csecsemo miminko kojen dojcen dojenc beba$ бебе беба$ бебета младен малыш немовл μωρ βρεφ',
+  loggia: 'loggia logia loggja lodzia lodzie lodzij loda$ loza$ lođ lozsa лодж лођ λοτζ',
   garage:
     'garage garaz garaj garasj garaj гараж γκαραζ carport driveway car$ cars$ allee auffahrt einfahrt oprit parking parkplatz parcheggio parkering parkir parcare parkov podjazd uppfart indkorsel vjezd prijezd паркин παρκινγκ',
   garden:

@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'У приміщенні та надворі',
   ed_scene_nursery: 'Кімната немовляти',
   ed_scene_garden: 'Сад',
+  ed_scene_loggia: 'Лоджія',
   ed_scene_garage: 'Гараж',
   open_frigate: 'Відкрити у Frigate',
   ed_frigate: 'Frigate',

@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Vnútri aj vonku',
   ed_scene_nursery: 'Detská izba bábätka',
   ed_scene_garden: 'Záhrada',
+  ed_scene_loggia: 'Loggia',
   ed_scene_garage: 'Garáž',
   open_frigate: 'Otvoriť vo Frigate',
   ed_frigate: 'Frigate',

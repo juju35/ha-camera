@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Εσωτερικός και εξωτερικός χώρος',
   ed_scene_nursery: 'Βρεφικό δωμάτιο',
   ed_scene_garden: 'Κήπος',
+  ed_scene_loggia: 'Λότζια',
   ed_scene_garage: 'Γκαράζ',
   open_frigate: 'Άνοιγμα στο Frigate',
   ed_frigate: 'Frigate',

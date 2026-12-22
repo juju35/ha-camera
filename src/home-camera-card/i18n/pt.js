@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Interior e exterior',
   ed_scene_nursery: 'Quarto do bebé',
   ed_scene_garden: 'Jardim',
+  ed_scene_loggia: 'Lógia',
   ed_scene_garage: 'Garagem',
   open_frigate: 'Abrir no Frigate',
   ed_frigate: 'Frigate',

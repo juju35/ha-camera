@@ -82,6 +82,7 @@ export default {
   ed_scene_mixed: 'Вътре и навън',
   ed_scene_nursery: 'Бебешка стая',
   ed_scene_garden: 'Градина',
+  ed_scene_loggia: 'Лоджия',
   ed_scene_garage: 'Гараж',
   open_frigate: 'Отвори във Frigate',
   ed_frigate: 'Frigate',
