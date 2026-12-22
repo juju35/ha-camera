@@ -2231,3 +2231,19 @@ test("sound marks: on the mini card's snapshots too, and a camera offline never 
   assert.equal(r.thumb, true);
   assert.equal(r.icon, "mdi:baby-face-outline");
 });
+
+test("Frigate: a player detached while its path is being signed starts again once back", async () => {
+  const n = await page.evaluate(async () => {
+    let asked = 0;
+    const el = document.createElement("hc-frigate-player");
+    el.source = { key: "f", path: "/api/frigate/webrtc", stream: "f_sub" };
+    el.hass = { callWS: () => (asked++, new Promise(() => {})) };
+    document.body.append(el);
+    el.remove();
+    document.body.append(el);
+    const n = asked;
+    el.remove();
+    return n;
+  });
+  assert.equal(n, 2);
+});
