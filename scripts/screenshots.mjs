@@ -179,7 +179,7 @@ const SCENES = [
     scene: file.slice(6),
     show_badges: false,
     cameras: [
-      { camera: "camera.nursery", name: title, privacy: false, ...(file === "scene-nursery" ? { sound: "binary_sensor.scene_baby_cry" } : { motion: "binary_sensor.scene_motion" }) },
+      { camera: "camera.nursery", name: title, privacy: false, ...(file === "scene-nursery" ? { sound: "binary_sensor.scene_baby_cry" } : { sound: false, motion: "binary_sensor.scene_motion" }) },
       { camera: "camera.terrace", name: "Terrace", privacy: false },
     ],
   },
