@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.20.0 - 2026-12-22
+
+### Features
+- Add detail to the camera lens in the illustrated header.
+
 ## 4.19.1 - 2026-12-19
 
 ### Fixes

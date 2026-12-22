@@ -17,7 +17,7 @@ export function hcSceneSvg(state, uid) {
   const lens =
     state === 'privacy'
       ? '<circle class="hc-lens shut" cx="-12" cy="6" r="4.2"/><path class="hc-shutter" d="M-16 6h8"/>'
-      : `<circle class="hc-lens" cx="-12" cy="6" r="4.2"/><circle class="hc-glint" cx="-13.4" cy="4.6" r="1.1"/>`;
+      : `<circle class="hc-lens" cx="-12" cy="6" r="4.2"/><circle cx="-12" cy="6" r="2.9" fill="#132c46" stroke="#76a4ce" stroke-width=".7"/><circle class="hc-glint" cx="-13.4" cy="4.6" r="1.1"/>`;
   const led = watching ? '<circle class="hc-rec" cx="4" cy="3" r="1.2"/>' : '';
   const fov = watching
     ? `<path class="hc-fov" d="M155 25 L92 80 H174Z" fill="url(#hc-fov-${uid})"/>`
@@ -39,7 +39,7 @@ export function hcSceneSvg(state, uid) {
     fov +
     person +
     '<g transform="translate(173 16) scale(1.4)"><rect class="hc-mount" x="-2" y="-8.6" width="4" height="10" rx=".6"/>' +
-    `<g class="hc-head"><rect class="hc-body" x="-15" y="0" width="23" height="12.4" rx="3"/>${lens}${led}</g></g>` +
+    `<g class="hc-head"><rect class="hc-body" x="-15" y="0" width="23" height="12.4" rx="3"/><path d="M-9 1.4H5M-6 10H4" stroke="#fff" opacity=".42"/><path d="M-4 5v3m2 -3v3m2 -3v3" stroke="#354860" opacity=".58"/>${lens}${led}</g></g>` +
     nosignal +
     '</svg><div class="hc-ground" aria-hidden="true"></div>'
   );
