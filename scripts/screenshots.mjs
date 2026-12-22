@@ -164,7 +164,9 @@ add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
 for (const id of ["binary_sensor.scene_motion", "binary_sensor.scene_baby_cry"]) states[id] = { entity_id: id, state: "on", attributes: {} };
 const SCENES = [
   ["scene-outdoor", "Front gate"],
-  ["scene-indoor", "Living room"],
+  ["scene-indoor", "Office"],
+  ["scene-living_room", "Living room"],
+  ["scene-bedroom", "Bedroom"],
   ["scene-nursery", "Nursery"],
   ["scene-garden", "Garden"],
   ["scene-garage", "Driveway"],

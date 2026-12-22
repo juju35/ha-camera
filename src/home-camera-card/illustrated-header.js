@@ -1,5 +1,5 @@
 // ── Illustrated header ───────────────────────────────────────────────────────
-// The banner's colours, layout and animations; the pictures (six places, `scene`) are drawn in scenes.js, at the
+// The banner's colours, layout and animations; the pictures (eight places, `scene`) are drawn in scenes.js, at the
 // banner's right edge, over a 10 px floor strip that runs its whole width. They fade out under the text.
 // state: live (red recording light, field of view), motion (someone framed in the field of view), privacy (lens
 // shut, no field of view) or offline (camera greyed, no signal).
@@ -29,6 +29,8 @@ export const HC_BANNER_STYLE =
   '.banner.night { background: #2a2b33; color: #fff; --hc-muted: rgba(255,255,255,0.78); }' +
   // The wall of a room (a skirting board at its foot) or the sky, by place, across the whole banner.
   hcPlaceCss('indoor', 'linear-gradient(#e6f2ec, #c5e0d3)', 'linear-gradient(#22383a, #2f4d4e)', true) +
+  hcPlaceCss('living_room', 'linear-gradient(#fdf3e1, #f3dcb8)', 'linear-gradient(#352c2c, #524038)', true) +
+  hcPlaceCss('bedroom', 'linear-gradient(#e4eff6, #bcd5e4)', 'linear-gradient(#1b2c40, #2a455e)', true) +
   hcPlaceCss('nursery', 'linear-gradient(#f7ecfb, #e2cdf0)', 'linear-gradient(#2e2a4c, #443c69)', true) +
   hcPlaceCss('mixed', 'linear-gradient(#e8eef8, #c9d6ec)', 'linear-gradient(#1c2740, #2a3a5c)', true) +
   ['outdoor', 'garden', 'garage'].map((s) => hcPlaceCss(s, 'linear-gradient(90deg, #e3f2fd, #9fd0f5)', 'linear-gradient(90deg, #14233f, #294468)')).join('') +

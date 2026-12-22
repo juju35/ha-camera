@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automaticky (podľa kamier)',
   ed_scene_outdoor: 'Vonku',
   ed_scene_indoor: 'Vnútri',
+  ed_scene_living_room: 'Obývačka',
+  ed_scene_bedroom: 'Spálňa',
   ed_scene_mixed: 'Vnútri aj vonku',
   ed_scene_nursery: 'Detská izba bábätka',
   ed_scene_garden: 'Záhrada',

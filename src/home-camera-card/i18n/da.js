@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatisk (efter kameraerne)',
   ed_scene_outdoor: 'Udendørs',
   ed_scene_indoor: 'Indendørs',
+  ed_scene_living_room: 'Stue',
+  ed_scene_bedroom: 'Soveværelse',
   ed_scene_mixed: 'Indendørs og udendørs',
   ed_scene_nursery: 'Babyværelse',
   ed_scene_garden: 'Have',

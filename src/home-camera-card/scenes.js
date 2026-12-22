@@ -178,6 +178,23 @@ const hcDog = (x, y, s) => {
       hcL('M-11.5 -15.5L-4 -14', '#e2574c', 1.9),
   );
 };
+// Curled up asleep, or up and about
+const hcCat = (x, y, s, up) => {
+  const [a, b] = ['#8b93a3', '#5f6778'];
+  const head = (hx, hy, eyes) =>
+    hcP(`M${hx - 5} ${hy - 1}l.4 -6.5l3.4 2.6h2.6l3.4 -2.6l.4 6.5q0 5 -5.1 5t-5.1 -5Z`, a) + hcP(`M${hx - 3.9} ${hy - 5.2}l1.9 1.5l-1.7 1Z`, '#f3b6b0') + eyes + hcO(hx, hy + 1, 0.7, '#f3b6b0');
+  return hcAt(
+    x,
+    y,
+    s,
+    up
+      ? `<ellipse cx="0" cy="0" rx="13" ry="1.4" fill="#000" opacity=".16"/>${hcL('M10 -11q6 -2 4 -8t1 -7', a, 2.4)}${hcL('M-6 -7V-1M-2.5 -7V-1M6 -7V-1M9 -7V-1', b, 2.3)}${hcR(-9, -14, 20, 8.5, a, 4.2)}` +
+          hcL('M-1 -13.5v3.5M3 -13.5v3.5M7 -13.5v3.5', b, 1.3) +
+          head(-10.5, -16, hcO(-12.4, -16, 0.9, '#24303d') + hcO(-8.6, -16, 0.9, '#24303d'))
+      : `<ellipse cx="1" cy="-4.4" rx="11.5" ry="5" fill="${a}"/>${hcL('M1 -9v2.6M4.5 -8.6v2.6M8 -7.4v2.2', b, 1.3)}${hcL('M12 -4q0 3.4 -6 3.4h-8', b, 2.2)}` +
+          head(-8, -5, hcL('M-10.8 -5q.9 .8 1.8 0M-7 -5q.9 .8 1.8 0', '#24303d', 0.8)),
+  );
+};
 const hcFox = (x, y, s) => {
   const c = '#e8762c';
   return hcAt(
@@ -235,7 +252,7 @@ const HC_PLACES = {
       hcBush(p, 444, 80, 1.1)
     );
   },
-  // The living room, the camera on the bookcase, the dog
+  // Any other room: the armchair, the camera on the bookcase, the dog
   indoor: (p) => {
     const books = ['#e2574c', '#4f86c6', '#f2b03d', '#6bb04f', '#8f6bd0', '#2fae9a'];
     const seat = p.k('#e58a3c', '#96552a');
@@ -271,6 +288,91 @@ const HC_PLACES = {
       hcDome(p, 402, 30, 1.15) +
       hcSubject(p, hcDog(330, 80, 1.15), [303, 44, 51, 36], true) +
       hcNoSignal(p, 364, 18)
+    );
+  },
+  // The living room proper: the sofa, the floor lamp, the camera on the mantelpiece, someone passing by
+  living_room: (p) => {
+    const [sofa, seat, dark] = p.k(['#3f9a94', '#56b3ac', '#2f7c77'], ['#2a6d6b', '#378482', '#1f5352']);
+    const wood = p.k('#8a5a34', '#5b4130');
+    const stone = p.k(['#ffffff', '#e4ddd2'], ['#8f8a8a', '#6d6868']);
+    const art = p.k('#fff', '#a5aebf');
+    return (
+      [[226, 26], [256, 18]].map(([x, w]) => hcR(x, 10, w, 20, art, 0.8, 'stroke="#b8895a" stroke-width="1.5"')).join('') +
+      hcP('M228 28l7 -9l5 5l4 -4l6 8Z', '#e58a3c') +
+      hcO(245, 15.5, 2.2, '#f2b03d') +
+      hcO(265, 20, 5, '#4f86c6') +
+      hcP('M260 27a5 5 0 0 1 10 0Z', '#e2574c') +
+      p.glow(301, 27, 30, 32, '#ffd86b', p.k(0.3, 0.6)) +
+      hcL('M301 78V24', p.k('#6b7786', '#aeb8c4'), 1.8) +
+      hcR(294, 77, 14, 3, p.k('#6b7786', '#aeb8c4'), 1.5) +
+      hcP('M295 14h12l4 13h-20Z', p.k('#ffe7a6', '#ffdf8a')) +
+      hcConeSvg(p, 'M391 27L292 80H380Z') +
+      hcL('M226 76v4M284 76v4', wood, 2.8) +
+      hcR(222, 45, 66, 24, sofa, 7) +
+      hcL('M255 48V64', dark, 1.2) +
+      hcR(226, 62, 29, 11, seat, 3) +
+      hcR(255, 62, 29, 11, seat, 3) +
+      hcR(216, 55, 12, 22, dark, 5) +
+      hcR(282, 55, 12, 22, dark, 5) +
+      hcR(226, 71, 58, 6, dark, 2) +
+      `<g transform="rotate(-10 236 57)">${hcR(230, 51, 12, 12, '#f2b03d', 2.5)}</g><g transform="rotate(9 275 57)">${hcR(269, 51, 12, 12, '#f4ede2', 2.5)}</g>` +
+      // The fireplace, lit
+      p.box(376, 38, 54, 42, stone, 1) +
+      p.bricks(376, 38, 54, 42, p.k('#cfc5b6', '#57524f'), 13, 7) +
+      hcP('M386 80V60q0 -10 17 -10t17 10V80Z', '#2b2320') +
+      p.glow(403, 73, 24, 20, '#ff9f43', 0.7) +
+      hcP('M393 78q-3 -8 3 -12q0 4 2.5 4.500q-1 -8 5.5 -13q0 6 4 9q1.5 -1.5 1.5 -4q5 6 2.5 15.500Z', '#ff7a2f') +
+      hcP('M398 78q-2 -5 2 -7.500q.5 2 1.5 2q0 -4 3 -6.500q.5 4 2.5 6t.5 6Z', '#ffd257') +
+      hcL('M392 78.500H414M395 76l16 2.5', '#6e4027', 2.4) +
+      hcR(371, 34, 64, 5, wood, 1.2) +
+      hcPlant(p, 421, 34, 0.55) +
+      hcR(378, 25, 7, 9, p.k('#fff', '#d5dbe6'), 0.8, 'stroke="#b8895a" stroke-width="1"') +
+      hcDome(p, 400, 34, 1.15) +
+      hcSubject(p, hcPerson(334, 81, 1.12), [317, 35, 34, 45]) +
+      hcNoSignal(p, 364, 20)
+    );
+  },
+  // The bedroom: the bed, the bedside lamp, the camera on the wardrobe, the cat
+  bedroom: (p) => {
+    const wood = p.k('#b98350', '#6f4f38');
+    const dark = p.k('#8f5f36', '#4a3426');
+    const [duvet, fold] = p.k(['#5b7fc4', '#dfe8f8'], ['#3b568f', '#9fb0d0']);
+    const door = p.k(['#ffffff', '#e2e8ef'], ['#9aa3b3', '#767f90']);
+    return (
+      hcWindow(p, 224, 12, 28, 30, p.k('#f0b7b0', '#7a5560')) +
+      p.glow(270, 43, 26, 24, '#ffd86b', p.k(0.3, 0.65)) +
+      hcR(305, 12, 34, 17, p.k('#fff', '#a5aebf'), 0.8, 'stroke="#b8895a" stroke-width="1.5"') +
+      hcP('M307 27q8 -9 15 -3t15 -4v7Z', '#7fb89a') +
+      hcO(330, 17.5, 2.2, '#f2b03d') +
+      hcConeSvg(p, 'M396 17L290 80H376Z') +
+      // The bedside table and its lamp
+      hcL('M262 78v2M278 78v2', dark, 2.4) +
+      hcR(259, 58, 22, 20, wood, 1.5) +
+      hcR(261.5, 61, 17, 6.5, dark, 1) +
+      hcR(261.5, 69.5, 17, 6.5, dark, 1) +
+      hcO(270, 64.2, 1, '#ffd257') +
+      hcO(270, 72.7, 1, '#ffd257') +
+      hcR(268.5, 48, 3, 10, p.k('#7b8794', '#aeb8c4'), 1) +
+      hcP('M265 38h10l3.5 11h-17Z', p.k('#ffe7a6', '#ffdf8a')) +
+      // The bed, its headboard on the left
+      hcL('M289 74v6M364 74v6', dark, 3.4) +
+      hcR(285, 42, 6, 36, wood, 2) +
+      hcR(288, 68, 79, 8, wood, 1.5) +
+      hcR(290, 60, 76, 9, p.k('#fff', '#c3cad8'), 3) +
+      hcR(292, 52, 20, 10, p.k('#fff', '#d5dbe6'), 4.5, `stroke="${p.k('#d3dbe6', '#9aa5b8')}" stroke-width=".8"`) +
+      hcP('M311 72V60q1 -4 6 -4h43q7 0 7 7v9Z', duvet) +
+      hcP('M311 72V60q1 -4 6 -4h5q-4 1 -4 5v11Z', fold) +
+      hcL('M330 60v9M342 59v10M354 60v9', p.k('#7d9ad4', '#5570aa'), 1.2) +
+      // The wardrobe
+      p.box(377, 30, 50, 48, door, 1.5) +
+      hcR(375, 28, 54, 3.5, wood, 1) +
+      hcL('M402 32V77', p.k('#b6c1cd', '#5d6779'), 1.2) +
+      [381, 406].map((x) => hcR(x, 36, 17, 37, 'none', 1, `stroke="${p.k('#c9d2dc', '#69738a')}" stroke-width="1"`)).join('') +
+      hcL('M399.5 52v6M404.5 52v6', dark, 1.5) +
+      hcL('M381 78v2M423 78v2', dark, 3) +
+      hcDome(p, 402, 28, 1.1) +
+      hcSubject(p, hcCat(342, 57, 1.05, p.state === 'motion'), [324, 29, 39, 31], true) +
+      hcNoSignal(p, 366, 16)
     );
   },
   // The baby's room: cot, mobile, night light, the camera on its stand

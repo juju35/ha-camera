@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.23.0 - 2026-12-22
+
+### Features
+- Illustrated header: two new places, the living room (`scene: living_room`) and the bedroom (`scene: bedroom`), day and night, in the camera's four states. `auto` picks them from the cameras' names and areas; cameras in several rooms keep the indoor picture.
+
 ## 4.22.1 - 2026-12-22
 
 ### Fixes

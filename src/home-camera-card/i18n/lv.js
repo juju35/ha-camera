@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automātiski (pēc kamerām)',
   ed_scene_outdoor: 'Ārā',
   ed_scene_indoor: 'Iekštelpās',
+  ed_scene_living_room: 'Viesistaba',
+  ed_scene_bedroom: 'Guļamistaba',
   ed_scene_mixed: 'Iekštelpās un ārā',
   ed_scene_nursery: 'Mazuļa istaba',
   ed_scene_garden: 'Dārzs',

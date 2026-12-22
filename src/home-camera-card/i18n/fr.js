@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatique (selon les caméras)',
   ed_scene_outdoor: 'Extérieur',
   ed_scene_indoor: 'Intérieur',
+  ed_scene_living_room: 'Séjour',
+  ed_scene_bedroom: 'Chambre',
   ed_scene_mixed: 'Intérieur et extérieur',
   ed_scene_nursery: 'Chambre de bébé',
   ed_scene_garden: 'Jardin',
