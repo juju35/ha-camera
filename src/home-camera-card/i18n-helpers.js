@@ -70,6 +70,7 @@ export const HC_DEFAULTS = {
   show_motion: true,
   illustration: true,
   illustration_theme: 'auto',
+  scene: 'auto',
   // Mini card: seconds between two snapshots of a camera stream (0: once, when shown); minutes after which a dated
   // snapshot is shown as old
   snapshot_interval: 10,

@@ -1,5 +1,6 @@
 // ── home-camera-card-editor (visual editor, built on HA's ha-form) ───────────
 import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
+import { HC_SCENES } from "./scene-kind.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
 export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player'];
@@ -147,6 +148,12 @@ export class HomeCameraCardEditor extends HTMLElement {
                 mode: 'dropdown',
                 options: ['auto', 'day', 'night'].map((v) => ({ value: v, label: t(`ed_theme_${v}`) })),
               },
+            },
+          },
+          {
+            name: 'scene',
+            selector: {
+              select: { mode: 'dropdown', options: HC_SCENES.map((v) => ({ value: v, label: t(`ed_scene_${v}`) })) },
             },
           },
         ],

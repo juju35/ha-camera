@@ -587,8 +587,8 @@ test("the header shows its state: live, motion, privacy or offline, in the illus
   assert.match(offline, /<span class="stpill offline"[^>]*>.*Unavailable<\/span>/);
   assert.doesNotMatch(offline, /class="summary"/);
   // Night: illustration_theme wins over the theme; illustration: false keeps the classic header (its icon still coloured).
-  assert.match(html(base, { illustration_theme: "night" }), /class="banner night"/);
-  assert.match(html({ ...base, "sun.sun": "below_horizon" }, { illustration_theme: "day" }), /class="banner"/);
+  assert.match(html(base, { illustration_theme: "night" }), /class="banner night s-indoor"/);
+  assert.match(html({ ...base, "sun.sun": "below_horizon" }, { illustration_theme: "day" }), /class="banner s-indoor"/);
   // The theme alone decides: a light theme keeps the day picture after sunset, a dark one shows the night picture
   // even while the sun is up.
   const themed = (sun, dark, config) => {
@@ -597,22 +597,103 @@ test("the header shows its state: live, motion, privacy or offline, in the illus
     render();
     return card.shadowRoot.querySelector(".head").innerHTML;
   };
-  assert.match(themed("above_horizon", true), /class="banner night"/);
-  assert.match(themed("above_horizon", false), /class="banner"/);
-  assert.match(themed("below_horizon", false), /class="banner"/);
-  assert.match(themed("below_horizon", true), /class="banner night"/);
-  assert.match(themed("unavailable", true), /class="banner night"/);
-  assert.match(themed("above_horizon", true, { illustration_theme: "day" }), /class="banner"/);
-  assert.match(themed("above_horizon", false, { illustration_theme: "night" }), /class="banner night"/);
+  assert.match(themed("above_horizon", true), /class="banner night s-indoor"/);
+  assert.match(themed("above_horizon", false), /class="banner s-indoor"/);
+  assert.match(themed("below_horizon", false), /class="banner s-indoor"/);
+  assert.match(themed("below_horizon", true), /class="banner night s-indoor"/);
+  assert.match(themed("unavailable", true), /class="banner night s-indoor"/);
+  assert.match(themed("above_horizon", true, { illustration_theme: "day" }), /class="banner s-indoor"/);
+  assert.match(themed("above_horizon", false, { illustration_theme: "night" }), /class="banner night s-indoor"/);
   const classic = html(base, { illustration: false });
   assert.doesNotMatch(classic, /banner|hc-scene/);
   assert.match(classic, /class="hicon live"/);
   assert.match(classic, /class="stpill live"/);
 });
 
+test("scene: auto picks the place from the cameras' names, areas and baby crying detection; a chosen one wins", () => {
+  const { hcPlaceOf, hcSceneKind } = loadCard("home-camera-card.js", ["hcPlaceOf", "hcSceneKind"]);
+  const names = {
+    outdoor: ["Front gate", "Portail", "Haustür außen", "Sonnette", "Дверь на улице", "Brama wjazdowa"],
+    indoor: ["Living room", "Salon", "Kids' room", "Küche", "Wohnzimmer", "Slaapkamer", "Cuisine", "Гостиная", "Bedroom"],
+    nursery: ["Nursery", "Baby's room", "Chambre bébé", "Babyzimmer"],
+    garden: ["Garden", "Jardin", "Garten", "Terrasse", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
+    garage: ["Garage", "Driveway", "Allée", "Garaż", "Гараж"],
+  };
+  for (const [kind, list] of Object.entries(names)) for (const name of list) assert.equal(hcPlaceOf(name), kind, name);
+  // A camera is no room, nor is a word that only starts like a short one
+  for (const name of ["Camera", "Kamera 2", "camera.c200", "Carla", "", null]) assert.equal(hcPlaceOf(name), null, String(name));
+  const hass = {
+    entities: {
+      "camera.one": { device_id: "d1" },
+      "camera.two": { area_id: "a2" },
+      "binary_sensor.cry": { translation_key: "baby_cry" },
+    },
+    devices: { d1: { area_id: "a1" } },
+    areas: { a1: { name: "Garage" }, a2: { name: "Jardin" } },
+  };
+  const cam = (camera, name = "Camera", sound = []) => ({ camera, name, sound });
+  const kind = (cams, config = { scene: "auto" }) => hcSceneKind(hass, config, cams);
+  assert.equal(kind([cam("camera.one")]), "garage", "its device's area");
+  assert.equal(kind([cam("camera.two")]), "garden", "its own area");
+  assert.equal(kind([cam("camera.two", "Living room")]), "indoor", "its name before its area");
+  assert.equal(kind([cam("camera.x", "Camera", ["binary_sensor.cry"])]), "nursery");
+  assert.equal(kind([cam("camera.x", "Living room", ["binary_sensor.cry"])]), "indoor");
+  assert.equal(kind([cam("camera.front_gate")]), "outdoor", "its entity id last");
+  assert.equal(kind([cam("camera.x")]), "indoor", "nothing recognised");
+  assert.equal(kind([]), "indoor");
+  assert.equal(kind([cam("camera.one"), cam("camera.two")]), "mixed");
+  assert.equal(kind([cam("camera.x", "Kitchen"), cam("camera.y", "Office"), cam("camera.z")]), "indoor");
+  assert.equal(kind([cam("camera.one")], { scene: "nursery" }), "nursery");
+  assert.equal(kind([cam("camera.one")], { scene: "moon" }), "garage", "an unknown scene is auto");
+});
+
+test("every scene draws the camera in its four states, day and night, in the same structure", () => {
+  const { hcSceneSvg, HC_SCENES } = loadCard("home-camera-card.js", ["hcSceneSvg", "HC_SCENES"]);
+  for (const scene of HC_SCENES.filter((s) => s !== "auto"))
+    for (const night of [false, true]) {
+      const draw = (state, heard) => hcSceneSvg(state, 7, { scene, night, heard });
+      const [live, motion, privacy, offline] = ["live", "motion", "privacy", "offline"].map((s) => draw(s));
+      const what = `${scene} ${night ? "night" : "day"}`;
+      for (const svg of [live, motion, privacy, offline]) {
+        assert.match(svg, new RegExp(`data-scene="${scene}"`));
+        assert.match(svg, /class="hc-body"/, `${what}: no camera`);
+        assert.doesNotMatch(svg, /undefined|NaN|\[object/, what);
+        const ids = [...svg.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
+        assert.equal(new Set(ids).size, ids.length, `${what}: an id twice`);
+        for (const [, ref] of svg.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(ref), `${what}: ${ref} missing`);
+      }
+      for (const svg of [live, motion]) {
+        assert.match(svg, /hc-rec/, `${what}: no recording light`);
+        // The desk watches its screen: no field of view of its own
+        if (scene !== "mixed") assert.match(svg, /hc-fov/, `${what}: no field of view`);
+      }
+      for (const svg of [privacy, offline]) assert.doesNotMatch(svg, /hc-rec|hc-fov|hc-frame|hc-walker/, what);
+      assert.match(motion, /hc-frame/, `${what}: nothing framed`);
+      assert.doesNotMatch(live, /hc-frame|hc-walker/, what);
+      assert.match(privacy, /hc-lens shut/, `${what}: lens open`);
+      assert.match(offline, /hc-nosig"[^>]*><circle/, `${what}: no signal mark`);
+      if (scene === "nursery") assert.match(draw("motion", "baby_cry"), /hc-cry/);
+    }
+});
+
+test("the header shows the scene of its cameras, and HD / SD after the summary", () => {
+  const cameras = [{ camera: "camera.a", name: "Garden" }, { camera: "camera.b", name: "Terrace" }];
+  const html = (config, cams = cameras) => {
+    const { card, render } = headCard(cams, { "camera.a": "idle", "camera.b": "idle" }, config);
+    render();
+    return card.shadowRoot.querySelector(".head").innerHTML;
+  };
+  assert.match(html(), /class="banner s-garden".*data-scene="garden"/);
+  assert.match(html({}, [cameras[0], { camera: "camera.b", name: "Office" }]), /data-scene="mixed"/);
+  assert.match(html({ scene: "garage" }), /class="banner s-garage".*data-scene="garage"/);
+  assert.match(html(), /<div class="subrow"><div class="summary">2 cameras live<\/div><div class="chips"><span class="seg"/);
+  // The classic header keeps it beside the title
+  assert.match(html({ illustration: false }), /<div class="chips"><span class="seg".*<div class="summary">/);
+});
+
 test("every language has the illustration's editor labels", () => {
   const { HcI18n } = loadCard("home-camera-card.js", ["HcI18n"]);
   for (const [code, strings] of Object.entries(HcI18n))
-    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night"])
+    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "mixed", "nursery", "garden", "garage"].map((s) => `ed_scene_${s}`)])
       assert.ok(strings[key], `${code}: ${key}`);
 });

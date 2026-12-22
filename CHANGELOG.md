@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.22.0 - 2026-12-22
+
+### Features
+- The illustrated header now shows a place: the gate, the living room, the baby's room, the garden, the garage, or a monitoring desk for cameras inside and outside. Its camera keeps its four states (live, motion, privacy, offline), day and night.
+- Add the `scene` option (YAML and visual editor, both cards and the Cameras panel): `auto` picks the place from the cameras' names, areas and baby crying detection, or choose one of the six.
+- A baby crying is drawn in the header.
+- With several cameras, HD / SD goes after the summary, so the title and the status have the first line.
+
 ## 4.21.0 - 2026-12-22
 
 ### Features
