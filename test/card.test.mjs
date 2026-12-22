@@ -614,7 +614,9 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
   const { hcPlaceOf, hcSceneKind } = loadCard("home-camera-card.js", ["hcPlaceOf", "hcSceneKind"]);
   const names = {
     outdoor: ["Front gate", "Portail", "Haustür außen", "Sonnette", "Дверь на улице", "Brama wjazdowa"],
-    indoor: ["Living room", "Salon", "Kids' room", "Küche", "Wohnzimmer", "Slaapkamer", "Cuisine", "Гостиная", "Bedroom"],
+    indoor: ["Kids' room", "Küche", "Cuisine", "Office", "Badkamer", "Dining room"],
+    living_room: ["Living room", "Salon", "Séjour", "Wohnzimmer", "Woonkamer", "Nappali", "Viesistaba", "Гостиная", "Вітальня", "Всекидневна", "Дневна соба", "Σαλόνι"],
+    bedroom: ["Bedroom", "Chambre parents", "Schlafzimmer", "Slaapkamer", "Camera da letto", "Hálószoba", "Ložnice", "Guļamistaba", "Спальня", "Спаваћа соба", "Υπνοδωμάτιο"],
     nursery: ["Nursery", "Baby's room", "Chambre bébé", "Babyzimmer"],
     garden: ["Garden", "Jardin", "Garten", "Terrasse", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
     garage: ["Garage", "Driveway", "Allée", "Garaż", "Гараж"],
@@ -635,14 +637,16 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
   const kind = (cams, config = { scene: "auto" }) => hcSceneKind(hass, config, cams);
   assert.equal(kind([cam("camera.one")]), "garage", "its device's area");
   assert.equal(kind([cam("camera.two")]), "garden", "its own area");
-  assert.equal(kind([cam("camera.two", "Living room")]), "indoor", "its name before its area");
+  assert.equal(kind([cam("camera.two", "Living room")]), "living_room", "its name before its area");
   assert.equal(kind([cam("camera.x", "Camera", ["binary_sensor.cry"])]), "nursery");
-  assert.equal(kind([cam("camera.x", "Living room", ["binary_sensor.cry"])]), "indoor");
+  assert.equal(kind([cam("camera.x", "Living room", ["binary_sensor.cry"])]), "living_room");
   assert.equal(kind([cam("camera.front_gate")]), "outdoor", "its entity id last");
   assert.equal(kind([cam("camera.x")]), "indoor", "nothing recognised");
   assert.equal(kind([]), "indoor");
   assert.equal(kind([cam("camera.one"), cam("camera.two")]), "mixed");
   assert.equal(kind([cam("camera.x", "Kitchen"), cam("camera.y", "Office"), cam("camera.z")]), "indoor");
+  assert.equal(kind([cam("camera.x", "Living room"), cam("camera.y", "Bedroom")]), "indoor", "several rooms are still indoors");
+  assert.equal(kind([cam("camera.x", "Bedroom"), cam("camera.y", "Garden")]), "mixed");
   assert.equal(kind([cam("camera.one")], { scene: "nursery" }), "nursery");
   assert.equal(kind([cam("camera.one")], { scene: "moon" }), "garage", "an unknown scene is auto");
 });
@@ -694,6 +698,6 @@ test("the header shows the scene of its cameras, and HD / SD after the summary",
 test("every language has the illustration's editor labels", () => {
   const { HcI18n } = loadCard("home-camera-card.js", ["HcI18n"]);
   for (const [code, strings] of Object.entries(HcI18n))
-    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "mixed", "nursery", "garden", "garage"].map((s) => `ed_scene_${s}`)])
+    for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "living_room", "bedroom", "mixed", "nursery", "garden", "garage"].map((s) => `ed_scene_${s}`)])
       assert.ok(strings[key], `${code}: ${key}`);
 });

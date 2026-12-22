@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatikus (a kamerák alapján)',
   ed_scene_outdoor: 'Kültér',
   ed_scene_indoor: 'Beltér',
+  ed_scene_living_room: 'Nappali',
+  ed_scene_bedroom: 'Hálószoba',
   ed_scene_mixed: 'Beltér és kültér',
   ed_scene_nursery: 'Babaszoba',
   ed_scene_garden: 'Kert',

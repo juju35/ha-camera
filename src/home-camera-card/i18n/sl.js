@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Samodejno (glede na kamere)',
   ed_scene_outdoor: 'Zunaj',
   ed_scene_indoor: 'Znotraj',
+  ed_scene_living_room: 'Dnevna soba',
+  ed_scene_bedroom: 'Spalnica',
   ed_scene_mixed: 'Znotraj in zunaj',
   ed_scene_nursery: 'Dojenčkova soba',
   ed_scene_garden: 'Vrt',

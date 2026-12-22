@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatisk (efter kamerorna)',
   ed_scene_outdoor: 'Utomhus',
   ed_scene_indoor: 'Inomhus',
+  ed_scene_living_room: 'Vardagsrum',
+  ed_scene_bedroom: 'Sovrum',
   ed_scene_mixed: 'Inomhus och utomhus',
   ed_scene_nursery: 'Barnkammare',
   ed_scene_garden: 'Trädgård',

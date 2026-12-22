@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatski (prema kamerama)',
   ed_scene_outdoor: 'Spolja',
   ed_scene_indoor: 'Unutra',
+  ed_scene_living_room: 'Dnevna soba',
+  ed_scene_bedroom: 'Spavaća soba',
   ed_scene_mixed: 'Unutra i spolja',
   ed_scene_nursery: 'Bebina soba',
   ed_scene_garden: 'Bašta',

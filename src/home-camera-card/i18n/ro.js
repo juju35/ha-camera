@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automat (în funcție de camere)',
   ed_scene_outdoor: 'Exterior',
   ed_scene_indoor: 'Interior',
+  ed_scene_living_room: 'Sufragerie',
+  ed_scene_bedroom: 'Dormitor',
   ed_scene_mixed: 'Interior și exterior',
   ed_scene_nursery: 'Camera bebelușului',
   ed_scene_garden: 'Grădină',

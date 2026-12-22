@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Автоматично (според камерите)',
   ed_scene_outdoor: 'Навън',
   ed_scene_indoor: 'Вътре',
+  ed_scene_living_room: 'Всекидневна',
+  ed_scene_bedroom: 'Спалня',
   ed_scene_mixed: 'Вътре и навън',
   ed_scene_nursery: 'Бебешка стая',
   ed_scene_garden: 'Градина',

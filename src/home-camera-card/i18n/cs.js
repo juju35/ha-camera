@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automaticky (podle kamer)',
   ed_scene_outdoor: 'Venku',
   ed_scene_indoor: 'Uvnitř',
+  ed_scene_living_room: 'Obývací pokoj',
+  ed_scene_bedroom: 'Ložnice',
   ed_scene_mixed: 'Uvnitř i venku',
   ed_scene_nursery: 'Pokojíček miminka',
   ed_scene_garden: 'Zahrada',

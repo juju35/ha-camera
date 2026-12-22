@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Αυτόματα (σύμφωνα με τις κάμερες)',
   ed_scene_outdoor: 'Εξωτερικός χώρος',
   ed_scene_indoor: 'Εσωτερικός χώρος',
+  ed_scene_living_room: 'Σαλόνι',
+  ed_scene_bedroom: 'Υπνοδωμάτιο',
   ed_scene_mixed: 'Εσωτερικός και εξωτερικός χώρος',
   ed_scene_nursery: 'Βρεφικό δωμάτιο',
   ed_scene_garden: 'Κήπος',

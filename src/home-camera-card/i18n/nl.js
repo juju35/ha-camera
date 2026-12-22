@@ -77,6 +77,8 @@ export default {
   ed_scene_auto: 'Automatisch (op basis van de camera’s)',
   ed_scene_outdoor: 'Buiten',
   ed_scene_indoor: 'Binnen',
+  ed_scene_living_room: 'Woonkamer',
+  ed_scene_bedroom: 'Slaapkamer',
   ed_scene_mixed: 'Binnen en buiten',
   ed_scene_nursery: 'Babykamer',
   ed_scene_garden: 'Tuin',
