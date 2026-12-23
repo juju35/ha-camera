@@ -1,0 +1,173 @@
+// ── Zoom in a camera's image (#145) ─────────────────────────────────────────
+// Digital zoom of a tile, in the grid as in fullscreen: two fingers (or a trackpad pinch), a double tap (2.5× on the
+// point tapped, and back), the mouse wheel in fullscreen; one finger or the mouse then moves the image. Only the
+// player's transform changes: the stream goes on. The zoom keeps the point of the image at the centre of the tile, as a
+// fraction of the image, so that it holds when the tile changes size (fullscreen, a phone turned).
+export const HC_ZOOM_TAP = 2.5;
+export const HC_ZOOM_MAX = 5;
+export const HC_DOUBLE_TAP_MS = 280;
+export const HC_ZOOM_SLOP = 8;
+
+export class HcTileZoom {
+  // `full()`: the tile is fullscreen (the wheel zooms there); `changed(k)`: the zoom changed
+  constructor(tile, stream, { full, changed }) {
+    this._tile = tile;
+    this._stream = stream;
+    this._full = full;
+    this._changed = changed;
+    this._pts = new Map();
+    this.k = 1;
+    this._cx = 0.5;
+    this._cy = 0.5;
+    // The last press moved the image or pinched it: its click is not a tap
+    this.moved = false;
+    const active = { passive: false };
+    tile.addEventListener('pointerdown', (ev) => this._down(ev));
+    tile.addEventListener('pointermove', (ev) => this._move(ev));
+    for (const type of ['pointerup', 'pointercancel']) tile.addEventListener(type, (ev) => this._up(ev));
+    // Two fingers, or one on a zoomed image: ours, not the page's scroll nor its own zoom
+    const hold = (ev) => {
+      if ((ev.touches.length > 1 || (this.k > 1 && ev.type === 'touchmove')) && ev.cancelable && this._pts.size) ev.preventDefault();
+    };
+    tile.addEventListener('touchstart', hold, active);
+    tile.addEventListener('touchmove', hold, active);
+    tile.addEventListener('wheel', (ev) => this._wheel(ev), active);
+    if (typeof ResizeObserver === 'function') this._resize = new ResizeObserver(() => this._apply());
+  }
+
+  // Double tap: in on that point of the screen, or back to the whole image
+  toggle(x, y) {
+    this._ease();
+    if (this.k > 1) this.reset();
+    else this._zoomAt(HC_ZOOM_TAP, x, y);
+  }
+
+  reset() {
+    this.k = 1;
+    this._apply();
+  }
+
+  // The press is on the image, not on a button over it, and there is a live image
+  _on(ev) {
+    const { classList } = this._tile;
+    return !classList.contains('off') && !classList.contains('clip') && !!ev.composedPath().find((n) => n.classList?.contains?.('open'));
+  }
+
+  _down(ev) {
+    if (ev.isPrimary) {
+      this._pts.clear();
+      this.moved = false;
+    }
+    if (ev.button > 0 || this._pts.size > 1 || !this._on(ev)) return;
+    this._pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+    if (this._pts.size === 2) this.moved = true;
+  }
+
+  _move(ev) {
+    const p = this._pts.get(ev.pointerId);
+    if (!p) return;
+    const dx = ev.clientX - p.x;
+    const dy = ev.clientY - p.y;
+    if (this._pts.size === 1) {
+      if (this.k === 1 || (!this.moved && Math.hypot(dx, dy) < HC_ZOOM_SLOP)) return;
+      if (!this.moved) {
+        this.moved = true;
+        // The mouse may leave the tile while it drags
+        try {
+          this._tile.setPointerCapture(ev.pointerId);
+        } catch (_e) {}
+      }
+      Object.assign(p, { x: ev.clientX, y: ev.clientY });
+      this._pan(dx, dy);
+      return;
+    }
+    const [other] = [...this._pts].filter(([id]) => id !== ev.pointerId).map(([, o]) => o);
+    const before = Math.hypot(p.x - other.x, p.y - other.y);
+    Object.assign(p, { x: ev.clientX, y: ev.clientY });
+    const after = Math.hypot(p.x - other.x, p.y - other.y);
+    if (before > 0) this._zoomAt((this.k * after) / before, (p.x + other.x) / 2, (p.y + other.y) / 2);
+    // The point between the fingers moved by half of what this one did
+    if (this.k > 1) this._pan(dx / 2, dy / 2);
+  }
+
+  _up(ev) {
+    this._pts.delete(ev.pointerId);
+  }
+
+  // A trackpad pinch comes as a wheel with Ctrl; the plain wheel scrolls the page, except in fullscreen
+  _wheel(ev) {
+    if ((!ev.ctrlKey && !this._full()) || !this._on(ev) || (this.k === 1 && ev.deltaY >= 0)) return;
+    ev.preventDefault();
+    const delta = ev.deltaMode ? ev.deltaY * 16 : ev.deltaY;
+    this._zoomAt(this.k * Math.exp(Math.max(-60, Math.min(60, delta)) * -(ev.ctrlKey ? 0.01 : 0.004)), ev.clientX, ev.clientY);
+  }
+
+  // The player's own box in the tile (offset*: not moved by the transform), and the tile's
+  _box() {
+    const { offsetLeft: l, offsetTop: t, offsetWidth: w, offsetHeight: h } = this._stream;
+    return { l, t, w, h, W: this._tile.clientWidth, H: this._tile.clientHeight };
+  }
+
+  _zoomAt(k, x, y) {
+    const { w, h, W, H } = this._box();
+    if (!w || !h) return;
+    const r = this._tile.getBoundingClientRect();
+    const next = Math.max(1, Math.min(HC_ZOOM_MAX, k));
+    // From the centre of the tile to the point: it stays under the finger
+    const px = x - r.left - W / 2;
+    const py = y - r.top - H / 2;
+    this._cx += px / (w * this.k) - px / (w * next);
+    this._cy += py / (h * this.k) - py / (h * next);
+    this.k = next;
+    this._apply();
+  }
+
+  _pan(dx, dy) {
+    const { w, h } = this._box();
+    if (!w || !h) return;
+    this._cx -= dx / (w * this.k);
+    this._cy -= dy / (h * this.k);
+    this._apply();
+  }
+
+  _apply() {
+    const { style } = this._stream;
+    const on = this.k > 1.01;
+    if (on !== !!this._shown) {
+      this._shown = on;
+      this._tile.classList.toggle('zoomed', on);
+      if (on) for (const el of [this._tile, this._stream]) this._resize?.observe(el);
+      else this._resize?.disconnect();
+    }
+    if (!on) {
+      this.k = 1;
+      this._cx = 0.5;
+      this._cy = 0.5;
+      style.transform = '';
+      this._changed(1);
+      return;
+    }
+    const b = this._box();
+    if (!b.w || !b.h) return;
+    // No gap at the edges of the tile; an image smaller than it (fullscreen bars) stays centred
+    const place = (c, size, view) => {
+      if (size <= view) return 0.5;
+      const half = view / 2 / size;
+      return Math.max(half, Math.min(1 - half, c));
+    };
+    this._cx = place(this._cx, b.w * this.k, b.W);
+    this._cy = place(this._cy, b.h * this.k, b.H);
+    const x = b.W / 2 - this._cx * b.w * this.k - b.l;
+    const y = b.H / 2 - this._cy * b.h * this.k - b.t;
+    style.transform = `translate(${x.toFixed(2)}px, ${y.toFixed(2)}px) scale(${this.k.toFixed(4)})`;
+    this._changed(this.k);
+  }
+
+  // A double tap glides (not with reduced motion: see the stylesheet); fingers are followed at once
+  _ease() {
+    const { classList } = this._tile;
+    classList.add('zoom-ease');
+    clearTimeout(this._easing);
+    this._easing = setTimeout(() => classList.remove('zoom-ease'), 220);
+  }
+}

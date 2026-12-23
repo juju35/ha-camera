@@ -22,6 +22,7 @@ export default {
   ptz: 'Pagriešana un slīpums',
   open: 'Rādīt {c} pilnekrānā',
   exit_fullscreen: 'Iziet no pilnekrāna',
+  zoom_reset: 'Atpakaļ uz visu attēlu',
   details: 'Detaļas',
   pending: 'Atjaunina…',
   sound_on: 'Ieslēgt skaņu',

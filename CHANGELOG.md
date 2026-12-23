@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.25.0 - 2026-12-23
+
+### Features
+- Zoom in on a camera, in the grid as in fullscreen (full card, unfolded mini card and Cameras panel): pinch with two fingers or on a trackpad, or double-tap a point of the image for 2.5×, up to 5×. One finger or the mouse moves the image, the mouse wheel zooms in fullscreen, and the zoom level at the top left goes back to the whole image (#145).
+- A single tap still opens and leaves fullscreen, after a short wait (0.28 s) for a second tap.
+
 ## 4.24.0 - 2026-12-22
 
 ### Features

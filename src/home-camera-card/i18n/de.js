@@ -22,6 +22,7 @@ export default {
   ptz: 'Schwenken & Neigen',
   open: '{c} im Vollbild anzeigen',
   exit_fullscreen: 'Vollbild beenden',
+  zoom_reset: 'Zurück zum ganzen Bild',
   details: 'Details',
   pending: 'Wird aktualisiert…',
   sound_on: 'Ton einschalten',

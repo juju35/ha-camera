@@ -22,6 +22,7 @@ export default {
   ptz: 'Vrtenje in nagib',
   open: 'Prikaži {c} v celozaslonskem načinu',
   exit_fullscreen: 'Izhod iz celozaslonskega načina',
+  zoom_reset: 'Nazaj na celotno sliko',
   details: 'Podrobnosti',
   pending: 'Posodabljanje…',
   sound_on: 'Vklopi zvok',

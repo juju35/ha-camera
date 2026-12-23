@@ -14,6 +14,7 @@ import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QU
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneKind } from "./scene-kind.js";
 import { hcSceneSvg } from "./scenes.js";
+import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./tile-zoom.js";
 
 export let hcUid = 0;
 
@@ -704,6 +705,12 @@ export class HomeCameraCard extends HTMLElement {
     if (this._pseudo) this._setPseudo(this._pseudo, false);
     this._keepAwake(false);
     this._stopPipCanvas();
+    // Back to the whole image, and no fullscreen from a tap that was still waiting
+    for (const tile of this._tiles?.values() || []) {
+      clearTimeout(tile._tap);
+      tile._tap = null;
+      tile._zoom.reset();
+    }
   }
 
   set hass(hass) {
@@ -1459,6 +1466,8 @@ export class HomeCameraCard extends HTMLElement {
   // A tile leaving the grid: it gives back the page scroll if it covered the screen, and stops a held arrow.
   _dropTile(tile) {
     this._stopClip(tile, true);
+    clearTimeout(tile._tap);
+    tile._tap = null;
     if (tile === this._pseudo) this._setPseudo(tile, false);
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
   }
@@ -1472,13 +1481,22 @@ export class HomeCameraCard extends HTMLElement {
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
-      '<div class="tools"></div><div class="pad"></div>';
+      '<div class="tools"></div><div class="pad"></div>' +
+      '<span class="btn unzoom" data-action="unzoom" role="button" tabindex="0" hidden></span>';
     const stream = document.createElement('hc-camera-stream');
     stream.muted = true;
     stream.fitMode = 'cover';
     tile.prepend(stream);
     tile._stream = stream;
     tile._audio = false;
+    const badge = tile.querySelector('.unzoom');
+    tile._zoom = new HcTileZoom(tile, stream, {
+      full: () => this._fullscreen(tile),
+      changed: (k) => {
+        badge.hidden = k === 1;
+        badge.textContent = `${k.toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
+      },
+    });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
     // The players report their first frame (load) and whether the stream carries sound (streams).
@@ -1522,6 +1540,9 @@ export class HomeCameraCard extends HTMLElement {
     tile.querySelector('.open').title = cam.name;
     // A single camera already has its name as the card title: its image just says it is live.
     tile.querySelector('.label .text').textContent = single ? this._t('live') : cam.name;
+    const unzoom = tile.querySelector('.unzoom');
+    unzoom.title = this._t('zoom_reset');
+    unzoom.setAttribute('aria-label', this._t('zoom_reset'));
     tile.querySelector('.na span').textContent = this._t('unavailable');
     tile.dataset.motion = cam.motion.join(' ');
     tile.dataset.sound = cam.sound.join(' ');
@@ -1620,6 +1641,7 @@ export class HomeCameraCard extends HTMLElement {
       const st = this._hass.states[tile._entity];
       const ok = !!st && st.state !== 'unavailable';
       tile.classList.toggle('off', !ok);
+      if (!ok && tile._zoom.k > 1) tile._zoom.reset();
       const stream = tile._stream;
       // Older Home Assistant versions take hass; newer ones read it from the page (Lit context) and
       // do not declare it, so it is only given to a player that asks for it.
@@ -2396,8 +2418,17 @@ export class HomeCameraCard extends HTMLElement {
       '.open { position: absolute; inset: 0; outline: none; border-radius: inherit; -webkit-tap-highlight-color: transparent; }' +
       '.open:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4); }' +
       // A tap on the image puts it fullscreen, a second tap brings it back.
+      // Zoomed: the player alone is scaled, under the buttons. One finger scrolls the page until then.
+      '.tile { touch-action: pan-x pan-y; }' +
+      '.tile.zoomed { touch-action: none; }' +
+      '.open { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }' +
+      '.tile > hc-camera-stream { transform-origin: 0 0; }' +
+      '.tile.zoom-ease > hc-camera-stream { transition: transform 0.2s ease-out; }' +
+      '@media (prefers-reduced-motion: reduce) { .tile.zoom-ease > hc-camera-stream { transition: none; } }' +
       '.open { cursor: zoom-in; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .open { cursor: zoom-out; }' +
+      '.tile.zoomed .open { cursor: grab; }' +
+      '.tile.zoomed .open:active { cursor: grabbing; }' +
       '.tile :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, hc-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
       ':is(.tile:fullscreen, .tile.pseudo) { display: flex; align-items: center; justify-content: center; border-radius: 0; background: #000; }' +
       '.tile.pseudo { position: fixed; inset: 0; z-index: 10000; aspect-ratio: auto; }' +
@@ -2437,6 +2468,14 @@ export class HomeCameraCard extends HTMLElement {
       '.btn:active { transform: scale(0.94); }' +
       '.btn:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       '.btn ha-icon { --mdc-icon-size: 17px; }' +
+      // The zoom level, top left: a tap goes back to the whole image
+      '.tile .btn.unzoom:not(.move) { position: absolute; z-index: 1; top: 8px; left: 8px; width: auto; min-width: 46px; padding: 0 8px; border-radius: 999px; font-size: 13px; font-weight: 500;' +
+      ' font-variant-numeric: tabular-nums; }' +
+      '.tile .btn.unzoom[hidden], .tile.clip .btn.unzoom { display: none; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .btn.unzoom:not(.move) { top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); width: auto; font-size: 15px; }' +
+      // Under the list of the preset positions, when it shows
+      '.tile.ptz-open:has(.presetsel) .btn.unzoom:not(.move) { top: 44px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo).has-ptz:has(.presetsel) .btn.unzoom:not(.move) { top: calc(max(16px, env(safe-area-inset-top)) + 50px); }' +
       // On: the same glass, the icon in the accent colour (no fill, like the other ha-* cards), and a faint
       // accent ring that keeps the state readable where light scenes turn the glass grey.
       '.tile.ptz-open .btn.ptz, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4);' +
@@ -2607,6 +2646,7 @@ export class HomeCameraCard extends HTMLElement {
       ' .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
@@ -2721,6 +2761,7 @@ export class HomeCameraCard extends HTMLElement {
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
+    else if (action === 'unzoom') tile._zoom.reset();
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'live') this._stopClip(tile);
     else if (action === 'sirenask') {
@@ -2749,9 +2790,28 @@ export class HomeCameraCard extends HTMLElement {
         this._move(btn);
         if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
       }
-    } else if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
-    // A tap on the image: fullscreen, and out of it again (arrows or not).
-    else this._toggleFullscreen(tile);
+    } else this._tapImage(tile, ev);
+  }
+
+  // A tap on the image: fullscreen, and out of it again (arrows or not); a double tap zooms in on that point, and back.
+  // A tap waits a moment for a second one; the keyboard and assistive tools (no pointer: detail 0) do not.
+  _tapImage(tile, ev) {
+    const single = () => {
+      tile._tap = null;
+      if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
+      else this._toggleFullscreen(tile);
+    };
+    if (ev.type !== 'click' || !ev.detail || tile.classList.contains('off')) {
+      single();
+      return;
+    }
+    // The end of a pinch or of a drag, not a tap
+    if (tile._zoom.moved) return;
+    if (tile._tap) {
+      clearTimeout(tile._tap);
+      tile._tap = null;
+      tile._zoom.toggle(ev.clientX, ev.clientY);
+    } else tile._tap = setTimeout(single, HC_DOUBLE_TAP_MS);
   }
 
   // The stream quality selects of the cameras that switch their stream themselves (Tapo Cameras)

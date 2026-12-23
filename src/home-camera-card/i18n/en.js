@@ -22,6 +22,7 @@ export default {
   ptz: 'Pan & tilt',
   open: 'Show {c} fullscreen',
   exit_fullscreen: 'Exit fullscreen',
+  zoom_reset: 'Back to the whole image',
   details: 'Details',
   pending: 'Updating…',
   sound_on: 'Unmute',
