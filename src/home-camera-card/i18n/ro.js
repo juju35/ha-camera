@@ -22,6 +22,7 @@ export default {
   ptz: 'Rotire și înclinare',
   open: 'Afișează {c} pe tot ecranul',
   exit_fullscreen: 'Ieși din modul ecran complet',
+  zoom_reset: 'Înapoi la imaginea întreagă',
   details: 'Detalii',
   pending: 'Se actualizează…',
   sound_on: 'Activează sunetul',

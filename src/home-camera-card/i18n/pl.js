@@ -22,6 +22,7 @@ export default {
   ptz: 'Obrót i pochylenie',
   open: 'Pokaż {c} na pełnym ekranie',
   exit_fullscreen: 'Zamknij pełny ekran',
+  zoom_reset: 'Wróć do całego obrazu',
   details: 'Szczegóły',
   pending: 'Aktualizowanie…',
   sound_on: 'Włącz dźwięk',

@@ -280,6 +280,8 @@ const SHOTS = [
   { file: "card-mini-player", theme: "light", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
   { file: "card-mini-player-dark", theme: "dark", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
   // Fullscreen on the first camera, with its pan & tilt arrows: a 1280 x 720 screen in the frame.
+  { file: "card-zoom", theme: "light", lang: "en", zoom: 0 },
+  { file: "card-zoom-dark", theme: "dark", lang: "en", zoom: 0 },
   { file: "card-fullscreen", theme: "dark", lang: "en", fullscreen: 0, width: 1280 },
   { file: "card-fullscreen-light", theme: "light", lang: "en", fullscreen: 0, width: 1280 },
   // Frigate: the Frigate cameras with their detection and recording switches (and Open in Frigate on the hovered
@@ -350,6 +352,12 @@ for (const s of SHOTS) {
   if (s.frigate) await page.waitForTimeout(300);
   if (s.events) await page.locator("home-camera-card .events [data-ev=toggle]").first().click();
   if (s.hover !== undefined) await tile(s.hover).hover();
+  // Zoomed in on a point of the image (a double tap there)
+  if (s.zoom !== undefined) {
+    const b = await tile(s.zoom).boundingBox();
+    await page.mouse.dblclick(b.x + b.width * 0.6, b.y + b.height * 0.55);
+    await page.waitForTimeout(300);
+  }
   // The mini card's live player (#127), open on a camera: its first frame in, its clock held at 0:00
   if (s.player !== undefined) {
     await page.evaluate((i) => {

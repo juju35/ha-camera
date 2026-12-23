@@ -22,6 +22,7 @@ export default {
   ptz: 'Panorering og vipning',
   open: 'Vis {c} i fuld skærm',
   exit_fullscreen: 'Afslut fuld skærm',
+  zoom_reset: 'Tilbage til hele billedet',
   details: 'Detaljer',
   pending: 'Opdaterer…',
   sound_on: 'Slå lyd til',

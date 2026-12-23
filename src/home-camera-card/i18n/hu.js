@@ -22,6 +22,7 @@ export default {
   ptz: 'Forgatás és döntés',
   open: '{c} megjelenítése teljes képernyőn',
   exit_fullscreen: 'Kilépés a teljes képernyős módból',
+  zoom_reset: 'Vissza a teljes képhez',
   details: 'Részletek',
   pending: 'Frissítés…',
   sound_on: 'Hang bekapcsolása',

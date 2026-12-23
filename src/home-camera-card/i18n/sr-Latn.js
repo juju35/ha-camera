@@ -22,6 +22,7 @@ export default {
   ptz: 'Okretanje i nagib (PTZ)',
   open: 'Prikaži {c} preko celog ekrana',
   exit_fullscreen: 'Zatvori ceo ekran',
+  zoom_reset: 'Nazad na celu sliku',
   details: 'Detalji',
   pending: 'Ažuriranje…',
   sound_on: 'Uključi zvuk',

@@ -164,6 +164,204 @@ test("a tap on a camera puts its tile fullscreen, without reconnecting any playe
   assert.equal(r.connects, 0);
 });
 
+// #145: digital zoom. The transform of the first tile's player, and where its zoom badge stands.
+const zoomOf = () =>
+  page.evaluate(() => {
+    const tile = tiles()[0];
+    const m = new DOMMatrix(getComputedStyle(tile._stream).transform);
+    const [s, t] = [tile._stream, tile].map((n) => n.getBoundingClientRect());
+    return {
+      k: Math.round(m.a * 100) / 100,
+      x: Math.round(m.e),
+      // No gap between the image and the edges of the tile
+      covered: s.left <= t.left + 0.5 && s.right >= t.right - 0.5 && s.top <= t.top + 0.5 && s.bottom >= t.bottom - 0.5,
+      badge: tile.querySelector(".unzoom").hidden ? "" : tile.querySelector(".unzoom").textContent,
+      full: tile.classList.contains("pseudo"),
+    };
+  });
+const mountZoom = () =>
+  page.evaluate(() => {
+    mount(["camera.c"]);
+    window.scrollTo(0, 0);
+    window.__fs ??= [Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen];
+    Element.prototype.requestFullscreen = undefined;
+    Element.prototype.webkitRequestFullscreen = undefined;
+    const r = tiles()[0].getBoundingClientRect();
+    return { x: r.left, y: r.top, w: r.width, h: r.height };
+  });
+const unmountZoom = () =>
+  page.evaluate(() => {
+    [Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen] = window.__fs;
+    document.body.replaceChildren();
+  });
+
+test("zoom: a double tap zooms in on the point and back, a drag moves the image, a single tap still goes fullscreen (#145)", async () => {
+  const r = await mountZoom();
+  const start = await page.evaluate(() => window.__connects);
+  // On the left edge: that edge stays at the edge
+  await page.mouse.dblclick(r.x + 2, r.y + r.h / 2);
+  await page.waitForTimeout(350);
+  let z = await zoomOf();
+  assert.deepEqual([z.k, z.covered, z.badge, z.full], [2.5, true, "2.5×", false]);
+  assert.ok(z.x > -10, `on the left of the image: ${z.x}`);
+  // Dragged to the left, then far past the edge: the image follows, never leaves a gap, and the drag is no tap
+  await page.mouse.move(r.x + r.w / 2, r.y + r.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x + r.w / 2 - 100, r.y + r.h / 2, { steps: 4 });
+  await page.mouse.up();
+  const moved = await zoomOf();
+  assert.ok(Math.abs(moved.x - z.x + 100) <= 2, `${z.x} -> ${moved.x}`);
+  await page.mouse.move(r.x + r.w - 5, r.y + r.h / 2);
+  await page.mouse.down();
+  await page.mouse.move(r.x - 3000, r.y + r.h / 2, { steps: 3 });
+  await page.mouse.up();
+  await page.waitForTimeout(350);
+  z = await zoomOf();
+  assert.deepEqual([z.k, z.covered, z.full], [2.5, true, false]);
+  // Its badge, then a double tap: the whole image again
+  await page.evaluate(() => tiles()[0].querySelector(".unzoom").click());
+  assert.deepEqual([(await zoomOf()).k, (await zoomOf()).badge], [1, ""]);
+  await page.mouse.dblclick(r.x + r.w / 2, r.y + r.h / 2);
+  await page.waitForTimeout(350);
+  await page.mouse.dblclick(r.x + r.w / 2, r.y + r.h / 2);
+  await page.waitForTimeout(350);
+  assert.equal((await zoomOf()).k, 1);
+  // One tap: fullscreen, once no second one came; the double tap zooms there too, and leaving works while zoomed
+  await page.mouse.click(r.x + r.w / 2, r.y + r.h / 2);
+  assert.equal((await zoomOf()).full, false);
+  await page.waitForTimeout(350);
+  assert.equal((await zoomOf()).full, true);
+  // The stand-in player has no picture to give it a height there
+  await page.evaluate(() => {
+    tiles()[0]._stream.style.minHeight = "400px";
+  });
+  await page.mouse.dblclick(200, 200);
+  await page.waitForTimeout(350);
+  z = await zoomOf();
+  assert.deepEqual([z.k, z.full], [2.5, true]);
+  await page.mouse.click(300, 300);
+  await page.waitForTimeout(350);
+  z = await zoomOf();
+  assert.deepEqual([z.full, z.covered], [false, true]);
+  assert.equal(await page.evaluate(() => window.__connects), start, "the stream goes on");
+  // The card leaving the page: back to the whole image
+  await page.evaluate(() => {
+    el.remove();
+    document.body.appendChild(el);
+  });
+  assert.equal((await zoomOf()).k, 1);
+  await unmountZoom();
+});
+
+test("zoom: two fingers pinch, one finger still scrolls the page until then; trackpad pinch, not the plain wheel (#145)", async () => {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 400, height: 500 } });
+  const phone = await context.newPage();
+  const desktop = page;
+  page = phone;
+  try {
+    await phone.setContent("<!doctype html><html><body></body></html>");
+    await phone.addScriptTag({ content: stubs });
+    await phone.addScriptTag({ content: cardJs });
+    const r = await mountZoom();
+    await phone.evaluate(() => document.body.append(Object.assign(document.createElement("div"), { style: "height: 2000px" })));
+    const cdp = await context.newCDPSession(phone);
+    const touch = (type, ...pts) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], id) => ({ x, y, id })) });
+    const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+    // One finger: the page scrolls
+    await touch("touchStart", [cx, cy]);
+    for (const d of [10, 30, 60, 80]) await touch("touchMove", [cx, cy - d]);
+    await touch("touchEnd");
+    await phone.waitForTimeout(400);
+    assert.ok((await phone.evaluate(() => scrollY)) > 20, "the page scrolls");
+    assert.equal((await zoomOf()).k, 1);
+    // (its momentum over)
+    await phone.waitForTimeout(1000);
+    await phone.evaluate(() => scrollTo(0, 0));
+    await phone.waitForTimeout(100);
+    assert.equal(await phone.evaluate(() => scrollY), 0);
+    // Two fingers, twice as far apart: twice as large, the page left where it is
+    await touch("touchStart", [cx - 40, cy]);
+    await touch("touchStart", [cx - 40, cy], [cx + 40, cy]);
+    for (const d of [50, 60, 80]) await touch("touchMove", [cx - d, cy], [cx + d, cy]);
+    await touch("touchEnd");
+    await phone.waitForTimeout(350);
+    let z = await zoomOf();
+    assert.ok(Math.abs(z.k - 2) < 0.05, String(z.k));
+    assert.deepEqual([z.covered, z.full, await phone.evaluate(() => scrollY)], [true, false, 0]);
+    // Zoomed: one finger moves the image, not the page
+    await touch("touchStart", [cx, cy]);
+    for (const d of [10, 30, 50]) await touch("touchMove", [cx - d, cy - d]);
+    await touch("touchEnd");
+    await phone.waitForTimeout(350);
+    const moved = await zoomOf();
+    assert.ok(moved.x < z.x - 20, `${z.x} -> ${moved.x}`);
+    assert.deepEqual([moved.full, await phone.evaluate(() => scrollY)], [false, 0]);
+    // Past the bottom of the image, the same finger scrolls the page
+    await touch("touchStart", [cx, cy + 60]);
+    for (const d of [50, 100, 150, 200]) await touch("touchMove", [cx, cy + 60 - d]);
+    await touch("touchEnd");
+    await phone.waitForTimeout(350);
+    const down = await phone.evaluate(() => scrollY);
+    assert.ok(down > 40 && down < 200, `scrolled by what the image could not follow: ${down}`);
+    assert.deepEqual([(await zoomOf()).covered, (await zoomOf()).full], [true, false]);
+    await phone.evaluate(() => scrollTo(0, 0));
+    // Pinched back in: the whole image
+    await touch("touchStart", [cx - 80, cy]);
+    await touch("touchStart", [cx - 80, cy], [cx + 80, cy]);
+    for (const d of [60, 40, 20]) await touch("touchMove", [cx - d, cy], [cx + d, cy]);
+    await touch("touchEnd");
+    z = await zoomOf();
+    assert.deepEqual([z.k, z.badge], [1, ""]);
+    // Wheel: the page's; with Ctrl (a trackpad pinch): the zoom
+    const wheel = (ctrlKey, deltaY) =>
+      phone.evaluate(
+        ([ctrlKey, deltaY, x, y]) => tiles()[0].querySelector(".open").dispatchEvent(new WheelEvent("wheel", { ctrlKey, deltaY, clientX: x, clientY: y, bubbles: true, composed: true, cancelable: true })),
+        [ctrlKey, deltaY, cx, cy],
+      );
+    assert.equal(await wheel(false, -50), true, "not taken");
+    assert.equal((await zoomOf()).k, 1);
+    assert.equal(await wheel(true, -50), false);
+    assert.ok((await zoomOf()).k > 1.5);
+    // The camera gone: back to the whole image
+    await phone.evaluate(() => {
+      el.hass = makeHass({ ...baseStates(), "camera.c": st("camera.c", "unavailable") });
+    });
+    assert.equal(await phone.evaluate(() => tiles()[0]._zoom.k), 1);
+  } finally {
+    page = desktop;
+    await context.close();
+  }
+});
+
+test("zoom: a slow pinch zooms too, and a gesture right after a tap cancels that tap (#145)", async () => {
+  const r = await mountZoom();
+  const fire = (type, id, x, y) =>
+    page.evaluate(
+      ([type, pointerId, clientX, clientY]) =>
+        tiles()[0]
+          .querySelector(".open")
+          .dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY, pointerType: "touch", isPrimary: pointerId === 11, bubbles: true, composed: true })),
+      [type, id, x, y],
+    );
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  // Less than 1 % further apart at each move
+  await fire("pointerdown", 11, cx - 60, cy);
+  await fire("pointerdown", 12, cx + 60, cy);
+  for (let i = 1; i <= 60; i++) await fire("pointermove", 12, cx + 60 + i, cy);
+  assert.ok(Math.abs((await zoomOf()).k - 1.5) < 0.02, String((await zoomOf()).k));
+  await fire("pointerup", 12, cx + 120, cy);
+  await fire("pointerup", 11, cx - 60, cy);
+  // A tap, then a drag at once: no fullscreen under the drag
+  await page.mouse.click(cx, cy);
+  await page.mouse.move(cx + 5, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 60, cy, { steps: 4 });
+  await page.waitForTimeout(400);
+  assert.equal((await zoomOf()).full, false);
+  await page.mouse.up();
+  await unmountZoom();
+});
+
 test("in fullscreen: image fitted, arrows shown, exit button instead of details, a tap exits", async () => {
   const r = await page.evaluate(() => {
     mount(CAMS);

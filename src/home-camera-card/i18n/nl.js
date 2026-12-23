@@ -22,6 +22,7 @@ export default {
   ptz: 'Pannen & kantelen',
   open: '{c} op volledig scherm tonen',
   exit_fullscreen: 'Volledig scherm afsluiten',
+  zoom_reset: 'Terug naar het volledige beeld',
   details: 'Details',
   pending: 'Bijwerken…',
   sound_on: 'Geluid aan',

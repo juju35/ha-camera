@@ -22,6 +22,7 @@ export default {
   ptz: 'Otáčení a náklon',
   open: 'Zobrazit {c} na celou obrazovku',
   exit_fullscreen: 'Ukončit režim celé obrazovky',
+  zoom_reset: 'Zpět na celý obraz',
   details: 'Podrobnosti',
   pending: 'Aktualizace…',
   sound_on: 'Zapnout zvuk',

@@ -22,6 +22,7 @@ export default {
   ptz: 'Rotação e inclinação',
   open: 'Mostrar {c} em ecrã inteiro',
   exit_fullscreen: 'Sair do ecrã inteiro',
+  zoom_reset: 'Voltar à imagem completa',
   details: 'Detalhes',
   pending: 'A atualizar…',
   sound_on: 'Ativar som',

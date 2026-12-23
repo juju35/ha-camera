@@ -22,6 +22,7 @@ export default {
   ptz: 'Orientación',
   open: 'Mostrar {c} en pantalla completa',
   exit_fullscreen: 'Salir de pantalla completa',
+  zoom_reset: 'Volver a la imagen completa',
   details: 'Detalles',
   pending: 'Actualizando…',
   sound_on: 'Activar sonido',

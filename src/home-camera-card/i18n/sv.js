@@ -22,6 +22,7 @@ export default {
   ptz: 'Panorering och lutning',
   open: 'Visa {c} i helskärm',
   exit_fullscreen: 'Avsluta helskärm',
+  zoom_reset: 'Tillbaka till hela bilden',
   details: 'Detaljer',
   pending: 'Uppdaterar…',
   sound_on: 'Slå på ljud',
