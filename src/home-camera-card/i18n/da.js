@@ -203,4 +203,9 @@ export default {
   retry: 'Prøv igen',
   close: 'Luk',
   fullscreen: 'Fuld skærm',
+  ed_fullscreen_quality: 'Kvalitet i fuld skærm',
+  ed_fullscreen_quality_helper: 'Et kameras stream i fuld skærm; kvaliteten i gitteret ændres ikke',
+  ed_fullscreen_same: 'Som i gitteret',
+  ed_overlay_timeout: 'Skjul knapperne efter',
+  ed_overlay_timeout_helper: 'Sekunder uden berøring eller musebevægelse, før navn og knapper på billedet forsvinder (0: aldrig)',
 };

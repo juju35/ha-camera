@@ -203,4 +203,9 @@ export default {
   retry: 'Opnieuw',
   close: 'Sluiten',
   fullscreen: 'Volledig scherm',
+  ed_fullscreen_quality: 'Kwaliteit op volledig scherm',
+  ed_fullscreen_quality_helper: 'De stream van een camera op volledig scherm; de kwaliteit in het raster blijft gelijk',
+  ed_fullscreen_same: 'Zoals in het raster',
+  ed_overlay_timeout: 'Bediening verbergen na',
+  ed_overlay_timeout_helper: 'Seconden zonder aanraking of muisbeweging voordat naam en knoppen op het beeld verdwijnen (0: nooit)',
 };

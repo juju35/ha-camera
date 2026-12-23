@@ -203,4 +203,9 @@ export default {
   retry: 'Reintentar',
   close: 'Cerrar',
   fullscreen: 'Pantalla completa',
+  ed_fullscreen_quality: 'Calidad en pantalla completa',
+  ed_fullscreen_quality_helper: 'La transmisión de una cámara en pantalla completa; la calidad de la cuadrícula no cambia',
+  ed_fullscreen_same: 'Como en la cuadrícula',
+  ed_overlay_timeout: 'Ocultar los controles tras',
+  ed_overlay_timeout_helper: 'Segundos sin tocar ni mover el ratón antes de que se oculten el nombre y los botones de la imagen (0: nunca)',
 };

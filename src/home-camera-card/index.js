@@ -11,6 +11,7 @@ import "./frigate-events.js";
 import "./scene-kind.js";
 import "./scenes.js";
 import "./illustrated-header.js";
+import "./tile-idle.js";
 import "./tile-zoom.js";
 import "./card.js";
 import "./editor.js";

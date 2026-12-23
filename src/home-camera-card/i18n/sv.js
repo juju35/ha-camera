@@ -203,4 +203,9 @@ export default {
   retry: 'Försök igen',
   close: 'Stäng',
   fullscreen: 'Helskärm',
+  ed_fullscreen_quality: 'Kvalitet i helskärm',
+  ed_fullscreen_quality_helper: 'En kameras ström i helskärm; kvaliteten i rutnätet ändras inte',
+  ed_fullscreen_same: 'Som i rutnätet',
+  ed_overlay_timeout: 'Dölj kontrollerna efter',
+  ed_overlay_timeout_helper: 'Sekunder utan beröring eller musrörelse innan namn och knappar på bilden försvinner (0: aldrig)',
 };

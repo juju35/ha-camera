@@ -71,12 +71,18 @@ export const HC_DEFAULTS = {
   illustration: true,
   illustration_theme: 'auto',
   scene: 'auto',
+  // The stream of a camera in fullscreen: same (as in the grid), hd or sd
+  fullscreen_quality: 'same',
+  // Seconds before the controls over an image fade out (0: never)
+  overlay_timeout: 0,
   // Mini card: seconds between two snapshots of a camera stream (0: once, when shown); minutes after which a dated
   // snapshot is shown as old
   snapshot_interval: 10,
   snapshot_max_age: 60,
 };
 
+// What `hide_overlay` may leave out of the images
+export const HC_OVERLAY = ['name', 'stream', 'sound', 'pip', 'details', 'ptz', 'preset', 'light', 'track', 'siren'];
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
 // PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
 export const HC_PTZ_HOLD_MS = 500;

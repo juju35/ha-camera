@@ -203,4 +203,9 @@ export default {
   retry: 'Zkusit znovu',
   close: 'Zavřít',
   fullscreen: 'Celá obrazovka',
+  ed_fullscreen_quality: 'Kvalita na celé obrazovce',
+  ed_fullscreen_quality_helper: 'Stream kamery na celé obrazovce; kvalita v mřížce se nemění',
+  ed_fullscreen_same: 'Jako v mřížce',
+  ed_overlay_timeout: 'Skrýt ovládání po',
+  ed_overlay_timeout_helper: 'Sekundy bez dotyku a pohybu myši, po kterých název a tlačítka na obrazu zmizí (0: nikdy)',
 };

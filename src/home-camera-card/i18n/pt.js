@@ -203,4 +203,9 @@ export default {
   retry: 'Tentar novamente',
   close: 'Fechar',
   fullscreen: 'Ecrã inteiro',
+  ed_fullscreen_quality: 'Qualidade em ecrã inteiro',
+  ed_fullscreen_quality_helper: 'A transmissão de uma câmara em ecrã inteiro; a qualidade na grelha não muda',
+  ed_fullscreen_same: 'Como na grelha',
+  ed_overlay_timeout: 'Ocultar os controlos após',
+  ed_overlay_timeout_helper: 'Segundos sem toque nem rato até o nome e os botões sobre a imagem desaparecerem (0: nunca)',
 };

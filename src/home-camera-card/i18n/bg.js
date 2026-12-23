@@ -203,4 +203,9 @@ export default {
   retry: 'Опитай отново',
   close: 'Затвори',
   fullscreen: 'Цял екран',
+  ed_fullscreen_quality: 'Качество на цял екран',
+  ed_fullscreen_quality_helper: 'Потокът на камера на цял екран; качеството в мрежата не се променя',
+  ed_fullscreen_same: 'Както в мрежата',
+  ed_overlay_timeout: 'Скриване на контролите след',
+  ed_overlay_timeout_helper: 'Секунди без докосване или движение на мишката, преди името и бутоните върху изображението да изчезнат (0: никога)',
 };

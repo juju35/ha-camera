@@ -6,7 +6,7 @@
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
 import { pickerDefine } from "./card-picker.js";
-import { HC_DEFAULTS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
+import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
@@ -14,6 +14,7 @@ import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QU
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneKind } from "./scene-kind.js";
 import { hcSceneSvg } from "./scenes.js";
+import { HcTileIdle } from "./tile-idle.js";
 import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./tile-zoom.js";
 
 export let hcUid = 0;
@@ -537,6 +538,8 @@ export class HomeCameraCard extends HTMLElement {
     if (!config) throw new Error('Invalid configuration');
     if (config.cameras && !Array.isArray(config.cameras)) throw new Error('cameras must be a list');
     this._config = Object.assign({}, HC_DEFAULTS, config);
+    // hide_overlay: what is left out of the images (an entry or a list)
+    this._bare = new Set([].concat(config.hide_overlay || []).filter((k) => HC_OVERLAY.includes(k)));
     if (!this._uid) this._uid = ++hcUid;
     // show_title: the header's title, hidden by the stylesheet (HD / SD and the summary stay)
     this.toggleAttribute?.('hide-title', config.show_title === false);
@@ -682,6 +685,7 @@ export class HomeCameraCard extends HTMLElement {
     }
     this._observer?.observe(this);
     this._syncLive();
+    for (const tile of this._tiles?.values() || []) tile._idle.wake();
     // The HD/SD choice may have changed while detached (listeners removed): catch up. _update() is
     // a no-op before setConfig/hass, and the signatures skip the render when nothing changed.
     this._update();
@@ -710,6 +714,8 @@ export class HomeCameraCard extends HTMLElement {
       clearTimeout(tile._tap);
       tile._tap = null;
       tile._zoom.reset();
+      tile._idle.stop();
+      this._fullQuality(tile, false);
     }
   }
 
@@ -826,6 +832,7 @@ export class HomeCameraCard extends HTMLElement {
       .map((cam, i) => {
         if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;
         seen.add(cam.key);
+        for (const k of ['ptz', 'preset', 'light', 'track', 'siren']) if (this._bare?.has(k)) cam[k] = null;
         return cam;
       });
     this._camsMemo = { hass: this._hass, config: this._config, cams };
@@ -1469,6 +1476,8 @@ export class HomeCameraCard extends HTMLElement {
     clearTimeout(tile._tap);
     tile._tap = null;
     if (tile === this._pseudo) this._setPseudo(tile, false);
+    this._fullQuality(tile, false);
+    tile._idle.stop();
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
   }
 
@@ -1501,6 +1510,10 @@ export class HomeCameraCard extends HTMLElement {
         clearTimeout(tile._tap);
         tile._tap = null;
       },
+    });
+    tile._idle = new HcTileIdle(tile, {
+      after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
+      busy: () => !!tile._clip || tile.classList.contains('asking') || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1538,8 +1551,9 @@ export class HomeCameraCard extends HTMLElement {
   // Name and buttons of a tile; the stream element itself is left alone.
   _fillTile(tile, cam, hd, single) {
     tile._cam = cam;
-    tile._entity = hd || !cam.sd ? cam.camera : cam.sd;
-    tile._stream.frigate = this._frigateSource(cam, hd);
+    tile._hd = hd;
+    this._pickStream(tile);
+    tile.classList.toggle('no-name', this._bare.has('name'));
     tile.dataset.cam = cam.key;
     tile.setAttribute('aria-label', cam.name);
     tile.querySelector('.open').title = cam.name;
@@ -1555,6 +1569,47 @@ export class HomeCameraCard extends HTMLElement {
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
     this._renderKind(tile);
+    tile._idle.wake();
+  }
+
+  // ── The stream of a tile (#148) ──
+  // `fullscreen_quality`: hd or sd, the stream of a camera in fullscreen; null: the grid's.
+  _fullWant() {
+    const q = String(this._config.fullscreen_quality || '').toLowerCase();
+    return q === 'hd' || q === 'sd' ? q : null;
+  }
+
+  // The camera entity and the Frigate stream a tile plays, in the grid's quality or the fullscreen one. In picture in
+  // picture, the stream stays as it is: another one would close the window.
+  _pickStream(tile) {
+    const cam = tile._cam;
+    const want = this._fullWant();
+    const full = want && this._fullscreen(tile);
+    if (want && tile === this._pipTile && tile._entity) return;
+    const hd = full ? want === 'hd' : tile._hd;
+    const entity = hd || !cam.sd ? cam.camera : cam.sd;
+    const frigate = this._frigateSource(cam, hd);
+    // The same camera in its other stream: the sound goes on
+    if (want && tile._playing === cam.key && (entity !== tile._entity || frigate?.key !== tile._stream.frigate?.key)) tile._keepSound = true;
+    tile._playing = cam.key;
+    tile._entity = entity;
+    tile._stream.frigate = frigate;
+  }
+
+  // A camera that switches its stream itself (Tapo Cameras): its own select goes to the fullscreen quality, and back to
+  // what it was on the way out, for every viewer.
+  _fullQuality(tile, on) {
+    const want = this._fullWant();
+    const id = tile._cam?.quality;
+    if (on) {
+      if (!want || !id || tile._before || !this._usable(id) || this._state(id) === want) return;
+      tile._before = { id, option: this._state(id) };
+      this._call('select', 'select_option', { entity_id: id, option: want }).catch(() => {});
+    } else if (tile._before && tile !== this._pipTile) {
+      const { id: entity_id, option } = tile._before;
+      tile._before = null;
+      this._call('select', 'select_option', { entity_id, option }).catch(() => {});
+    }
   }
 
   // Buttons of a tile: pan & tilt, sound (when the stream has some), and the camera dialog. In
@@ -1566,7 +1621,7 @@ export class HomeCameraCard extends HTMLElement {
     const full = this._fullscreen(tile);
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
-    const sig = JSON.stringify([this._lang(), cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets]);
+    const sig = JSON.stringify([this._lang(), [...this._bare], cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
 
@@ -1576,11 +1631,11 @@ export class HomeCameraCard extends HTMLElement {
       `<ha-icon icon="${icon}"></ha-icon></span>`;
     let tools = '';
     if (cam.ptz && !full) tools += btn('ptz', 'data-action="ptz"', 'mdi:arrow-all', this._t('ptz'));
-    if (tile._audio) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
-    if (hcPipSupported()) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
+    if (tile._audio && !this._bare.has('sound')) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
+    if (hcPipSupported() && !this._bare.has('pip')) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
     if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
     if (full) tools += btn('full', 'data-action="fullscreen"', 'mdi:fullscreen-exit', this._t('exit_fullscreen'));
-    else tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
+    else if (!this._bare.has('details')) tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
     tile.querySelector('.tools').innerHTML = tools;
     tile.querySelector('.pad').innerHTML = cam.ptz
       ? HC_PTZ_DIRS.filter((d) => cam.ptz[d])
@@ -1659,13 +1714,15 @@ export class HomeCameraCard extends HTMLElement {
       // (Not while a replay has emptied the player on purpose.)
       if (!tile._replaying && obj?.entity_id !== stream.stateObj?.entity_id) {
         tile.classList.toggle('loading', !!obj);
-        tile._webrtc = false;
-        if (tile._audio) {
+        const keep = tile._keepSound && !!obj;
+        if (!keep) tile._webrtc = false;
+        if (tile._audio && !keep) {
           tile._audio = false;
           stream.muted = true;
           this._renderTools(tile);
         }
       }
+      if (obj) tile._keepSound = false;
       // A camera that switched its stream itself (Tapo Cameras: the stream_quality attribute) plays again,
       // so the player negotiates the new stream instead of keeping the old one.
       const q = obj?.attributes?.stream_quality;
@@ -1737,7 +1794,7 @@ export class HomeCameraCard extends HTMLElement {
   // The stream badge of a tile: WebRTC, HLS, MJPEG, or the refreshed still of a camera without a live stream.
   _renderKind(tile) {
     const el = tile.querySelector('.kind');
-    const kind = tile._stream?.kind;
+    const kind = this._bare?.has('stream') ? null : tile._stream?.kind;
     if (!el) return;
     el.hidden = !kind;
     el.textContent = kind ? (kind === 'still' ? this._t('kind_still') : { webrtc: 'WebRTC', hls: 'HLS', mjpeg: 'MJPEG' }[kind]) : '';
@@ -1765,6 +1822,9 @@ export class HomeCameraCard extends HTMLElement {
       const left = () => {
         if (this._pipTile !== tile) return;
         this._pipTile = null;
+        // Left fullscreen meanwhile: back to the grid's stream
+        if (!this._fullscreen(tile)) this._fullQuality(tile, false);
+        this._pickStream(tile);
         this._syncLive();
       };
       video.addEventListener('leavepictureinpicture', left, { once: true });
@@ -1839,6 +1899,10 @@ export class HomeCameraCard extends HTMLElement {
     tile._stream.fitMode = on ? 'contain' : 'cover';
     tile._stream.aspectRatio = on ? undefined : hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
+    this._fullQuality(tile, on);
+    this._pickStream(tile);
+    this._syncTiles();
+    tile._idle.wake();
   }
 
   // The tile goes fullscreen with its buttons and its pan & tilt arrows. Where the browser cannot put
@@ -2464,6 +2528,15 @@ export class HomeCameraCard extends HTMLElement {
       '.label .text { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
       '.label .kind { flex: none; padding: 0 6px; border-radius: 999px; font-size: 10px; font-weight: 500; letter-spacing: 0.02em; background: rgba(255,255,255,0.18); }' +
       '.label .kind[hidden] { display: none; }' +
+      // hide_overlay: name — the label keeps the stream badge and the motion and sound marks, and goes without any
+      '.tile.no-name .label :is(.dot, .text) { display: none; }' +
+      '.tile.no-name:not(.motion):not(.sound) .label:not(:has(.kind:not([hidden]))) { display: none; }' +
+      '.tile.no-name .label { padding: 3px 8px; }' +
+      // overlay_timeout: everything over the image fades out, except a motion or a sound heard and an unavailable camera
+      '.tile > :is(.label, .pad, .frs, .presetsel) { transition: opacity 0.3s; }' +
+      '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle > :is(.tools, .pad, .frs, .presetsel, .unzoom) { opacity: 0; }' +
+      '.tile.locked > :is(.tools, .pad, .frs, .presetsel, .unzoom) { pointer-events: none; }' +
+      ':is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }' +
       '.tile.off .tools .btn.pip { display: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label { font-size: 15px; padding: 5px 14px 5px 12px; left: max(16px, env(safe-area-inset-left));' +
@@ -2765,8 +2838,11 @@ export class HomeCameraCard extends HTMLElement {
     }
     const tile = path.find((n) => n.dataset?.cam);
     if (!tile) return;
+    // The tap that brings the faded controls back does nothing else; a second one right after still zooms in
+    const revealed = tile._idle?.revealed && ev.type === 'click' && !!ev.detail;
     const btn = path.find((n) => n.dataset?.action);
     const action = btn?.dataset.action;
+    if (revealed && action !== 'open') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
@@ -2800,14 +2876,15 @@ export class HomeCameraCard extends HTMLElement {
         this._move(btn);
         if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
       }
-    } else this._tapImage(tile, ev);
+    } else this._tapImage(tile, ev, revealed);
   }
 
   // A tap on the image: fullscreen, and out of it again (arrows or not); a double tap zooms in on that point, and back.
   // A tap waits a moment for a second one; the keyboard and assistive tools (no pointer: detail 0) do not.
-  _tapImage(tile, ev) {
+  _tapImage(tile, ev, revealed = false) {
     const single = () => {
       tile._tap = null;
+      if (revealed) return;
       if (tile.classList.contains('ptz-open')) tile.classList.remove('ptz-open');
       else this._toggleFullscreen(tile);
     };

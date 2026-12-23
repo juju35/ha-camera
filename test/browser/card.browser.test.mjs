@@ -386,6 +386,154 @@ test("zoom: let go outside the image, it does not follow the mouse; Escape after
   await unmountZoom();
 });
 
+test("fullscreen_quality: the other stream in fullscreen and back, sound kept; a camera's own select is put back (#148)", async () => {
+  await mountZoom();
+  const r = await page.evaluate(() => {
+    const out = {};
+    mount([]);
+    const quality = { ...st("select.c_stream_quality", "sd") };
+    const hass = () => {
+      const h = makeHass({ ...baseStates(), "select.c_stream_quality": { ...quality } });
+      for (const id of ["camera.c", "select.c_stream_quality"]) h.entities[id] = { entity_id: id, device_id: "c" };
+      h.callService = (domain, service, data) => calls.push([service, data.entity_id, data.option]);
+      return h;
+    };
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], fullscreen_quality: "HD", quality_entity: "input_select.q", sd_option: "SD" });
+    const h = () => {
+      const x = hass();
+      x.states["input_select.q"] = st("input_select.q", "SD");
+      return x;
+    };
+    el.hass = h();
+    const [a, c] = tiles();
+    a._audio = true;
+    a._stream.muted = false;
+    const play = () => a._stream.stateObj?.entity_id;
+    out.grid = play();
+    calls.length = 0;
+    el._toggleFullscreen(a);
+    el.hass = h();
+    out.full = [play(), a._stream.muted, a.classList.contains("pseudo")];
+    el._toggleFullscreen(a);
+    out.back = [play(), a._stream.muted, calls.length];
+    // In picture in picture: the stream stays until its window closes
+    el._toggleFullscreen(a);
+    el._pipTile = a;
+    el._toggleFullscreen(a);
+    out.pip = play();
+    el._pipTile = null;
+    el._toggleFullscreen(c);
+    out.set = calls.splice(0);
+    quality.state = "hd";
+    el.hass = h();
+    // Removed while fullscreen: put back too
+    el.remove();
+    out.reset = calls.splice(0);
+    // Not asked for: nothing changes
+    document.body.append(el);
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], quality_entity: "input_select.q" });
+    el.hass = h();
+    el._toggleFullscreen(tiles()[0]);
+    out.same = [tiles()[0]._stream.stateObj?.entity_id, calls.length];
+    return out;
+  });
+  assert.deepEqual(r, {
+    grid: "camera.a_sd_stream",
+    full: ["camera.a_hd_stream", false, true],
+    back: ["camera.a_sd_stream", false, 0],
+    pip: "camera.a_hd_stream",
+    set: [["select_option", "select.c_stream_quality", "hd"]],
+    reset: [["select_option", "select.c_stream_quality", "sd"]],
+    same: ["camera.a_sd_stream", 0],
+  });
+  await unmountZoom();
+});
+
+test("overlay_timeout: the controls fade out and come back; a finger's first tap only brings them back (#149)", async () => {
+  const context = await browser.newContext({ hasTouch: true, viewport: { width: 400, height: 500 } });
+  const phone = await context.newPage();
+  const desktop = page;
+  page = phone;
+  try {
+    await phone.setContent("<!doctype html><html><body></body></html>");
+    await phone.addScriptTag({ content: stubs });
+    await phone.addScriptTag({ content: cardJs });
+    const r = await mountZoom();
+    await phone.evaluate(() => {
+      el.setConfig({ cameras: ["camera.c"], overlay_timeout: 0.6 });
+      window.details = 0;
+      el.addEventListener("hass-more-info", () => window.details++);
+    });
+    const see = () =>
+      phone.evaluate(() => {
+        const t = tiles()[0];
+        return { shown: !t.classList.contains("idle"), full: t.classList.contains("pseudo"), k: Math.round(t._zoom.k * 10) / 10, details };
+      });
+    const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+    assert.equal((await see()).shown, true);
+    await phone.waitForTimeout(1000);
+    assert.equal((await see()).shown, false);
+    assert.equal(await phone.evaluate(() => getComputedStyle(tiles()[0].querySelector(".tools")).opacity), "0");
+    // On the Details button nobody sees: they come back, the button is not pressed, no fullscreen
+    const b = await phone.locator(".btn.details").boundingBox();
+    await phone.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2);
+    assert.deepEqual(await see(), { shown: true, full: false, k: 1, details: 0 });
+    await phone.waitForTimeout(1300);
+    assert.deepEqual(await see(), { shown: false, full: false, k: 1, details: 0 });
+    // Shown: the tap goes fullscreen, where they fade out too, and one tap does not leave
+    await phone.touchscreen.tap(cx, cy);
+    await phone.waitForTimeout(320);
+    await phone.touchscreen.tap(cx, cy);
+    await phone.waitForTimeout(320);
+    assert.equal((await see()).full, true);
+    await phone.waitForTimeout(700);
+    assert.deepEqual(await see(), { shown: false, full: true, k: 1, details: 0 });
+    await phone.touchscreen.tap(200, 200);
+    await phone.waitForTimeout(320);
+    assert.deepEqual(await see(), { shown: true, full: true, k: 1, details: 0 });
+    // A mouse move brings them back, and its click acts at once
+    await phone.waitForTimeout(900);
+    await phone.mouse.move(150, 150);
+    assert.equal((await see()).shown, true);
+    await phone.mouse.click(150, 150);
+    await phone.waitForTimeout(320);
+    assert.equal((await see()).full, false);
+    // A motion stays shown; without the option, nothing fades
+    await phone.evaluate(() => tiles()[0].classList.add("motion"));
+    await phone.waitForTimeout(1100);
+    assert.deepEqual(await phone.evaluate(() => [".label", ".tools"].map((s) => getComputedStyle(tiles()[0].querySelector(s)).opacity)), ["1", "0"]);
+    await phone.evaluate(() => el.setConfig({ cameras: ["camera.c"] }));
+    await phone.waitForTimeout(900);
+    assert.equal((await see()).shown, true);
+    await unmountZoom();
+  } finally {
+    page = desktop;
+    await context.close();
+  }
+});
+
+test("hide_overlay: the parts named are left out of the images, the others stay (#149)", async () => {
+  const r = await page.evaluate(() => {
+    mount(CAMS);
+    const see = () => {
+      const t = tiles()[0];
+      return {
+        tools: [...t.querySelectorAll(".tools .btn")].map((n) => n.dataset.action),
+        label: getComputedStyle(t.querySelector(".label")).display !== "none",
+        pad: t.querySelectorAll(".move").length,
+      };
+    };
+    const all = see();
+    el.setConfig({ cameras: CAMS, hide_overlay: ["name", "stream", "pip", "details", "ptz", "nothing"] });
+    const bare = see();
+    el.setConfig({ cameras: CAMS, hide_overlay: "details" });
+    return { all, bare, one: see() };
+  });
+  assert.ok(r.all.tools.includes("ptz") && r.all.tools.includes("details") && r.all.label && r.all.pad === 4);
+  assert.deepEqual(r.bare, { tools: [], label: false, pad: 0 });
+  assert.deepEqual(r.one, { ...r.all, tools: r.all.tools.filter((t) => t !== "details") });
+});
+
 test("in fullscreen: image fitted, arrows shown, exit button instead of details, a tap exits", async () => {
   const r = await page.evaluate(() => {
     mount(CAMS);

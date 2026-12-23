@@ -123,6 +123,20 @@ export class HomeCameraCardEditor extends HTMLElement {
         schema: [
           { name: 'columns', selector: { number: { min: 1, max: 4, step: 1, mode: 'box' } } },
           { name: 'aspect_ratio', selector: { text: {} } },
+          {
+            name: 'fullscreen_quality',
+            selector: {
+              select: {
+                mode: 'dropdown',
+                options: [
+                  { value: 'same', label: t('ed_fullscreen_same') },
+                  { value: 'hd', label: t('hd') },
+                  { value: 'sd', label: t('sd') },
+                ],
+              },
+            },
+          },
+          { name: 'overlay_timeout', selector: { number: { min: 0, max: 300, step: 1, mode: 'box', unit_of_measurement: 's' } } },
         ],
       },
       {
