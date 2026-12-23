@@ -3,7 +3,7 @@
 ## 4.26.0 - 2026-12-23
 
 ### Features
-- `fullscreen_quality` (YAML and visual editor): `hd` or `sd` plays that stream when a camera goes fullscreen, and the grid's again on the way out; SD thumbnails and an HD fullscreen, for example. `same` (default) keeps the grid's stream. The sound stays on through the switch. Tapo Cameras has one stream per camera: its **Stream quality** select is changed for the time of the fullscreen, for every viewer (#148).
+- A camera now goes fullscreen in **HD**, whatever the grid plays, and the grid's stream comes back on the way out. `fullscreen_quality` (YAML and visual editor) changes it: `hd` (default), `sd`, or `same` for the grid's stream, as before. The sound stays on through the switch. Tapo Cameras has one stream per camera: its **Stream quality** select is changed for the time of the fullscreen, for every viewer (#148).
 - An **HD / SD** switch in fullscreen, bottom left, as on ha-baby-monitor-card, for a camera that has both: it changes that camera alone, until it leaves fullscreen (#148).
 - `overlay_timeout` (YAML and visual editor): the name and the buttons over an image fade out after that many seconds, in the grid as in fullscreen, and come back with a touch, a mouse move or a key. Faded, they cannot be pressed: the first tap only brings them back. A motion or a sound heard stays on screen. `0` (default) never hides them (#149).
 - `hide_overlay` (YAML): the list of what to leave out of the images: `name`, `stream`, `quality`, `sound`, `pip`, `details`, `ptz`, `preset`, `light`, `track`, `siren` (#149).

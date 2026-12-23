@@ -386,7 +386,7 @@ test("zoom: let go outside the image, it does not follow the mouse; Escape after
   await unmountZoom();
 });
 
-test("fullscreen_quality: the other stream in fullscreen and back, sound kept; a camera's own select is put back (#148)", async () => {
+test("fullscreen_quality: HD in fullscreen by default and back, sound kept; a camera's own select is put back (#148)", async () => {
   await mountZoom();
   const r = await page.evaluate(() => {
     const out = {};
@@ -398,7 +398,7 @@ test("fullscreen_quality: the other stream in fullscreen and back, sound kept; a
       h.callService = (domain, service, data) => calls.push([service, data.entity_id, data.option]);
       return h;
     };
-    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], fullscreen_quality: "HD", quality_entity: "input_select.q", sd_option: "SD" });
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], quality_entity: "input_select.q", sd_option: "SD" });
     const h = () => {
       const x = hass();
       x.states["input_select.q"] = st("input_select.q", "SD");
@@ -429,9 +429,9 @@ test("fullscreen_quality: the other stream in fullscreen and back, sound kept; a
     // Removed while fullscreen: put back too
     el.remove();
     out.reset = calls.splice(0);
-    // Not asked for: nothing changes
+    // same: nothing changes
     document.body.append(el);
-    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], quality_entity: "input_select.q" });
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.c"], fullscreen_quality: "same", quality_entity: "input_select.q" });
     el.hass = h();
     el._toggleFullscreen(tiles()[0]);
     out.same = [tiles()[0]._stream.stateObj?.entity_id, calls.length];
@@ -461,7 +461,7 @@ test("HD / SD in fullscreen: that camera alone, sound kept, the grid's again on 
       el.hass = h;
     };
     mount([]);
-    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.b_hd_stream", "camera.c"], sd_option: "SD", quality_entity: "input_select.none" });
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.b_hd_stream", "camera.c"], sd_option: "SD", fullscreen_quality: "same", quality_entity: "input_select.none" });
     give();
     const [a, b, c] = tiles();
     a._audio = true;

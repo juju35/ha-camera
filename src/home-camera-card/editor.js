@@ -129,9 +129,9 @@ export class HomeCameraCardEditor extends HTMLElement {
               select: {
                 mode: 'dropdown',
                 options: [
-                  { value: 'same', label: t('ed_fullscreen_same') },
                   { value: 'hd', label: t('hd') },
                   { value: 'sd', label: t('sd') },
+                  { value: 'same', label: t('ed_fullscreen_same') },
                 ],
               },
             },

@@ -104,7 +104,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 - Live grid with low latency: a camera that offers WebRTC (go2rtc) plays it alone, one RTSP session per camera; Home Assistant's own player (HLS or MJPEG) for the others — no other card to install
 - **Tap a camera to put it fullscreen**, with a round pan & tilt pad at the bottom right; tap again or press Escape to come back (on iPhone, the card covers the screen itself)
 - **Zoom in on a camera**, in the grid as in fullscreen: pinch with two fingers (or on a trackpad), or **double-tap** a point of the image for 2.5×; up to 5×. One finger, or the mouse, then moves the image; in the grid, a finger past its top or bottom scrolls the page. A second double tap, or a tap on the zoom level at the top left, shows the whole image again, as does going fullscreen or leaving it. In fullscreen, the mouse wheel zooms too. The zoom is digital: it enlarges the stream, HD shows more detail
-- **Another stream in fullscreen** (`fullscreen_quality`): SD in the grid and HD in fullscreen, for example; and an **HD / SD** switch in fullscreen, for that camera alone, until it leaves it
+- **HD in fullscreen**, even with SD in the grid (`fullscreen_quality` changes it), and an **HD / SD** switch in fullscreen, for that camera alone, until it leaves it
 - **Controls that fade out** (`overlay_timeout`) after a few seconds and come back at the first touch or mouse move, and a list of the ones to leave out (`hide_overlay`)
 - *Details* button on every tile for Home Assistant's camera dialog; **sound** button on streams that carry sound, for one camera at a time (the grid starts muted)
 - **Picture in picture** button on every tile and in fullscreen (where the browser offers it): the camera keeps playing in a floating window while you use Home Assistant or another app — WebRTC and HLS streams directly, MJPEG streams and the stills of cameras without a live stream through a canvas redrawn 4 times a second; pressed again, it closes
@@ -216,7 +216,7 @@ hd_option: HD
 sd_option: SD
 columns: 2
 aspect_ratio: "16:9"
-fullscreen_quality: hd
+fullscreen_quality: same
 overlay_timeout: 5
 hide_overlay: [stream, details]
 cameras:
@@ -295,7 +295,7 @@ The newest of the `snapshot` pictures is shown (by the time each `image` entity 
 | `layout` | ❌ | — | Full card only (also in its visual editor; the mini card ignores it). `wall`: the video wall of the Cameras panel — the header as a card of its own above the grid, no card around the grid, a camera in motion outlined in amber, as many columns as fit (unless `columns` is set) |
 | `columns` | ❌ | `2` | Columns of the grid |
 | `aspect_ratio` | ❌ | `16:9` | Shape of the tiles (`16:9`, `4:3`, `1:1`…); the image fills the tile |
-| `fullscreen_quality` | ❌ | `same` | Both: the stream of a camera in fullscreen. `hd` or `sd` plays that one, whatever the HD / SD switch says, and the grid's again on the way out (SD in the grid and HD in fullscreen: switch to SD, set `hd`); `same` keeps the grid's. It takes a camera with an SD stream (`sd`, Frigate's sub-stream); with Tapo Cameras, the camera's own **Stream quality** select is changed for the time of the fullscreen, so for every viewer. The mini card's live player keeps its own stream |
+| `fullscreen_quality` | ❌ | `hd` | Both: the stream of a camera in fullscreen. `hd` or `sd` plays that one, whatever the HD / SD switch says, and the grid's again on the way out; `same` keeps the grid's. It takes a camera with an SD stream (`sd`, Frigate's sub-stream); with Tapo Cameras, the camera's own **Stream quality** select is changed for the time of the fullscreen, so for every viewer. The mini card's live player keeps its own stream |
 | `overlay_timeout` | ❌ | `0` | Both: seconds without a touch, a mouse move or a key on an image before its name and buttons fade out, in the grid as in fullscreen (`0`: never). The next touch brings them back, and does nothing else; a motion or a sound heard stays shown |
 | `hide_overlay` | ❌ | — | Both, YAML only: what to leave out of the images, as a list — `name`, `stream` (the WebRTC / HLS badge), `quality` (HD / SD in fullscreen), `sound`, `pip`, `details`, `ptz`, `preset`, `light`, `track`, `siren`. For Frigate's buttons, see `open_in_frigate` and `badges` |
 | `show_summary` | ❌ | `true` | Summary line under the title |

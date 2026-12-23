@@ -71,8 +71,8 @@ export const HC_DEFAULTS = {
   illustration: true,
   illustration_theme: 'auto',
   scene: 'auto',
-  // The stream of a camera in fullscreen: same (as in the grid), hd or sd
-  fullscreen_quality: 'same',
+  // The stream of a camera in fullscreen: hd, sd or same (as in the grid)
+  fullscreen_quality: 'hd',
   // Seconds before the controls over an image fade out (0: never)
   overlay_timeout: 0,
   // Mini card: seconds between two snapshots of a camera stream (0: once, when shown); minutes after which a dated
