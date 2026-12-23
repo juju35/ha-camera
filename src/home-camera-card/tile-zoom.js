@@ -8,6 +8,15 @@ export const HC_ZOOM_MAX = 5;
 export const HC_DOUBLE_TAP_MS = 280;
 export const HC_ZOOM_SLOP = 8;
 
+// What scrolls the page around an element: the first ancestor that scrolls (shadow roots crossed), else the page
+export function hcScroller(el) {
+  for (let n = el.parentNode; n; n = n.assignedSlot || n.parentNode || n.host) {
+    if (n.nodeType !== 1 || n === document.body || n === document.documentElement) continue;
+    if (n.scrollHeight > n.clientHeight && /auto|scroll/.test(getComputedStyle(n).overflowY)) return n;
+  }
+  return document.scrollingElement;
+}
+
 export class HcTileZoom {
   // `full()`: the tile is fullscreen (the wheel zooms there); `changed(k)`: the zoom changed; `gesture()`: a drag or a
   // pinch starts
@@ -80,7 +89,9 @@ export class HcTileZoom {
         } catch (_e) {}
       }
       Object.assign(p, { x: ev.clientX, y: ev.clientY });
-      this._pan(dx, dy);
+      const left = this._pan(dx, dy);
+      // In the grid, a finger past the top or the bottom of the image scrolls the page: a zoomed tile does not trap it
+      if (left && ev.pointerType === 'touch' && !this._full()) hcScroller(this._tile)?.scrollBy({ top: -left, behavior: 'instant' });
       return;
     }
     const [other] = [...this._pts].filter(([id]) => id !== ev.pointerId).map(([, o]) => o);
@@ -130,12 +141,15 @@ export class HcTileZoom {
     this._apply();
   }
 
+  // Returns the part of dy the image could not follow, at its top or bottom edge
   _pan(dx, dy) {
     const { w, h } = this._box();
-    if (!w || !h) return;
+    if (!w || !h) return 0;
     this._cx -= dx / (w * this.k);
     this._cy -= dy / (h * this.k);
+    const wanted = this._cy;
     this._apply();
+    return (this._cy - wanted) * h * this.k;
   }
 
   _apply() {

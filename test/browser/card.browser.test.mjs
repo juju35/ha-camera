@@ -296,6 +296,15 @@ test("zoom: two fingers pinch, one finger still scrolls the page until then; tra
     const moved = await zoomOf();
     assert.ok(moved.x < z.x - 20, `${z.x} -> ${moved.x}`);
     assert.deepEqual([moved.full, await phone.evaluate(() => scrollY)], [false, 0]);
+    // Past the bottom of the image, the same finger scrolls the page
+    await touch("touchStart", [cx, cy + 60]);
+    for (const d of [50, 100, 150, 200]) await touch("touchMove", [cx, cy + 60 - d]);
+    await touch("touchEnd");
+    await phone.waitForTimeout(350);
+    const down = await phone.evaluate(() => scrollY);
+    assert.ok(down > 40 && down < 200, `scrolled by what the image could not follow: ${down}`);
+    assert.deepEqual([(await zoomOf()).covered, (await zoomOf()).full], [true, false]);
+    await phone.evaluate(() => scrollTo(0, 0));
     // Pinched back in: the whole image
     await touch("touchStart", [cx - 80, cy]);
     await touch("touchStart", [cx - 80, cy], [cx + 80, cy]);
