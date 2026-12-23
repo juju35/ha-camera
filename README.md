@@ -286,7 +286,7 @@ The newest of the `snapshot` pictures is shown (by the time each `image` entity 
 
 ### Recordings
 
-With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), in a version that lists the recordings) and an SD card in the camera, there is nothing to set. With anything else that writes its recordings in Home Assistant's media, give each camera its folder:
+With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. With anything else that writes its recordings in Home Assistant's media, give each camera its folder:
 
 ```yaml
 type: custom:home-camera-card
