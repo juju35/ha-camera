@@ -2,7 +2,7 @@
 // Digital zoom of a tile, in the grid as in fullscreen: two fingers (or a trackpad pinch), a double tap (2.5× on the
 // point tapped, and back), the mouse wheel in fullscreen; one finger or the mouse then moves the image. Only the
 // player's transform changes: the stream goes on. The zoom keeps the point of the image at the centre of the tile, as a
-// fraction of the image, so that it holds when the tile changes size (fullscreen, a phone turned).
+// fraction of the image, so that it holds when the tile changes size (a phone turned).
 export const HC_ZOOM_TAP = 2.5;
 export const HC_ZOOM_MAX = 5;
 export const HC_DOUBLE_TAP_MS = 280;

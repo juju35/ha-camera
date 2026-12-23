@@ -242,7 +242,7 @@ test("zoom: a double tap zooms in on the point and back, a drag moves the image,
   await page.mouse.click(300, 300);
   await page.waitForTimeout(350);
   z = await zoomOf();
-  assert.deepEqual([z.full, z.covered], [false, true]);
+  assert.deepEqual([z.full, z.k], [false, 1], "left: the whole image");
   assert.equal(await page.evaluate(() => window.__connects), start, "the stream goes on");
   // The card leaving the page: back to the whole image
   await page.evaluate(() => {
@@ -377,7 +377,8 @@ test("zoom: let go outside the image, it does not follow the mouse; Escape after
   assert.deepEqual(await zoomOf(), before);
   await page.mouse.click(cx, cy);
   await page.waitForTimeout(350);
-  assert.equal((await zoomOf()).full, true);
+  const full = await zoomOf();
+  assert.deepEqual([full.full, full.k, full.badge], [true, 1, ""], "fullscreen from a zoomed tile: the whole image");
   await page.mouse.click(300, 300);
   await page.keyboard.press("Escape");
   await page.waitForTimeout(350);
