@@ -77,7 +77,7 @@ export class HomeCameraPanel extends HTMLElement {
     .thead .stpill { background:color-mix(in srgb, var(--c) 15%, transparent); color:color-mix(in srgb, var(--c) 55%, var(--primary-text-color)); }
     main { margin:0 auto; padding:16px; box-sizing:border-box; }
     /* The cameras as a video wall, edge to edge under its header card; the settings at reading width */
-    main.settings { max-width:940px; }
+    main.settings { max-width:940px; } main.recordings { max-width:1100px; }
     section[hidden] { display:none; }
     .column { display:flex; flex-direction:column; gap:12px; min-width:0; }
     .note { padding:16px; color:var(--secondary-text-color); display:flex; flex-direction:column; gap:10px; align-items:flex-start; }
@@ -243,6 +243,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (this._editor) this._editor.hass = hass;
     if (this._camEditor) this._camEditor.hass = hass;
     if (this._timeline) this._timeline.hass = hass;
+    if (this._recordings) this._recordings.hass = hass;
     if (first) this._start();
     else if (this._lang() !== langBefore || this._admin() !== adminBefore) this._render();
     else if (this._tab === 'settings') this._renderBanner();
@@ -299,8 +300,25 @@ export class HomeCameraPanel extends HTMLElement {
   _tabs() {
     var tabs = ['cameras'];
     if (this._hasEvents()) tabs.push('events');
+    if (this._recSources().length) tabs.push('recordings');
     if (this._admin()) tabs.push('settings');
     return tabs;
+  }
+
+  // The cameras whose recordings can be shown (#151), once the card file is loaded: it knows where they are
+  _recSources() {
+    var kit = window.HomeCameraKit;
+    var card = this._data?.card;
+    if (!kit?.recordings || !card || !this._hass) return [];
+    var conf = Object.assign({ badges: true }, card.frigate);
+    var cams = (card.cameras || []).map((raw, i) => kit.camera(this._hass, raw, i, conf)).filter((cam) => cam.camera);
+    return kit.recordings(this._hass, cams, () => this._syncTabs());
+  }
+
+  // A tab comes or goes: drawn again only then
+  _syncTabs() {
+    var shown = [...(this.shadowRoot?.querySelectorAll?.('.tab') || [])].map((b) => b.dataset.tab);
+    if (shown.length && shown.join() !== this._tabs().join()) this._render();
   }
 
   _hasEvents() {
@@ -345,8 +363,10 @@ export class HomeCameraPanel extends HTMLElement {
       console.error('Home Camera panel: could not load the card', err);
       this._cardError = true;
     }
+    this._syncTabs();
     this._renderCameras();
     if (this._tab === 'events') this._renderEvents();
+    if (this._tab === 'recordings') this._renderRecordings();
   }
 
   // The settings at once, then on every change (saved here or on another device). The connection resubscribes
@@ -420,6 +440,28 @@ export class HomeCameraPanel extends HTMLElement {
     if (tab === 'events') this._renderEvents();
     // The timeline's clip and live stream run only while its tab is shown
     if (this._timeline) this._timeline.active = tab === 'events';
+    if (tab === 'recordings') this._renderRecordings();
+    if (this._recordings) this._recordings.active = tab === 'recordings';
+  }
+
+  // ── Recordings tab: the card's timeline of the recordings (hc-recordings, from the card file) ──
+  _renderRecordings() {
+    var section = this.shadowRoot?.getElementById?.('tab-recordings');
+    var sources = this._recSources();
+    if (!section || !sources.length) return;
+    if (!this._recordings) {
+      this._recordings = document.createElement('hc-recordings');
+      this._recordings.addEventListener('hc-recordings-live', () => this._goTab('cameras'));
+    }
+    if (this._recordings.parentNode !== section) section.replaceChildren(this._recordings);
+    var lang = this._lang();
+    this._recordings.setup({
+      sources: sources,
+      options: this._data.card.recordings || {},
+      lang: lang,
+      t: (key, vars) => Object.entries(vars || {}).reduce((s, [k, v]) => s.replace(`{${k}}`, v), window.HomeCameraKit.text(lang, key)),
+    });
+    this._recordings.hass = this._hass;
   }
 
   // ── Events tab: the card's Frigate timeline (hc-frigate-timeline, from the card file) ──
@@ -475,7 +517,7 @@ export class HomeCameraPanel extends HTMLElement {
       tabs: ".tabs",
       tab: ".tab",
       key: (b) => b.dataset.tab,
-      icons: { cameras: "mdi:cctv", settings: "mdi:cog" },
+      icons: { cameras: "mdi:cctv", events: "mdi:history", recordings: "mdi:filmstrip", settings: "mdi:cog" },
       badge: ".cnt",
       name: ".toolbar .bname",
       sub: ".toolbar .bsub",
@@ -507,6 +549,7 @@ export class HomeCameraPanel extends HTMLElement {
       <main class="${this._tab}">
         <section class="column" id="tab-cameras" role="tabpanel" aria-labelledby="tabbtn-cameras"></section>
         <section class="column" id="tab-events" role="tabpanel" aria-labelledby="tabbtn-events"></section>
+        <section class="column" id="tab-recordings" role="tabpanel" aria-labelledby="tabbtn-recordings"></section>
         <section class="column" id="tab-settings" role="tabpanel" aria-labelledby="tabbtn-settings"></section>
       </main>`;
     this._menu = root.querySelector('.toolbar ha-menu-button');

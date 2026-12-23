@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "lv"; a missing key falls back to English.
 export default {
   events: 'Notikumi',
+  recordings: 'Ieraksti',
   cameras: 'Kameras',
   settings: 'Iestatījumi',
   sidebar_title: 'Virsraksts sānjoslā',

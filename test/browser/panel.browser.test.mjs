@@ -434,3 +434,41 @@ test("Frigate cameras bring an Events tab, for every user, with the day's timeli
   assert.equal(r.count, "2");
   assert.equal(r.inactive, false);
 });
+
+test("recordings: a tab for the cameras that have some, asked only once shown, back to the cameras with Live", async () => {
+  const r = await page.evaluate(async () => {
+    const root = "media-source://media_source/local/a";
+    const el = await open({ admin: false, card: { cameras: [{ camera: "camera.a", recordings: "/media/a" }, "camera.b"] } });
+    const asked = [];
+    const callWS = el.hass?.callWS;
+    el.hass = {
+      ...el._hass,
+      callWS: async (msg) => {
+        asked.push(msg.type);
+        if (msg.type === "media_source/resolve_media") return { url: "/none.mp4" };
+        if (msg.type !== "media_source/browse_media") return callWS ? callWS(msg) : { value: null };
+        return msg.media_content_id === root
+          ? { children: [{ title: "2026-12-22", media_content_id: `${root}/d`, can_expand: true }] }
+          : { children: ["10-15-00_10-16-02.mp4", "08-00-00_08-00-30.mp4"].map((title) => ({ title, media_content_id: `${root}/d/${title}`, can_play: true, media_class: "video" })) };
+      },
+    };
+    const before = asked.length;
+    const list = tabs();
+    $("#tabbtn-recordings").click();
+    await new Promise((d) => setTimeout(d, 100));
+    const rec = $("#tab-recordings hc-recordings").shadowRoot;
+    const out = {
+      list,
+      before,
+      clips: rec.querySelectorAll(".clip").length,
+      blocks: rec.querySelectorAll(".day i").length,
+      chosen: rec.querySelector(".clip.sel b").textContent,
+      resolved: asked.includes("media_source/resolve_media"),
+      cams: rec.querySelectorAll('[data-act="cam"]').length,
+    };
+    rec.querySelector('[data-act="live"]').click();
+    out.back = !$("#tab-cameras").hidden;
+    return out;
+  });
+  assert.deepEqual(r, { list: ["cameras", "recordings"], before: 0, clips: 2, blocks: 2, chosen: "10:15 AM", resolved: false, cams: 0, back: true });
+});

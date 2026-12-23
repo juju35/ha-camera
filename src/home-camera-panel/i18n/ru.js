@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "ru"; a missing key falls back to English.
 export default {
   events: 'События',
+  recordings: 'Записи',
   cameras: 'Камеры',
   settings: 'Настройки',
   sidebar_title: 'Заголовок на боковой панели',

@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "sk"; a missing key falls back to English.
 export default {
   events: 'Udalosti',
+  recordings: 'Záznamy',
   cameras: 'Kamery',
   settings: 'Nastavenia',
   sidebar_title: 'Názov v bočnom paneli',

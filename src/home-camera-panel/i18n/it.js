@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "it"; a missing key falls back to English.
 export default {
   events: 'Eventi',
+  recordings: 'Registrazioni',
   cameras: 'Telecamere',
   settings: 'Impostazioni',
   sidebar_title: 'Titolo nella barra laterale',

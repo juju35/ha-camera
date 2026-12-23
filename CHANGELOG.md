@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Recordings on a timeline**, under the grid of the cards and in a new Recordings tab of the panel: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, play / pause, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user (#151).
+- `recordings` on a camera (YAML and visual editor): the folder of its recordings in Home Assistant's media, with `day_format` and `file_format` when the names are not read right. The SD card of a Tapo Cameras (ha-tapo) camera is found by itself (#151).
+- `recordings: { autoplay, thumbnails }` on the card (YAML): play a recording as soon as it is chosen (default), show the first picture of each one (off by default, no video is loaded before it is chosen).
+
 ## 4.26.0 - 2026-12-23
 
 ### Features

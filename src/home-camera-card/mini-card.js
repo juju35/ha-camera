@@ -84,6 +84,7 @@ export class HomeCameraMiniCard extends HcPlayerPopup(HomeCameraCard) {
   _setZoom(zoomed) {
     this._closePlayer();
     this._zoomed = zoomed;
+    if (!zoomed) this._recOpen = false;
     this._update();
     this._syncLive();
   }

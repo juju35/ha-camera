@@ -1,6 +1,6 @@
 import { HomeCameraPanelI18n } from "./i18n/homecamerapaneli18n.js";
 
-export var HCP_TABS = ['cameras', 'events', 'settings'];
+export var HCP_TABS = ['cameras', 'events', 'recordings', 'settings'];
 export var HCP_CARD = 'home-camera-card';
 // The video wall the panel draws its cameras with: an element of the card file, not a dashboard card.
 export var HCP_WALL = 'hc-camera-wall';

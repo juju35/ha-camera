@@ -9,6 +9,7 @@ import { pickerDefine } from "./card-picker.js";
 import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
+import { hcRecSources } from "./recordings-source.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
@@ -924,6 +925,57 @@ export class HomeCameraCard extends HTMLElement {
     }
     this._syncMotion();
     this._syncEvents();
+    this._syncRecordings();
+  }
+
+  // ── Recordings (#151) ──
+  // Under the grid: a row, unfolded into the timeline (hc-recordings). Nothing is asked before it is unfolded. Not on
+  // the wall (the panel has its own tab) nor in the mini card's compact view.
+  _syncRecordings() {
+    const shell = this._shellEl();
+    const sources = this._wall || this._compact() ? [] : hcRecSources(this._hass, this._cameras(), () => this._syncRecordings());
+    if (!sources.length || !shell) {
+      this._recEl?.remove();
+      return;
+    }
+    if (!this._recEl) {
+      this._recEl = document.createElement('div');
+      this._recEl.className = 'recs';
+      this._recEl.addEventListener('hc-recordings-live', (ev) => {
+        this._openRecordings(false);
+        this._tiles?.get(ev.detail.key)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+      });
+    }
+    if (this._recEl.parentNode !== shell) shell.appendChild(this._recEl);
+    const open = !!this._recOpen;
+    const title = hcEsc(this._t('rec_title'));
+    const sub = sources.length === 1 && this._cameras().length === 1 ? '' : `<div class="s">${hcEsc(sources.map((s) => s.title).join(', '))}</div>`;
+    const html =
+      `<div class="evfold" data-rec="toggle" role="button" tabindex="0" aria-expanded="${open}"><ha-icon icon="mdi:filmstrip"></ha-icon>` +
+      `<div class="tx"><div class="k">${title}</div>${open ? '' : sub}</div><ha-icon class="chev" icon="mdi:chevron-${open ? 'up' : 'down'}"></ha-icon></div>`;
+    if (this._recHtml !== html) {
+      this._recHtml = html;
+      const head = this._recEl.querySelector('.evfold');
+      if (head) head.outerHTML = html;
+      else this._recEl.insertAdjacentHTML('afterbegin', html);
+    }
+    if (!open) {
+      this._recs?.remove();
+      this._recs = null;
+      return;
+    }
+    if (!this._recs) {
+      this._recs = document.createElement('hc-recordings');
+      this._recEl.appendChild(this._recs);
+    }
+    this._recs.setup({ sources, options: this._config.recordings || {}, lang: this._lang(), t: (k, vars) => this._t(k, vars) });
+    this._recs.hass = this._hass;
+  }
+
+  _openRecordings(open, focus) {
+    this._recOpen = open;
+    this._syncRecordings();
+    if (focus) this._recEl?.querySelector('.evfold')?.focus({ preventScroll: true });
   }
 
   // Motion badge of each tile and snapshot: shown while one of its camera's motion sensors is on.
@@ -2828,6 +2880,9 @@ export class HomeCameraCard extends HTMLElement {
       // The events of the Frigate cameras under the grid: folded (a row) or listed
       '.events { margin-top: 12px; min-width: 0; }' +
       'ha-card.solo .events { margin: 12px; }' +
+      // The recordings: the same row, unfolded into their timeline
+      '.recs { min-width: 0; } ha-card.solo .recs { margin: 12px; } .recs hc-recordings { margin-top: 12px; }' +
+      '.recs > .evfold > ha-icon:first-child { color: var(--primary-color, #03a9f4); }' +
       '.evfold { display: flex; align-items: center; gap: 10px; padding: 8px 10px 8px 12px; border-radius: 12px; cursor: pointer;' +
       ' background: var(--secondary-background-color, rgba(127,127,127,0.1)); -webkit-tap-highlight-color: transparent; }' +
       '.evfold:focus-visible, .events [data-ev]:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
@@ -2876,6 +2931,10 @@ export class HomeCameraCard extends HTMLElement {
     const evEl = path.find((n) => n.dataset?.ev);
     if (evEl) {
       this._onEvent(evEl, ev);
+      return;
+    }
+    if (path.some((n) => n.dataset?.rec)) {
+      this._openRecordings(!this._recOpen, !ev.detail);
       return;
     }
     const q = path.find((n) => n.dataset?.quality)?.dataset.quality;
