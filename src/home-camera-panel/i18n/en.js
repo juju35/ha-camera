@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "en" (the source every other language follows).
 export default {
   events: 'Events',
+  recordings: 'Recordings',
   cameras: 'Cameras',
   settings: 'Settings',
   sidebar_title: 'Sidebar title',

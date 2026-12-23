@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "ro"; a missing key falls back to English.
 export default {
   events: 'Evenimente',
+  recordings: 'Înregistrări',
   cameras: 'Camere',
   settings: 'Setări',
   sidebar_title: 'Titlu în bara laterală',

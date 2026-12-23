@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "hu"; a missing key falls back to English.
 export default {
   events: 'Események',
+  recordings: 'Felvételek',
   cameras: 'Kamerák',
   settings: 'Beállítások',
   sidebar_title: 'Cím az oldalsávban',

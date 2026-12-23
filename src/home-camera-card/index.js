@@ -8,6 +8,8 @@ import "./entity-discovery.js";
 import "./snapshot-helpers.js";
 import "./frigate.js";
 import "./frigate-events.js";
+import "./recordings-source.js";
+import "./recordings.js";
 import "./scene-kind.js";
 import "./scenes.js";
 import "./illustrated-header.js";

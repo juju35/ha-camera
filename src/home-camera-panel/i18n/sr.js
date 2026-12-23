@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "sr"; a missing key falls back to English.
 export default {
   events: 'Догађаји',
+  recordings: 'Снимци',
   cameras: 'Камере',
   settings: 'Подешавања',
   sidebar_title: 'Наслов у бочној траци',

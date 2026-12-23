@@ -47,6 +47,8 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-events.png" alt="Events tab of the Cameras panel: the day's Frigate events as a timeline by hour, filters by camera and object, the player of the selected event" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-events-dark.png" alt="Events tab of the Cameras panel: the day's Frigate events as a timeline by hour, filters by camera and object, the player of the selected event, dark theme" width="400"> |
 | **Panel events on a phone** | **Panel events on a phone, dark** |
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-events-mobile.png" alt="Events tab of the Cameras panel on a phone: the player on top of the timeline" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-events-mobile-dark.png" alt="Events tab of the Cameras panel on a phone: the player on top of the timeline, dark theme" width="260"> |
+| **Panel recordings** | **Panel recordings, dark** |
+| <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-recordings.png" alt="Recordings tab of the Cameras panel: the player, the 24 hours of the day with a block per recording, the recordings side by side" width="400"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/panel-recordings-dark.png" alt="Recordings tab of the Cameras panel, dark theme" width="400"> |
 | **Header on a phone, normal then tall** | **Header on a phone, dark** |
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/phone.png" alt="On a phone" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/phone-dark.png" alt="On a phone, dark" width="260"> |
 | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/phone-tall.png" alt="On a phone, tall header" width="260"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/phone-tall-dark.png" alt="On a phone, tall header, dark" width="260"> |
@@ -121,6 +123,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 - **Battery and cloud cameras** (mini card, `snapshot`, `capture_action`): the thumbnail shows the camera's newest picture — its last motion picture or last manual capture, as `image` entities (EZVIZ, Blink, Ring…) — with where it comes from and how old it is (*Motion · 4 min*, amber once older than `snapshot_max_age`, *Time unknown* when its time isn't known); fetched again only when a new picture comes (or when Home Assistant renews the picture's access token, every few minutes — served from Home Assistant, without asking the camera), so an idle camera is never woken up. A camera button takes a new picture: it spins until a newer one arrives, or marks *Update failed* and keeps the last picture with its own time. A small thumbnail keeps the age only
 - **[Frigate](https://docs.frigate.video/integrations/home-assistant/)** cameras: their privacy switch and PTZ buttons come from their native camera (`controls_from`, found by itself in the same area); SD plays Frigate's go2rtc sub-stream (`{camera}_sub`) through the Frigate integration's proxy, on a path signed by Home Assistant, falling back to Home Assistant's player when it brings no picture; `player: frigate` plays every stream that way; `ptz: frigate` moves an ONVIF camera with `frigate.ptz`, from the press to the release; an **Open in Frigate** button on the tile opens `frigate.url`, or the sidebar panel of a Frigate app (Frigate, Frigate Proxy)
 - **Frigate events** under the grid (both cards): folded into one row — today's count, the last event, its thumbnails — or unfolded into the list of the latest events (object, camera, time, duration, score) with a filter by object; a tap on an event plays its clip in its camera's tile (the live stream stops meanwhile, one clip at a time), **Live** goes back; the mini card's row opens the full card with the list. Asked again every 30 seconds and when a motion ends, never while the card is off screen; thumbnails load only once on screen
+- **Recordings on a timeline** ([#151](https://github.com/juju35/ha-camera/issues/151)), under the grid of the cards and in a **Recordings** tab of the panel: the day (previous, next, or picked in the list), its 24 hours with a block per recording — a tap plays that moment — and the recordings side by side with their hour and length. The player has play / pause, the position, the speed (0.5× to 4×), a zoom, the sound, a picture of the moment, the download, fullscreen and **Live** to go back to the camera; a star keeps a recording in the **Favourites**, saved with your Home Assistant user, the same on every device. They come from Home Assistant's media browser: [any folder](#recordings), or the SD card itself with [Tapo Cameras](https://github.com/juju35/ha-tapo), found by itself. Nothing is asked before the timeline is opened, and no video is loaded before it is chosen
 - **Frigate switches** on the tiles: detection and recording, lit or dimmed by their state, a tap toggles them
 - Automatic discovery on the camera's device: `switch.*_privacy` (or `*_privacy_mode`), `button.*_move_*` or `button.*_ptz_*` (with `ptz_stop`), `select.*_ptz_preset`, `select.*_move_to_preset` or `preset`, the motion, occupancy and person `binary_sensor`s, the sound detection `binary_sensor`s (baby crying, barking…), the night light, spotlight or floodlight, the auto-tracking switch and the siren, and the SD stream: the `*_sd_stream` camera next to a `*_hd_stream` one, the lightest stream camera of the device (Fluent, Low, substream…) or a `select.*_stream_quality` (see [Supported integrations](#supported-integrations))
 - Visual editor in the dashboard UI (no YAML needed)
@@ -281,6 +284,31 @@ cameras:
 
 The newest of the `snapshot` pictures is shown (by the time each `image` entity reports), with its source — *Motion* or *Manual*, guessed from the entity id, or set with `{ entity: image.x, source: motion }` — and its age; it is fetched again only when a newer picture comes or Home Assistant renews its access token (every few minutes, from Home Assistant's own copy: the camera is not asked), not every `snapshot_interval`. The camera button (beside the picture, so it stays there even when the picture can't be loaded) runs `capture_action` and waits up to 30 seconds for a newer picture; if the action fails or none comes, the thumbnail says *Update failed* and keeps the last picture with its own time. A `camera` entity can be listed too: it has no known time (*Time unknown*), and the capture just fetches its snapshot again.
 
+### Recordings
+
+With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), in a version that lists the recordings) and an SD card in the camera, there is nothing to set. With anything else that writes its recordings in Home Assistant's media, give each camera its folder:
+
+```yaml
+type: custom:home-camera-card
+cameras:
+  - camera: camera.living_room
+    recordings: /media/cameras/living_room
+  - camera: camera.garden
+    recordings:
+      path: media-source://media_source/local/cameras/garden
+      day_format: DD-MM-YYYY           # the folders of the days
+      file_format: HH-mm-ss_HH-mm-ss   # the start, then the end
+recordings:
+  autoplay: true
+```
+
+`/media/…` is the media folder of Home Assistant; for another source of the media browser, copy its `media-source://…` address. The days and the hours are read from the names, and most of them need no format:
+
+- a folder per day (`2026-12-23`, `20261223`, `23.12.2026`), or year / month / day folders, whatever the folders above them; or files that say their day (`2026-12-23_10-15-00.mp4`)
+- files named after their start, and their end when they say it: `10-15-00_10-16-02.mp4`, `10:15:00 - 10:16:02`, `101500.mp4`, `10h15.mp4`, epoch seconds
+
+Otherwise, `day_format` and `file_format` say where the numbers are: `YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, the rest as it is written. A picture with the same start next to a recording (`10-15-00.jpg`) is shown as its thumbnail. The browser must be able to play the files (MP4 with H.264; H.265 depends on the device).
+
 ### Options reference
 
 | Option | Required | Default | Description |
@@ -308,6 +336,7 @@ The newest of the `snapshot` pictures is shown (by the time each `image` entity 
 | `zoom` | ❌ | `true` | Mini card only: its detail button to the full card; with `false`, a tap on a snapshot opens the card's own live player (a hidden or offline camera: its dialog) |
 | `snapshot_interval` | ❌ | `10` | Mini card only: seconds between two snapshots of a camera stream; `0` takes one when the thumbnails show, none after. Pictures from `snapshot` entities are fetched only when they change (or their access token is renewed) |
 | `snapshot_max_age` | ❌ | `60` | Mini card only: minutes after which a dated picture's age shows in amber; `0`: never |
+| `recordings` | ❌ | — | Both, YAML only: how the [recordings](#recordings) play, `{ autoplay, thumbnails }`. `autoplay` (default `true`): a recording plays as soon as it is chosen. `thumbnails` (default `false`): the first picture of each recording on screen, read from the video itself when no picture is saved next to it (it loads a part of each one) |
 | `frigate` | ❌ | — | Frigate cameras, see below |
 | `language` | ❌ | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 
@@ -327,6 +356,7 @@ The newest of the `snapshot` pictures is shown (by the time each `image` entity 
 | `ptz` | PTZ buttons: a prefix (`button.x_move` → `button.x_move_left`, `_right`, `_up`, `_down`), an object `{left, right, up, down, stop}` (with `stop`, a move lasts from the press to the release), `onvif` (`onvif.ptz`), `frigate` (a Frigate camera moved by `frigate.ptz`, ONVIF), or `false`; defaults to the `button.*_move_*`, else `button.*_ptz_*` (and `ptz_stop`), of the camera's device (`auto`) |
 | `preset` | `select` of the camera's saved positions, shown with the arrows; defaults to the `select.*_ptz_preset` (Reolink), `select.*_move_to_preset` (Tapo: Cameras Control) or `preset` select (Tapo Cameras) of the camera's device, `false` for none |
 | `controls_from` | Camera whose device carries the privacy switch, PTZ buttons (and motion sensors, when the camera has none); a Frigate camera defaults to its native camera (the only one of its area, else the one of its area with its name), `false` for none |
+| `recordings` | Where its recordings are: a folder of the media browser, or `{ path, day_format, file_format }`, see [Recordings](#recordings); found by itself with Tapo Cameras (ha-tapo), `false` for none |
 | `player` | Frigate camera: `auto`, `frigate` or `home_assistant`; defaults to `frigate.player` |
 | `sound` | Sound detection sensor(s) (baby crying, barking…) behind the sound mark and the header's alert: an entity id, a list, or `false` for none; defaults to the `baby_cry`, `bark`, `meow` and `glass_break` `binary_sensor`s of the camera's device (Tapo Cameras), else those whose device class is `sound` |
 | `light` | `light` toggled by the lamp button on the image (any light: a plain bulb icon); defaults to the night light, spotlight or floodlight of the camera's device (Tapo Cameras), `false` for none |

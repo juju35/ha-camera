@@ -390,17 +390,39 @@ for (const s of SHOTS) {
 // The Cameras sidebar panel, 1100 x 760, as an administrator (both tabs) sees it: the illustrated top bar, the tabs
 // under it, the filter and tiles, then the wall. A stand-in menu button draws the sidebar toggle.
 const HEADER = { light: { bg: "#03a9f4", text: "#ffffff" }, dark: { bg: "#101e24", text: "#e1e1e1" } };
+// A media folder per day, a file and its picture per recording: a door, someone passing by… (drawn, no video)
+const recordingsMock = `window.recordingsWS = async (msg) => {
+  if (msg.type === "home_camera/discover") return { cameras: [] };
+  if (msg.type === "frontend/get_user_data") return { value: [{ id: "x", day: "2026-01-01", start: 0, end: 30 }] };
+  if (msg.type === "media_source/resolve_media") {
+    const n = Number(msg.media_content_id.slice(-6, -4));
+    const x = 30 + (n * 7) % 90;
+    return { url: "data:image/svg+xml," + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 90"><rect width="160" height="90" fill="#b9a48f"/><path d="M0 60H160V90H0Z" fill="#7d6450"/><rect x="104" y="18" width="24" height="46" rx="1" fill="#6a4c37"/><circle cx="124" cy="42" r="1.4" fill="#e8c56a"/><rect x="14" y="14" width="36" height="24" rx="1" fill="#eaf2f6"/><g fill="#3e4c59"><circle cx="' + x + '" cy="38" r="5"/><path d="M' + (x - 7) + ' 72V52q0-8 7-8t7 8V72Z"/></g></svg>') };
+  }
+  const root = "media-source://media_source/local/cameras/living_room";
+  if (msg.media_content_id === root) {
+    const day = (i) => new Date(Date.now() - i * 864e5).toISOString().slice(0, 10);
+    return { children: [0, 1, 2, 3, 4, 5, 6].map((i) => ({ title: day(i), media_content_id: root + "/" + day(i), can_expand: true, can_play: false, media_class: "directory" })) };
+  }
+  const at = (s) => new Date(s * 1000).toISOString().slice(11, 19).replaceAll(":", "-");
+  return { children: [[0.6, 40], [6.7, 35], [7.2, 62], [7.9, 240], [8.4, 90], [10.3, 620], [11.05, 45], [12.1, 300], [13.4, 66]].flatMap(([h, l], i) => {
+    const s = Math.round(h * 3600) + i;
+    return [["mp4", "video"], ["jpg", "image"]].map(([ext, kind]) => ({ title: at(s) + "_" + at(s + l) + "." + ext, media_content_id: msg.media_content_id + "/" + at(s) + "_" + at(s + l) + "." + ext, can_expand: false, can_play: true, media_class: kind }));
+  }) };
+};`;
 // The panel on a fresh page, at `route`; with `events`, the Frigate mock and a fixed clock in UTC.
-async function openPanel(theme, { config, route = "", events = null, phone = null }) {
-  const page = await browser.newPage({ deviceScaleFactor: phone ? 2 : 1.5, viewport: phone ? { width: 390, height: 520 } : { width: 1100, height: 760 }, ...(events ? { timezoneId: "UTC" } : {}) });
+// With `recordings`, a media folder with a week of them, and the same clock.
+async function openPanel(theme, { config, route = "", events = null, phone = null, recordings = false }) {
+  const page = await browser.newPage({ deviceScaleFactor: phone ? 2 : 1.5, viewport: phone ? { width: 390, height: 520 } : { width: 1100, height: 760 }, ...(events || recordings ? { timezoneId: "UTC" } : {}) });
   page.on("pageerror", (err) => console.error(`pageerror (panel ${route || "cameras"} ${theme}): ${err.message}`));
-  if (events) await page.clock.setFixedTime(FRIGATE_NOW * 1000);
+  if (events || recordings) await page.clock.setFixedTime(FRIGATE_NOW * 1000);
   await page.setContent(`<!doctype html><html><head><meta charset="utf-8"><style>
     :root { ${Object.entries({ ...THEMES[theme], ...COMMON, "--app-header-background-color": HEADER[theme].bg, "--app-header-text-color": HEADER[theme].text }).map(([k, v]) => `${k}:${v};`).join("")} }
     body { margin: 0; background: var(--primary-background-color); color: var(--primary-text-color); font-family: Roboto, "Segoe UI", Helvetica, Arial, sans-serif; }
   </style></head><body></body></html>`);
   await page.addScriptTag({ content: haElements });
   if (events) await page.addScriptTag({ content: frigateMock });
+  if (recordings) await page.addScriptTag({ content: recordingsMock });
   await page.addScriptTag({
     content: `customElements.define("ha-menu-button", class extends HTMLElement {
       connectedCallback() { this.innerHTML = '<ha-icon icon="mdi:menu" style="display:flex;padding:8px"></ha-icon>'; }
@@ -423,10 +445,10 @@ async function openPanel(theme, { config, route = "", events = null, phone = nul
       hassUrl: (p) => p,
       connection: { subscribeMessage: (cb) => { setTimeout(() => cb(settings)); return Promise.resolve(() => {}); } },
       // Settings: one camera of Home Assistant not shown yet; Events: the Frigate mock
-      callWS: events
+      callWS: window.recordingsWS || (events
         ? window.frigateWS(events)
         : async (msg) =>
-            msg.type === "home_camera/discover" ? { cameras: [{ camera: "camera.garage", name: "Garage", area: "Garage", sd: "camera.garage_sd" }] } : [],
+            msg.type === "home_camera/discover" ? { cameras: [{ camera: "camera.garage", name: "Garage", area: "Garage", sd: "camera.garage_sd" }] } : []),
     };
   }, { config, route, events, phone, hass: { states, entities, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
   return page;
@@ -463,6 +485,16 @@ for (const theme of ["light", "dark"]) {
   await page.setViewportSize({ width: 420, height: 900 });
   await page.waitForTimeout(600);
   save(`panel-events-mobile${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
+  await page.close();
+}
+
+// The Recordings tab (#151): the day's timeline, the player on its latest recording, the recordings side by side.
+const recordingsConfig = { ...config, cameras: config.cameras.map((c, i) => ({ ...(typeof c === "string" ? { camera: c } : c), ...(i < 2 ? { recordings: "/media/cameras/living_room" } : {}) })) };
+for (const theme of ["light", "dark"]) {
+  const page = await openPanel(theme, { config: recordingsConfig, route: "/recordings", recordings: true });
+  await page.setViewportSize({ width: 860, height: 860 });
+  await page.waitForTimeout(1500);
+  save(`panel-recordings${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
   await page.close();
 }
 

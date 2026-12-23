@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "da"; a missing key falls back to English.
 export default {
   events: 'Hændelser',
+  recordings: 'Optagelser',
   cameras: 'Kameraer',
   settings: 'Indstillinger',
   sidebar_title: 'Titel i sidepanelet',

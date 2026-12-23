@@ -1,6 +1,7 @@
 // HomeCameraPanelI18n — "nl"; a missing key falls back to English.
 export default {
   events: 'Gebeurtenissen',
+  recordings: 'Opnamen',
   cameras: "Camera's",
   settings: 'Instellingen',
   sidebar_title: 'Titel in de zijbalk',
