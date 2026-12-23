@@ -203,4 +203,9 @@ export default {
   retry: 'Újra',
   close: 'Bezárás',
   fullscreen: 'Teljes képernyő',
+  ed_fullscreen_quality: 'Minőség teljes képernyőn',
+  ed_fullscreen_quality_helper: 'A kamera adatfolyama teljes képernyőn; a rács minősége nem változik',
+  ed_fullscreen_same: 'Mint a rácsban',
+  ed_overlay_timeout: 'Vezérlők elrejtése ennyi idő után',
+  ed_overlay_timeout_helper: 'Érintés és egérmozgás nélküli másodpercek, mielőtt a név és a gombok eltűnnek a képről (0: soha)',
 };

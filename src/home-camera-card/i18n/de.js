@@ -203,4 +203,9 @@ export default {
   retry: 'Erneut versuchen',
   close: 'Schließen',
   fullscreen: 'Vollbild',
+  ed_fullscreen_quality: 'Qualität im Vollbild',
+  ed_fullscreen_quality_helper: 'Der Stream einer Kamera im Vollbild; die Qualität im Raster bleibt wie gewählt',
+  ed_fullscreen_same: 'Wie im Raster',
+  ed_overlay_timeout: 'Bedienelemente ausblenden nach',
+  ed_overlay_timeout_helper: 'Sekunden ohne Berührung oder Mausbewegung, bis Name und Tasten auf dem Bild verschwinden (0: nie)',
 };

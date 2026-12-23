@@ -203,4 +203,9 @@ export default {
   retry: 'Riprova',
   close: 'Chiudi',
   fullscreen: 'Schermo intero',
+  ed_fullscreen_quality: 'Qualità a schermo intero',
+  ed_fullscreen_quality_helper: 'Il flusso di una telecamera a schermo intero; la qualità della griglia non cambia',
+  ed_fullscreen_same: 'Come nella griglia',
+  ed_overlay_timeout: 'Nascondi i comandi dopo',
+  ed_overlay_timeout_helper: 'Secondi senza tocco né mouse prima che nome e pulsanti sull’immagine scompaiano (0: mai)',
 };

@@ -203,4 +203,9 @@ export default {
   retry: 'Réessayer',
   close: 'Fermer',
   fullscreen: 'Plein écran',
+  ed_fullscreen_quality: 'Qualité en plein écran',
+  ed_fullscreen_quality_helper: 'Le flux d’une caméra en plein écran ; la qualité de la grille ne change pas',
+  ed_fullscreen_same: 'Comme dans la grille',
+  ed_overlay_timeout: 'Masquer les commandes après',
+  ed_overlay_timeout_helper: 'Secondes sans toucher ni souris avant que le nom et les boutons sur l’image s’effacent (0 : jamais)',
 };

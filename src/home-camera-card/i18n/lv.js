@@ -203,4 +203,9 @@ export default {
   retry: 'Mēģināt vēlreiz',
   close: 'Aizvērt',
   fullscreen: 'Pilnekrāns',
+  ed_fullscreen_quality: 'Kvalitāte pilnekrānā',
+  ed_fullscreen_quality_helper: 'Kameras straume pilnekrānā; kvalitāte režģī nemainās',
+  ed_fullscreen_same: 'Kā režģī',
+  ed_overlay_timeout: 'Paslēpt vadīklas pēc',
+  ed_overlay_timeout_helper: 'Sekundes bez pieskāriena vai peles kustības, pirms nosaukums un pogas uz attēla pazūd (0: nekad)',
 };

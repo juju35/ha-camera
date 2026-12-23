@@ -203,4 +203,9 @@ export default {
   retry: 'Poskusi znova',
   close: 'Zapri',
   fullscreen: 'Celozaslonski način',
+  ed_fullscreen_quality: 'Kakovost v celozaslonskem načinu',
+  ed_fullscreen_quality_helper: 'Tok kamere v celozaslonskem načinu; kakovost v mreži se ne spremeni',
+  ed_fullscreen_same: 'Kot v mreži',
+  ed_overlay_timeout: 'Skrij gumbe po',
+  ed_overlay_timeout_helper: 'Sekunde brez dotika ali premika miške, preden ime in gumbi na sliki izginejo (0: nikoli)',
 };

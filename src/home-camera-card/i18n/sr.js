@@ -203,4 +203,9 @@ export default {
   retry: 'Покушај поново',
   close: 'Затвори',
   fullscreen: 'Цео екран',
+  ed_fullscreen_quality: 'Квалитет преко целог екрана',
+  ed_fullscreen_quality_helper: 'Ток камере преко целог екрана; квалитет у мрежи остаје исти',
+  ed_fullscreen_same: 'Као у мрежи',
+  ed_overlay_timeout: 'Сакриј контроле после',
+  ed_overlay_timeout_helper: 'Секунде без додира и померања миша док се назив и дугмад на слици не сакрију (0: никад)',
 };

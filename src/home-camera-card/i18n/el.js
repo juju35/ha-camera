@@ -203,4 +203,9 @@ export default {
   retry: 'Επανάληψη',
   close: 'Κλείσιμο',
   fullscreen: 'Πλήρης οθόνη',
+  ed_fullscreen_quality: 'Ποιότητα σε πλήρη οθόνη',
+  ed_fullscreen_quality_helper: 'Η ροή μιας κάμερας σε πλήρη οθόνη· η ποιότητα στο πλέγμα δεν αλλάζει',
+  ed_fullscreen_same: 'Όπως στο πλέγμα',
+  ed_overlay_timeout: 'Απόκρυψη χειριστηρίων μετά από',
+  ed_overlay_timeout_helper: 'Δευτερόλεπτα χωρίς άγγιγμα ή κίνηση ποντικιού πριν σβήσουν το όνομα και τα κουμπιά στην εικόνα (0: ποτέ)',
 };

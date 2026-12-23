@@ -203,4 +203,9 @@ export default {
   retry: 'Ponów',
   close: 'Zamknij',
   fullscreen: 'Pełny ekran',
+  ed_fullscreen_quality: 'Jakość na pełnym ekranie',
+  ed_fullscreen_quality_helper: 'Strumień kamery na pełnym ekranie; jakość w siatce się nie zmienia',
+  ed_fullscreen_same: 'Jak w siatce',
+  ed_overlay_timeout: 'Ukryj elementy sterujące po',
+  ed_overlay_timeout_helper: 'Sekundy bez dotyku i ruchu myszy, po których nazwa i przyciski na obrazie znikają (0: nigdy)',
 };

@@ -203,4 +203,9 @@ export default {
   retry: 'Повторити',
   close: 'Закрити',
   fullscreen: 'Повний екран',
+  ed_fullscreen_quality: 'Якість на весь екран',
+  ed_fullscreen_quality_helper: 'Потік камери на весь екран; якість у сітці не змінюється',
+  ed_fullscreen_same: 'Як у сітці',
+  ed_overlay_timeout: 'Ховати елементи через',
+  ed_overlay_timeout_helper: 'Секунди без дотиків і рухів миші, після яких назва й кнопки на зображенні зникають (0: ніколи)',
 };

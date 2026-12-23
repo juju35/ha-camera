@@ -203,4 +203,9 @@ export default {
   retry: 'Retry',
   close: 'Close',
   fullscreen: 'Fullscreen',
+  ed_fullscreen_quality: 'Fullscreen quality',
+  ed_fullscreen_quality_helper: 'The stream of a camera in fullscreen; HD / SD in the grid stays as chosen',
+  ed_fullscreen_same: 'As in the grid',
+  ed_overlay_timeout: 'Hide the controls after',
+  ed_overlay_timeout_helper: 'Seconds without a touch or a mouse move before the name and buttons over an image fade out (0: never)',
 };

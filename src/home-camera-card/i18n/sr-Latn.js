@@ -203,4 +203,9 @@ export default {
   retry: 'Pokušaj ponovo',
   close: 'Zatvori',
   fullscreen: 'Ceo ekran',
+  ed_fullscreen_quality: 'Kvalitet preko celog ekrana',
+  ed_fullscreen_quality_helper: 'Tok kamere preko celog ekrana; kvalitet u mreži ostaje isti',
+  ed_fullscreen_same: 'Kao u mreži',
+  ed_overlay_timeout: 'Sakrij kontrole posle',
+  ed_overlay_timeout_helper: 'Sekunde bez dodira i pomeranja miša dok se naziv i dugmad na slici ne sakriju (0: nikad)',
 };

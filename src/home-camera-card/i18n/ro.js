@@ -203,4 +203,9 @@ export default {
   retry: 'Reîncearcă',
   close: 'Închide',
   fullscreen: 'Ecran complet',
+  ed_fullscreen_quality: 'Calitate pe ecran complet',
+  ed_fullscreen_quality_helper: 'Fluxul unei camere pe ecran complet; calitatea din grilă nu se schimbă',
+  ed_fullscreen_same: 'Ca în grilă',
+  ed_overlay_timeout: 'Ascunde comenzile după',
+  ed_overlay_timeout_helper: 'Secunde fără atingere sau mișcare a mouse-ului până când numele și butoanele de pe imagine dispar (0: niciodată)',
 };
