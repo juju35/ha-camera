@@ -1496,6 +1496,11 @@ export class HomeCameraCard extends HTMLElement {
         badge.hidden = k === 1;
         badge.textContent = `${k.toLocaleString(this._lang(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}×`;
       },
+      // Not a tap followed by a fullscreen under the finger
+      gesture: () => {
+        clearTimeout(tile._tap);
+        tile._tap = null;
+      },
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -2417,7 +2422,6 @@ export class HomeCameraCard extends HTMLElement {
       ':is(.tile:fullscreen, .tile.pseudo)::after { display: none; }' +
       '.open { position: absolute; inset: 0; outline: none; border-radius: inherit; -webkit-tap-highlight-color: transparent; }' +
       '.open:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4); }' +
-      // A tap on the image puts it fullscreen, a second tap brings it back.
       // Zoomed: the player alone is scaled, under the buttons. One finger scrolls the page until then.
       '.tile { touch-action: pan-x pan-y; }' +
       '.tile.zoomed { touch-action: none; }' +
@@ -2425,6 +2429,7 @@ export class HomeCameraCard extends HTMLElement {
       '.tile > hc-camera-stream { transform-origin: 0 0; }' +
       '.tile.zoom-ease > hc-camera-stream { transition: transform 0.2s ease-out; }' +
       '@media (prefers-reduced-motion: reduce) { .tile.zoom-ease > hc-camera-stream { transition: none; } }' +
+      // A tap on the image puts it fullscreen, a second tap brings it back.
       '.open { cursor: zoom-in; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .open { cursor: zoom-out; }' +
       '.tile.zoomed .open { cursor: grab; }' +

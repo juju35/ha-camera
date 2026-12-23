@@ -9,12 +9,14 @@ export const HC_DOUBLE_TAP_MS = 280;
 export const HC_ZOOM_SLOP = 8;
 
 export class HcTileZoom {
-  // `full()`: the tile is fullscreen (the wheel zooms there); `changed(k)`: the zoom changed
-  constructor(tile, stream, { full, changed }) {
+  // `full()`: the tile is fullscreen (the wheel zooms there); `changed(k)`: the zoom changed; `gesture()`: a drag or a
+  // pinch starts
+  constructor(tile, stream, { full, changed, gesture }) {
     this._tile = tile;
     this._stream = stream;
     this._full = full;
     this._changed = changed;
+    this._gesture = gesture;
     this._pts = new Map();
     this.k = 1;
     this._cx = 0.5;
@@ -60,7 +62,7 @@ export class HcTileZoom {
     }
     if (ev.button > 0 || this._pts.size > 1 || !this._on(ev)) return;
     this._pts.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
-    if (this._pts.size === 2) this.moved = true;
+    if (this._pts.size === 2) this._start();
   }
 
   _move(ev) {
@@ -71,7 +73,7 @@ export class HcTileZoom {
     if (this._pts.size === 1) {
       if (this.k === 1 || (!this.moved && Math.hypot(dx, dy) < HC_ZOOM_SLOP)) return;
       if (!this.moved) {
-        this.moved = true;
+        this._start();
         // The mouse may leave the tile while it drags
         try {
           this._tile.setPointerCapture(ev.pointerId);
@@ -91,7 +93,13 @@ export class HcTileZoom {
   }
 
   _up(ev) {
-    this._pts.delete(ev.pointerId);
+    // Left all but at its size: the whole image
+    if (this._pts.delete(ev.pointerId) && !this._pts.size && this.k > 1 && this.k < 1.05) this.reset();
+  }
+
+  _start() {
+    this.moved = true;
+    this._gesture();
   }
 
   // A trackpad pinch comes as a wheel with Ctrl; the plain wheel scrolls the page, except in fullscreen
@@ -132,7 +140,8 @@ export class HcTileZoom {
 
   _apply() {
     const { style } = this._stream;
-    const on = this.k > 1.01;
+    // From the first move on: a slow pinch goes by less than 1 % at a time
+    const on = this.k > 1;
     if (on !== !!this._shown) {
       this._shown = on;
       this._tile.classList.toggle('zoomed', on);

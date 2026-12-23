@@ -324,6 +324,35 @@ test("zoom: two fingers pinch, one finger still scrolls the page until then; tra
   }
 });
 
+test("zoom: a slow pinch zooms too, and a gesture right after a tap cancels that tap (#145)", async () => {
+  const r = await mountZoom();
+  const fire = (type, id, x, y) =>
+    page.evaluate(
+      ([type, pointerId, clientX, clientY]) =>
+        tiles()[0]
+          .querySelector(".open")
+          .dispatchEvent(new PointerEvent(type, { pointerId, clientX, clientY, pointerType: "touch", isPrimary: pointerId === 11, bubbles: true, composed: true })),
+      [type, id, x, y],
+    );
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  // Less than 1 % further apart at each move
+  await fire("pointerdown", 11, cx - 60, cy);
+  await fire("pointerdown", 12, cx + 60, cy);
+  for (let i = 1; i <= 60; i++) await fire("pointermove", 12, cx + 60 + i, cy);
+  assert.ok(Math.abs((await zoomOf()).k - 1.5) < 0.02, String((await zoomOf()).k));
+  await fire("pointerup", 12, cx + 120, cy);
+  await fire("pointerup", 11, cx - 60, cy);
+  // A tap, then a drag at once: no fullscreen under the drag
+  await page.mouse.click(cx, cy);
+  await page.mouse.move(cx + 5, cy);
+  await page.mouse.down();
+  await page.mouse.move(cx - 60, cy, { steps: 4 });
+  await page.waitForTimeout(400);
+  assert.equal((await zoomOf()).full, false);
+  await page.mouse.up();
+  await unmountZoom();
+});
+
 test("in fullscreen: image fitted, arrows shown, exit button instead of details, a tap exits", async () => {
   const r = await page.evaluate(() => {
     mount(CAMS);
