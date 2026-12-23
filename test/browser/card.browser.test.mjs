@@ -449,6 +449,66 @@ test("fullscreen_quality: the other stream in fullscreen and back, sound kept; a
   await unmountZoom();
 });
 
+test("HD / SD in fullscreen: that camera alone, sound kept, the grid's again on the way out (#148)", async () => {
+  await mountZoom();
+  const r = await page.evaluate(() => {
+    const out = {};
+    const quality = st("select.c_stream_quality", "sd");
+    const give = () => {
+      const h = makeHass({ ...baseStates(), "select.c_stream_quality": { ...quality } });
+      for (const id of ["camera.c", "select.c_stream_quality"]) h.entities[id] = { entity_id: id, device_id: "c" };
+      h.callService = (domain, service, data) => calls.push([data.entity_id, data.option]);
+      el.hass = h;
+    };
+    mount([]);
+    el.setConfig({ cameras: ["camera.a_hd_stream", "camera.b_hd_stream", "camera.c"], sd_option: "SD", quality_entity: "input_select.none" });
+    give();
+    const [a, b, c] = tiles();
+    a._audio = true;
+    a._stream.muted = false;
+    const play = () => a._stream.stateObj?.entity_id;
+    const on = (t) => t.querySelector(".fq.on")?.dataset.q || null;
+    out.grid = [play(), !!a.querySelector(".fullq")];
+    el._toggleFullscreen(a);
+    out.full = [play(), on(a)];
+    a.querySelector('.fq[data-q="sd"]').click();
+    out.sd = [play(), on(a), a._stream.muted, a.classList.contains("pseudo")];
+    el._toggleFullscreen(a);
+    out.back = [play(), a._stream.muted, !!a.querySelector(".fullq")];
+    // Nothing to choose: no switch
+    el._toggleFullscreen(b);
+    out.none = !!b.querySelector(".fullq");
+    el._toggleFullscreen(b);
+    // Its own select: set, then put back
+    calls.length = 0;
+    el._toggleFullscreen(c);
+    out.select = on(c);
+    c.querySelector('.fq[data-q="hd"]').click();
+    quality.state = "hd";
+    give();
+    out.picked = on(c);
+    el._toggleFullscreen(c);
+    out.calls = [...calls];
+    el.setConfig({ cameras: ["camera.a_hd_stream"], hide_overlay: ["quality"] });
+    el._toggleFullscreen(tiles()[0]);
+    out.hidden = !!tiles()[0].querySelector(".fullq");
+    el._toggleFullscreen(tiles()[0]);
+    return out;
+  });
+  assert.deepEqual(r, {
+    grid: ["camera.a_hd_stream", false],
+    full: ["camera.a_hd_stream", "hd"],
+    sd: ["camera.a_sd_stream", "sd", false, true],
+    back: ["camera.a_hd_stream", false, false],
+    none: false,
+    select: "sd",
+    picked: "hd",
+    calls: [["select.c_stream_quality", "hd"], ["select.c_stream_quality", "sd"]],
+    hidden: false,
+  });
+  await unmountZoom();
+});
+
 test("overlay_timeout: the controls fade out and come back; a finger's first tap only brings them back (#149)", async () => {
   const context = await browser.newContext({ hasTouch: true, viewport: { width: 400, height: 500 } });
   const phone = await context.newPage();
