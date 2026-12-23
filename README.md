@@ -443,7 +443,7 @@ The sources of the card and the panel are ES modules under `src/home-camera-card
 
 1. Bump the version in `manifest.json`, `const.py`, the card (`HOME_CAMERA_CARD_VERSION` in `src/home-camera-card/version.js`), the panel (`HOME_CAMERA_PANEL_VERSION` in `src/home-camera-panel/version.js`) and `package.json`
 2. Add a `## <version>` section at the top of [CHANGELOG.md](https://github.com/juju35/ha-camera/blob/main/CHANGELOG.md)
-3. Push to `main`: the **Release** workflow splits the card's translations, builds `home_camera.zip`, creates the tag and the GitHub release with the changelog section as notes
+3. Merge to `main`, then run the **Release** workflow by hand (`gh workflow run release.yml`): it splits the card's translations, builds `home_camera.zip`, creates the tag and the GitHub release with the changelog section as notes
 
 ## Translations
 
