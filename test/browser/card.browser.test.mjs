@@ -362,6 +362,29 @@ test("zoom: a slow pinch zooms too, and a gesture right after a tap cancels that
   await unmountZoom();
 });
 
+test("zoom: let go outside the image, it does not follow the mouse; Escape after a tap leaves fullscreen for good", async () => {
+  const r = await mountZoom();
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  await page.mouse.dblclick(cx, cy);
+  await page.waitForTimeout(350);
+  await page.mouse.move(r.x + 3, cy);
+  await page.mouse.down();
+  await page.mouse.move(Math.max(0, r.x - 7), cy + r.h, { steps: 1 });
+  await page.mouse.up();
+  const before = await zoomOf();
+  await page.mouse.move(cx, cy);
+  await page.mouse.move(cx + 80, cy + 20, { steps: 4 });
+  assert.deepEqual(await zoomOf(), before);
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(350);
+  assert.equal((await zoomOf()).full, true);
+  await page.mouse.click(300, 300);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  assert.equal((await zoomOf()).full, false);
+  await unmountZoom();
+});
+
 test("in fullscreen: image fitted, arrows shown, exit button instead of details, a tap exits", async () => {
   const r = await page.evaluate(() => {
     mount(CAMS);

@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.25.1 - 2026-12-23
+
+### Fixes
+- Zoom: an image pressed near its edge, with the mouse let go outside, no longer follows the mouse once it is back over it.
+- Fullscreen: Escape right after a tap on the image leaves fullscreen for good; the tap no longer opens it again.
+
 ## 4.25.0 - 2026-12-23
 
 ### Features
