@@ -242,7 +242,7 @@ test("zoom: a double tap zooms in on the point and back, a drag moves the image,
   await page.mouse.click(300, 300);
   await page.waitForTimeout(350);
   z = await zoomOf();
-  assert.deepEqual([z.full, z.covered], [false, true]);
+  assert.deepEqual([z.full, z.k], [false, 1], "left: the whole image");
   assert.equal(await page.evaluate(() => window.__connects), start, "the stream goes on");
   // The card leaving the page: back to the whole image
   await page.evaluate(() => {
@@ -359,6 +359,30 @@ test("zoom: a slow pinch zooms too, and a gesture right after a tap cancels that
   await page.waitForTimeout(400);
   assert.equal((await zoomOf()).full, false);
   await page.mouse.up();
+  await unmountZoom();
+});
+
+test("zoom: let go outside the image, it does not follow the mouse; Escape after a tap leaves fullscreen for good", async () => {
+  const r = await mountZoom();
+  const [cx, cy] = [r.x + r.w / 2, r.y + r.h / 2];
+  await page.mouse.dblclick(cx, cy);
+  await page.waitForTimeout(350);
+  await page.mouse.move(r.x + 3, cy);
+  await page.mouse.down();
+  await page.mouse.move(Math.max(0, r.x - 7), cy + r.h, { steps: 1 });
+  await page.mouse.up();
+  const before = await zoomOf();
+  await page.mouse.move(cx, cy);
+  await page.mouse.move(cx + 80, cy + 20, { steps: 4 });
+  assert.deepEqual(await zoomOf(), before);
+  await page.mouse.click(cx, cy);
+  await page.waitForTimeout(350);
+  const full = await zoomOf();
+  assert.deepEqual([full.full, full.k, full.badge], [true, 1, ""], "fullscreen from a zoomed tile: the whole image");
+  await page.mouse.click(300, 300);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(350);
+  assert.equal((await zoomOf()).full, false);
   await unmountZoom();
 });
 

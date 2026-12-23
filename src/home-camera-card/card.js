@@ -1828,6 +1828,11 @@ export class HomeCameraCard extends HTMLElement {
 
   _fullscreenChanged(tile) {
     const on = this._fullscreen(tile);
+    // Escape or the button right after a tap: that tap does not turn it round again
+    clearTimeout(tile._tap);
+    tile._tap = null;
+    // Fullscreen, in and out, starts from the whole image
+    tile._zoom.reset();
     this._keepAwake(on);
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
     tile.classList.remove('ptz-open');
