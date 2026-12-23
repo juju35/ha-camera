@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.27.0 - 2026-12-23
 
 ### Features
 - **Recordings on a timeline**, under the grid of the cards and in a new Recordings tab of the panel: the 24 hours of the day with a block per recording, a tap playing that moment, and the recordings side by side; previous and next day, play / pause, position, speed, zoom, sound, picture, download, fullscreen, back to live, and favourites kept with the Home Assistant user (#151).
