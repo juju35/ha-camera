@@ -627,8 +627,7 @@ export class HomeCameraCard extends HTMLElement {
     this._fitScene();
   }
 
-  // The header's picture fades in right of its text, never as far as its camera (over the garage door, it hangs further
-  // left than in the other places).
+  // The header's picture fades in right of its text, never as far as its camera.
   _fitScene() {
     const banner = this.shadowRoot?.querySelector?.('.head > .banner');
     const box = banner?.querySelector('.hc-scene')?.getBoundingClientRect?.();
@@ -636,10 +635,9 @@ export class HomeCameraCard extends HTMLElement {
     // A line's text, not its box: the summary's runs the whole row
     const right = (n) => Math.min(n.getBoundingClientRect().right, n.getBoundingClientRect().left + (n.matches('.name, .summary') ? hcTextWidth(n) : Infinity));
     const end = Math.max(0, ...[...banner.querySelectorAll('.titles :is(.name, .stpill, .summary, .seg)')].map(right));
-    const most = banner.classList.contains('s-garage') ? 0.36 : 0.49;
-    const from = Math.round(Math.min(Math.max(end - box.left - 6, 0), box.width * most));
-    banner.style.setProperty('--hc-f0', `${from}px`);
-    banner.style.setProperty('--hc-f1', `${from + Math.round(box.width * 0.15)}px`);
+    const to = Math.round(Math.min(Math.max(end - box.left + 14, 34), box.width * 0.44));
+    banner.style.setProperty('--hc-f0', `${Math.max(0, to - 34)}px`);
+    banner.style.setProperty('--hc-f1', `${to}px`);
   }
 
   connectedCallback() {
@@ -1449,7 +1447,7 @@ export class HomeCameraCard extends HTMLElement {
       sub +
       `</div></div>${side}`;
     const top = banner
-      ? `<div class="banner${night ? ' night' : ''}${zoom ? ' zoomable' : ''}${side ? ' sided' : ''} s-${scene}">` +
+      ? `<div class="banner${night ? ' night' : ''}${zoom ? ' zoomable' : ''} s-${scene}">` +
         `${hcSceneSvg(state, this._uid, { scene, night, heard })}${row}</div>${zoom}</div>`
       : `${row}${zoom}</div>`;
     hcMorph(head, top + (badges ? `<div class="chips badges">${badges}</div>` : ''));

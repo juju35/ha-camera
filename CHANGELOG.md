@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.28.0 - 2026-12-24
+
+### Features
+- **The camera first** in the illustrated header, and in the panel's top bar: a large, detailed camera — a ball on its foot indoors, a bullet on its bracket outdoors — with its field of view as a beam, blue while it films, amber on a motion, over a quiet picture of its place.
+- What moves is larger and closer to the camera: someone at the gate or in the living room, the dog, the cat, the fox, the pigeon, the car, the baby asleep, awake or crying.
+- Privacy shuts the lens and shows a closed eye, an unavailable camera turns grey with a no-signal mark; the monitoring desk shows the same on its four images.
+
 ## 4.27.0 - 2026-12-23
 
 ### Features
