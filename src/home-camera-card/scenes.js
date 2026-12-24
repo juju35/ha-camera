@@ -15,8 +15,27 @@ const HC_WALLS = {
   garden: ['sky', 'lawn'],
   loggia: ['sky', 'deck'],
   garage: ['sky', 'road'],
+  neutral: ['plain', 'parquet'],
+  kitchen: ['cool', 'tiles'],
+  dining_room: ['warm', 'parquet'],
+  kids_room: ['peach', 'parquet'],
+  teen_room: ['ice', 'parquet'],
+  guest_room: ['warm', 'parquet'],
+  office: ['ice', 'parquet'],
+  hallway: ['hall', 'parquet'],
+  entryway: ['warm', 'tiles'],
+  laundry: ['aqua', 'tiles'],
+  game_room: ['peach', 'parquet'],
+  home_cinema: ['lilac', 'parquet'],
+  gym: ['aqua', 'concrete'],
+  workshop: ['hall', 'concrete'],
+  cellar: ['stone', 'concrete'],
+  attic: ['attic', 'parquet'],
+  veranda: ['sky', 'tiles'],
+  terrace: ['sky', 'deck'],
+  pool: ['sky', 'concrete'],
 };
-const HC_FLOORS = { parquet: 'mint', deck: 'azure', lawn: 'sky', road: 'road' };
+const HC_FLOORS = { parquet: 'mint', deck: 'azure', lawn: 'sky', road: 'road', tiles: 'cool', concrete: 'front' };
 const hcPalette = (scene, night) => {
   const [wall, floor] = HC_WALLS[scene];
   return scenePalette([...WALLS[wall].slice(0, 2), ...WALLS[HC_FLOORS[floor]].slice(2)], night);

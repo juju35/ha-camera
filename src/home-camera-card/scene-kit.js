@@ -78,10 +78,18 @@ export const WALLS = {
   azure: ["#deeff7", "#1b2a36", "#c08a5b", "#59402c"],
   lilac: ["#ece6fb", "#262040", "#c08a5b", "#59402c"],
   sky: ["#dbeefb", "#16233d", "#67b946", "#2c5a3f"],
+  warm: ["#f6ecdf", "#2a2521", "#c08a5b", "#59402c"],
+  cool: ["#e2f0f3", "#1f2c33", "#b4bec8", "#46505c"],
+  aqua: ["#ddf1f4", "#1a2d35", "#c08a5b", "#59402c"],
+  hall: ["#e6efe8", "#232d2b", "#b4bec8", "#46505c"],
+  stone: ["#e4e3df", "#26282d", "#98a1ab", "#4b535e"],
+  attic: ["#f4e4c9", "#2c2419", "#c08a5b", "#59402c"],
+  plain: ["#eceef2", "#23272f", "#c08a5b", "#59402c"],
+  front: ["#fbdcae", "#3a3027", "#98a1ab", "#4b535e"],
   road: ["#dbeefb", "#16233d", "#8b949e", "#434b57"],
 };
 export const SKY_WALLS = ["sky", "road"];
-const WALL_COVERS = { peach: "stripes", azure: "stripes", lilac: "stripes" };
+const WALL_COVERS = { peach: "stripes", azure: "stripes", lilac: "stripes", warm: "stripes", cool: "bricks", aqua: "bricks", hall: "stripes", stone: "bricks", attic: "boards" };
 export const band = (y, h, c) =>
   rectSvg(-1200, y, 1656, h, c);
 export const tiled = (w, h, inner, x, y, ww, hh, e = "") => {

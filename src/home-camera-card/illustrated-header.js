@@ -1,5 +1,5 @@
 // ── Illustrated header ───────────────────────────────────────────────────────
-// The banner's colours, layout and animations; the pictures (nine places, `scene`) are drawn in scenes.js: the wall and
+// The banner's colours, layout and animations; the pictures (one for each place, `scene`) are drawn in scenes.js: the wall and
 // the floor over the whole banner, at its right edge the camera, large and in front, and what it sees. They fade out
 // under the text.
 // state: live (red recording light, blue field of view), motion (amber field of view, who moves framed), privacy (lens

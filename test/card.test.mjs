@@ -614,11 +614,29 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
   const { hcPlaceOf, hcSceneKind } = loadCard("home-camera-card.js", ["hcPlaceOf", "hcSceneKind"]);
   const names = {
     outdoor: ["Front gate", "Portail", "Haustür außen", "Sonnette", "Дверь на улице", "Brama wjazdowa"],
-    indoor: ["Kids' room", "Küche", "Cuisine", "Office", "Badkamer", "Dining room"],
+    indoor: ["Badkamer", "Bathroom", "Any room", "Zimmer"],
+    kitchen: ["Kitchen", "Küche", "Cuisine", "Кухня"],
+    dining_room: ["Dining room", "Salle à manger", "Esszimmer"],
+    kids_room: ["Kids' room", "Chambre enfant", "Kinderzimmer", "Playroom"],
+    teen_room: ["Teen bedroom", "Chambre ado"],
+    guest_room: ["Guest room", "Chambre d'amis", "Gästezimmer"],
+    office: ["Office", "Bureau", "Büro"],
+    hallway: ["Hallway", "Couloir", "Flur", "Escalier"],
+    entryway: ["Hall d'entrée", "Foyer"],
+    laundry: ["Laundry", "Buanderie", "Waschküche"],
+    game_room: ["Games room", "Billard"],
+    home_cinema: ["Home cinema", "Heimkino"],
+    gym: ["Gym", "Salle de fitness", "Palestra"],
+    workshop: ["Workshop", "Atelier", "Werkstatt"],
+    cellar: ["Cellar", "Cave", "Basement", "Keller"],
+    attic: ["Attic", "Grenier", "Dachboden"],
+    veranda: ["Véranda", "Conservatory", "Wintergarten"],
+    terrace: ["Terrace", "Terrasse", "Patio"],
+    pool: ["Pool", "Piscine", "Schwimmbad"],
     living_room: ["Living room", "Salon", "Séjour", "Wohnzimmer", "Woonkamer", "Nappali", "Viesistaba", "Гостиная", "Вітальня", "Всекидневна", "Дневна соба", "Σαλόνι"],
     bedroom: ["Bedroom", "Chambre parents", "Schlafzimmer", "Slaapkamer", "Camera da letto", "Hálószoba", "Ložnice", "Guļamistaba", "Спальня", "Спаваћа соба", "Υπνοδωμάτιο"],
     nursery: ["Nursery", "Baby's room", "Chambre bébé", "Babyzimmer"],
-    garden: ["Garden", "Jardin", "Garten", "Terrasse", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
+    garden: ["Garden", "Jardin", "Garten", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
     loggia: ["Loggia", "Logia", "Caméra loggia", "Lodžie", "Lodžija", "Лоджия", "Лоджія", "Лођа", "Lođa", "Λότζια"],
     garage: ["Garage", "Driveway", "Allée", "Garaż", "Гараж"],
   };
@@ -648,6 +666,9 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
   assert.equal(kind([cam("camera.x", "Kitchen"), cam("camera.y", "Office"), cam("camera.z")]), "indoor");
   assert.equal(kind([cam("camera.x", "Living room"), cam("camera.y", "Bedroom")]), "indoor", "several rooms are still indoors");
   assert.equal(kind([cam("camera.x", "Bedroom"), cam("camera.y", "Garden")]), "mixed");
+  assert.equal(kind([cam("camera.x", "Garden"), cam("camera.y", "Terrace"), cam("camera.z", "Pool")]), "garden", "around the house");
+  assert.equal(kind([cam("camera.x", "Terrace"), cam("camera.y", "Kitchen")]), "mixed");
+  assert.equal(kind([cam("camera.one")], { scene: "neutral" }), "neutral");
   assert.equal(kind([cam("camera.one")], { scene: "nursery" }), "nursery");
   assert.equal(kind([cam("camera.one")], { scene: "moon" }), "garage", "an unknown scene is auto");
 });
@@ -679,6 +700,12 @@ test("every scene draws the camera in its four states, day and night, in the sam
       assert.match(offline, /hc-nosig"[^>]*><circle/, `${what}: no signal mark`);
       if (scene === "nursery") assert.match(draw("motion", "baby_cry"), /hc-cry/);
     }
+});
+
+test("every scene has a picture of its own", () => {
+  const { hcSceneSvg, HC_SCENES } = loadCard("home-camera-card.js", ["hcSceneSvg", "HC_SCENES"]);
+  const drawn = HC_SCENES.filter((s) => s !== "auto").map((scene) => hcSceneSvg("live", 7, { scene }).replace(/data-scene="[^"]*"/, ""));
+  assert.equal(new Set(drawn).size, drawn.length);
 });
 
 test("the header shows the scene of its cameras, and HD / SD after the summary", () => {
