@@ -8,23 +8,23 @@ import { SKY_WALLS, WALLS, countIds, floorSvg, mixHex, scenePalette, wallSvg } f
 const HC_WALLS = {
   outdoor: ['sky', 'road'],
   indoor: ['mint', 'parquet'],
-  living_room: ['peach', 'parquet'],
-  bedroom: ['ice', 'parquet'],
+  living_room: ['warm', 'parquet'],
+  bedroom: ['lilac', 'parquet'],
   mixed: ['azure', 'parquet'],
-  nursery: ['lilac', 'parquet'],
+  nursery: ['mint', 'parquet'],
   garden: ['sky', 'lawn'],
   loggia: ['sky', 'deck'],
   garage: ['sky', 'road'],
   neutral: ['plain', 'parquet'],
   kitchen: ['cool', 'tiles'],
-  dining_room: ['warm', 'parquet'],
+  dining_room: ['peach', 'parquet'],
   kids_room: ['peach', 'parquet'],
   teen_room: ['ice', 'parquet'],
   guest_room: ['warm', 'parquet'],
   office: ['ice', 'parquet'],
   hallway: ['hall', 'parquet'],
   entryway: ['warm', 'tiles'],
-  laundry: ['aqua', 'tiles'],
+  laundry: ['cool', 'tiles'],
   game_room: ['peach', 'parquet'],
   home_cinema: ['lilac', 'parquet'],
   gym: ['aqua', 'concrete'],
@@ -35,7 +35,7 @@ const HC_WALLS = {
   terrace: ['sky', 'deck'],
   pool: ['sky', 'concrete'],
 };
-const HC_FLOORS = { parquet: 'mint', deck: 'azure', lawn: 'sky', road: 'road', tiles: 'cool', concrete: 'front' };
+const HC_FLOORS = { parquet: 'warm', deck: 'azure', lawn: 'sky', road: 'road', tiles: 'cool', concrete: 'front' };
 const hcPalette = (scene, night) => {
   const [wall, floor] = HC_WALLS[scene];
   return scenePalette([...WALLS[wall].slice(0, 2), ...WALLS[HC_FLOORS[floor]].slice(2)], night);

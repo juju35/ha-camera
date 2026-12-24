@@ -2,37 +2,35 @@
 // The pictures of the header: a camera in front, in full colour, what it sees, and the place behind
 // ---------------------------------------------------------------------------
 import { decorSvg } from "./scene-furniture.js";
-import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg, treeSvg } from "./scene-kit.js";
-import { hcCat, hcDuck, hcFox, hcHedgehog, hcMouse, hcPigeon } from "./scene-visitors.js";
+import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg } from "./scene-kit.js";
+import { hcCat, hcDog, hcDuck, hcFox, hcHedgehog, hcMouse, hcPigeon } from "./scene-visitors.js";
 
-export const pictureSvg = (k, x, y, w = 26, h = 20, c = "#8fcb9f") =>
-  muted(k, `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#c99a68" stroke-width="1.7" rx="1"/><path d="M${x + 2} ${y + h - 2}l${w * 0.3} -${h * 0.42}l${w * 0.2} ${h * 0.2}l${w * 0.18} -${h * 0.18}l${w * 0.24} ${h * 0.4}Z" fill="${c}"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.32}" r="${h * 0.11}" fill="#ffc933"/>`, 0.45);
-
-// The furniture of each place, and how far it moves; the garden, the gate and the garage are drawn below.
+// The furniture of each place, and how far it moves; the gate and the garage are drawn below.
 const PLACE_DECOR = {
-  living_room: ["living", -4],
-  bedroom: ["bedroom", -6],
+  living_room: ["living", 0],
+  bedroom: ["bedroom", 0],
   indoor: ["none", -12],
-  nursery: ["nursery", -6],
-  loggia: ["loggia", -6],
-  kitchen: ["kitchen", -4],
-  dining_room: ["dining", -6],
-  kids_room: ["kids", -6],
-  teen_room: ["teen", -6],
-  guest_room: ["guest", -6],
-  office: ["office", -4],
-  hallway: ["hallway", -6],
-  entryway: ["entry", -4],
-  laundry: ["laundry", -4],
-  game_room: ["games", -6],
-  home_cinema: ["cinema", -6],
-  gym: ["gym", -4],
-  workshop: ["workshop", -6],
-  cellar: ["cellar", -4],
-  attic: ["attic", -6],
+  nursery: ["nursery", 0],
+  loggia: ["loggia", 0],
+  kitchen: ["kitchen", 0],
+  dining_room: ["dining", 0],
+  kids_room: ["kids", 0],
+  teen_room: ["teen", 0],
+  guest_room: ["guest", 0],
+  office: ["office", 0],
+  hallway: ["hallway", 0],
+  entryway: ["entry", 0],
+  laundry: ["laundry", 0],
+  game_room: ["games", 0],
+  home_cinema: ["cinema", 0],
+  gym: ["gym", 0],
+  workshop: ["workshop", 0],
+  cellar: ["cellar", 0],
+  attic: ["attic", 0],
   veranda: ["veranda", 0],
   terrace: ["terrace", 0],
   pool: ["pool", 0],
+  garden: ["garden", 0],
 };
 
 // What stands in each place, quiet behind the camera and what it sees.
@@ -41,10 +39,7 @@ export const placeOf = (k, p) => {
     return "";
   }
   if (p in PLACE_DECOR) {
-    return decorSvg(k, ...PLACE_DECOR[p], undefined, null) + (p === "living_room" ? pictureSvg(k, 300, 10) : "");
-  }
-  if (p === "garden") {
-    return fadedIn(seq(206, 336, 13).map((x) => muted(k, pathSvg(`M${x} 80V58h3l3 -5l3 5h3V80Z`, "#ffffff") + pathSvg(`M${x - 1} 64h14M${x - 1} 73h14`, "none", "#dfe5eb", 2.4), k(0.28, 0.45))).join("") + treeSvg(312, 80, 1.5, k), 200, 236);
+    return decorSvg(k, ...PLACE_DECOR[p], k(0.34, 0.38), null);
   }
   if (p === "outdoor") {
     return fadedIn(muted(k, [216, 322].map((x) => rectSvg(x - 4, 28, 9, 52, "#cdb48f", 0.6) + rectSvg(x - 6, 24, 13, 5, "#e3cfae", 1) + dotSvg(x + 0.5, 20, 4, "#ffe08a")).join("") + seq(8).map((i) => pathSvg(`M${230 + i * 11} 78V36l0 -4`, "none", "#3d4450", 2) + pathSvg(`M${230 + i * 11} 30l-2 4h4Z`, "#3d4450")).join("") + pathSvg("M222 42H316M222 72H316", "none", "#3d4450", 2.4), k(0.4, 0.5)), 200, 232);
@@ -59,16 +54,6 @@ export const babyInCot = (k, awake, crying) => {
   return cot + rectSvg(230, 58, 62, 12, "#8ec5f5", 5) + dotSvg(238, 56, 9, "#f3c19d") + pathSvg("M232 50q6 -7 12 0", "none", "#7a4a28", 2.6) +
     `<g class="hc-face">${face}</g>` + dotSvg(262, 59, 1.4, "#ffffff") + dotSvg(272, 63, 1.4, "#ffffff") + dotSvg(282, 60, 1.4, "#ffffff") +
     muted(k, seq(5).map((i) => rectSvg(258 + i * 11, 44, 2.4, 30, "#7fa9e6", 1)).join("") + rectSvg(212, 42, 100, 4, "#7fa9e6", 2), k(0.15, 0.25));
-};
-export const dogSvg = (x, k) => {
-  const [c, d] = ["#b5713a", "#8a5228"];
-  const l = "#d49a62";
-  return shadowSvg(x, 22, k) + pathSvg(`M${x - 20} 52q-9 -4 -8 -12`, "none", c, 5) + rectSvg(x - 21, 48, 38, 17, c, 8) +
-    pairs([-19, -11, 5, 11]).map(([i, a]) => rectSvg(x + a, 60, 5.5, 20, i % 2 ? c : d, 2)).join("") + dotSvg(x + 19, 43, 10.5, c) +
-    rectSvg(x + 20, 43, 17, 9, c, 4.5) + dotSvg(x + 36, 45.5, 2.6, "#2b2118") + pathSvg(`M${x + 13} 34q-8 4 -5 17q7 0 9 -9Z`, d) +
-    dotSvg(x + 23, 40, 1.7, "#2b2118") + rectSvg(x + 9, 50, 12, 3.4, "#e53935", 1.5) + dotSvg(x + 15, 55, 2.2, "#ffd257") +
-    pathSvg(`M${x - 14} 62q14 5 26 0`, "none", l, 3) + pathSvg(`M${x + 26} 50q5 2 9 -1`, "none", "#5f3a1c", 1.2) + dotSvg(x + 22.4, 39.4, 0.6, "#ffffff") +
-    [-19, -11, 5, 11].map((a) => pathSvg(`M${x + a} 80h6`, "none", "#5f3a1c", 2)).join("") + pathSvg(`M${x - 12} 51q4 -2 8 0M${x - 2} 52q4 -2 8 0`, "none", d, 1);
 };
 export const sideCar = () =>
   pathSvg("M222 72v-10q2 -8 14 -9l14 -14q3 -3 8 -3h26q6 0 9 4l11 13q14 2 14 10v9Z", "#1e88e5") + pathSvg("M250 52l9 -9h11v9ZM274 43h9q3 0 5 2l6 7h-20Z", "#d8effc") +
@@ -167,14 +152,14 @@ export const stateMark = (k, st, x, y) => {
 // Who is seen in each place: what is drawn (`up`: something moves), how far right, what the detection frames. `still`: there
 // without a motion too (a pet at home, the parked car).
 const walker = (c, h = 54, hair = undefined) => ({ draw: (k) => personSvg(262, k, c, h, undefined, hair), frame: [238, 74 - h, 286, 78] });
-const DOG = { draw: (k) => dogSvg(256, k), dx: 22, frame: [218, 26, 300, 79], still: true };
-const CAT = { draw: (_k, up) => hcCat(258, 80, 1.75, up), frame: [224, 32, 292, 80], still: true };
+const DOG = { draw: () => hcDog(258, 80, 1.05), dx: 22, frame: [230, 24, 290, 82], still: true };
+const CAT = { draw: (_k, up) => hcCat(258, 80, 1, up), frame: [234, 24, 288, 82], still: true };
 const VISITORS = {
   indoor: DOG,
   bedroom: CAT,
   garage: { draw: () => sideCar(), dx: 6, frame: [214, 28, 326, 79], still: true },
-  garden: { draw: () => hcFox(262, 80, 1.6), dx: 20, frame: [222, 34, 306, 80] },
-  loggia: { draw: () => hcPigeon(262, 80, 1.7), frame: [230, 36, 298, 80] },
+  garden: { draw: () => hcFox(258, 80, 1), dx: 20, frame: [234, 22, 294, 82] },
+  loggia: { draw: () => hcPigeon(258, 80, 1), frame: [230, 38, 294, 82] },
   kitchen: DOG,
   dining_room: CAT,
   kids_room: walker("#e2574c", 42, "#a9713a"),
@@ -187,11 +172,11 @@ const VISITORS = {
   home_cinema: DOG,
   gym: walker("#12a594"),
   workshop: walker("#d9822b"),
-  cellar: { draw: () => hcMouse(266, 80, 1.7), frame: [226, 46, 304, 80] },
+  cellar: { draw: () => hcMouse(260, 80, 0.9), frame: [234, 38, 286, 82] },
   attic: CAT,
   veranda: CAT,
-  terrace: { draw: () => hcHedgehog(262, 80, 1.7), frame: [228, 42, 298, 80] },
-  pool: { draw: () => hcDuck(262, 80, 1.7), frame: [230, 36, 298, 80] },
+  terrace: { draw: () => hcHedgehog(260, 80, 1), frame: [232, 36, 288, 82] },
+  pool: { draw: () => hcDuck(260, 80, 1.05), frame: [226, 34, 292, 82] },
 };
 const PASSER_BY = walker("#ef6c1a");
 // The places filmed by the outdoor camera; the ball on its foot everywhere else.

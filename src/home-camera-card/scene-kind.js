@@ -11,13 +11,13 @@ export const HC_SCENES = ['auto', 'outdoor', 'indoor', 'living_room', 'bedroom',
 const HC_PLACE_WORDS = {
   nursery:
     'nursery baby babies newborn crib cot$ bebe bebi berceau neonat cameretta cuna$ bercario niemowl wieg$ csecsemo miminko kojen dojcen dojenc beba$ бебе беба$ бебета младен малыш немовл μωρ βρεφ',
-  loggia: 'loggia logia loggja lodzia lodzie lodzij loda$ loza$ lođ lozsa лодж лођ λοτζ',
+  loggia: 'loggia logia loggja lodzia lodzie lodzij loda$ loza$ lođ lozsa лодж лођ λοτζ balcon balkon varanda altan$ altanen$ erkely балкон μπαλκον',
   garage:
     'garage garaz garaj garasj garaj гараж γκαραζ carport driveway car$ cars$ allee auffahrt einfahrt oprit parking parkplatz parcheggio parkering parkir parcare parkov podjazd uppfart indkorsel vjezd prijezd паркин παρκινγκ',
   garden:
     'garden jardin garten giardin tuin jardim ogrod tradgard have$ haven$ gradin zahrad kert$ kerti vrt$ vrta$ darz basta$ basti$ градин сад$ сада$ саду$ сад башт κηπ backyard yard$ lawn pelouse potager greenhouse serre$ gewachshaus shed$ abri$ schuppen chicken poulailler',
   outdoor:
-    'outdoor outside exterior exterieur exterio extern aussen esterno estern buiten zewn udenfor utomhus utvendig vonkajs venkov zunaj zunanj kulter spolj arpus вън улиц вулиц двор двір спољ εξωτ facade fassad fasad street$ rue$ strasse$ road$ porch front entrance portail portillon portal$ portao portone cancell gate$ gates$ tor$ hoftor poort brama$ poarta kapu$ brana$ kapij varti ворот калит порта$ πυλ doorbell sonnette klingel perron balcon balkon balcony balkong балкон μπαλκον cour$ hof$ courtyard eingang haustur roof toit dach$',
+    'outdoor outside exterior exterieur exterio extern aussen esterno estern buiten zewn udenfor utomhus utvendig vonkajs venkov zunaj zunanj kulter spolj arpus вън улиц вулиц двор двір спољ εξωτ facade fassad fasad street$ rue$ strasse$ road$ porch front entrance portail portillon portal$ portao portone cancell gate$ gates$ tor$ hoftor poort brama$ poarta kapu$ brana$ kapij varti ворот калит порта$ πυλ doorbell sonnette klingel perron cour$ hof$ courtyard eingang haustur roof toit dach$',
   teen_room: 'teen ado$ ados$ adolesc jugendzimmer tiener nastolat tinejdz tonar kamasz подрост підлітк тийнейдж тинејдж εφηβ',
   kids_room: 'kids kid$ child enfant kinder playroom ninos bambin crianc dzieci copii bornevaer barnrum gyerek detsk otrosk decij decja bernu детск дитяч дечј παιδικ',
   guest_room: 'guest amis$ ami$ invites gast$ gaste logeer huesped invitados ospiti hospedes goscin oaspet gaestevaer gastrum vendeg hostovsk gostinsk viesu$ гостев гостьов гостинск ξενων',
