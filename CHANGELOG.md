@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.29.1 - 2026-12-24
+
+### Fixes
+- `scene: auto`: a camera on a balcony shows the loggia in the illustrated header, instead of the gate of `outdoor`.
+
 ## 4.29.0 - 2026-12-24
 
 ### Features

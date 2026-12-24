@@ -637,7 +637,7 @@ test("scene: auto picks the place from the cameras' names, areas and baby crying
     bedroom: ["Bedroom", "Chambre parents", "Schlafzimmer", "Slaapkamer", "Camera da letto", "Hálószoba", "Ložnice", "Guļamistaba", "Спальня", "Спаваћа соба", "Υπνοδωμάτιο"],
     nursery: ["Nursery", "Baby's room", "Chambre bébé", "Babyzimmer"],
     garden: ["Garden", "Jardin", "Garten", "Ogród", "Zahrada", "Garden gate", "Κήπος"],
-    loggia: ["Loggia", "Logia", "Caméra loggia", "Lodžie", "Lodžija", "Лоджия", "Лоджія", "Лођа", "Lođa", "Λότζια"],
+    loggia: ["Loggia", "Logia", "Caméra loggia", "Lodžie", "Lodžija", "Лоджия", "Лоджія", "Лођа", "Lođa", "Λότζια", "Balcony", "Balcon", "Balkon", "Varanda", "Балкон", "Μπαλκόνι"],
     garage: ["Garage", "Driveway", "Allée", "Garaż", "Гараж"],
   };
   for (const [kind, list] of Object.entries(names)) for (const name of list) assert.equal(hcPlaceOf(name), kind, name);
