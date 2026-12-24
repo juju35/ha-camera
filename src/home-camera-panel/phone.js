@@ -48,6 +48,6 @@ export const HOME_CAMERA_PHONE_CSS = `
   :host([ph-tall]) .toolbar { height:calc(118px + var(--ph-t,0px)); }
   :host([ph-tall]) .toolbar .bhead { bottom:48px; }
   :host([ph-tall]) .toolbar .tacts { top:calc(var(--ph-t,0px) + 18px); }
-  :host([ph-tall]) .toolbar .hc-scene { display:block; --hc-w:180px; right:calc(var(--ph-r,0px) - 12px); height:58px; }
+  :host([ph-tall]) .toolbar .hc-scene { display:block; --hc-k:.72; right:var(--ph-r,0px); }
   :host([bare]) .toolbar { height:44px; margin:0; }
 `;

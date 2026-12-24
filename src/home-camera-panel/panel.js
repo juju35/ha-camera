@@ -40,8 +40,8 @@ export class HomeCameraPanel extends HTMLElement {
        night), as on the ENT ONE panel — title and status, how many cameras are live, HD / SD and the integration */
     .toolbar { position:relative; height:90px; overflow:hidden; background:#f2efe9; color:#1f2328; --hcp-muted:#5d6670; }
     .toolbar.night { background:#2a2b33; color:#fff; --hcp-muted:rgba(255,255,255,.78); }
-    .toolbar .hc-scene { --hc-w:min(230px, 36%); --hc-fr:11%; right:calc(var(--tb-acts, 150px) - 14px); }
-    .toolbar .bhead { right:calc(min(216px, 36% - 14px) + var(--tb-acts, 150px)); padding:0 8px; }
+    .toolbar .hc-scene { right:calc(var(--tb-acts, 150px) - 34px); }
+    .toolbar .bhead { right:calc(150px + var(--tb-acts, 150px)); padding:0 8px; }
     .toolbar .bhead ha-menu-button { flex:none; color:inherit; }
     .toolbar .bname { font-size:20px; }
     .toolbar .bicon.motion, .toolbar .stpill.motion { --c:var(--warning-color, #ffa600); }

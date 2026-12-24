@@ -1,1 +1,1 @@
-export const HOME_CAMERA_CARD_VERSION = '4.27.0';
+export const HOME_CAMERA_CARD_VERSION = '4.28.0';
