@@ -3,27 +3,45 @@
 // ---------------------------------------------------------------------------
 import { decorSvg } from "./scene-furniture.js";
 import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg, treeSvg } from "./scene-kit.js";
-import { hcCat, hcFox, hcPigeon } from "./scene-visitors.js";
+import { hcCat, hcDuck, hcFox, hcHedgehog, hcMouse, hcPigeon } from "./scene-visitors.js";
 
 export const pictureSvg = (k, x, y, w = 26, h = 20, c = "#8fcb9f") =>
   muted(k, `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#c99a68" stroke-width="1.7" rx="1"/><path d="M${x + 2} ${y + h - 2}l${w * 0.3} -${h * 0.42}l${w * 0.2} ${h * 0.2}l${w * 0.18} -${h * 0.18}l${w * 0.24} ${h * 0.4}Z" fill="${c}"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.32}" r="${h * 0.11}" fill="#ffc933"/>`, 0.45);
 
+// The furniture of each place, and how far it moves; the garden, the gate and the garage are drawn below.
+const PLACE_DECOR = {
+  living_room: ["living", -4],
+  bedroom: ["bedroom", -6],
+  indoor: ["none", -12],
+  nursery: ["nursery", -6],
+  loggia: ["loggia", -6],
+  kitchen: ["kitchen", -4],
+  dining_room: ["dining", -6],
+  kids_room: ["kids", -6],
+  teen_room: ["teen", -6],
+  guest_room: ["guest", -6],
+  office: ["office", -4],
+  hallway: ["hallway", -6],
+  entryway: ["entry", -4],
+  laundry: ["laundry", -4],
+  game_room: ["games", -6],
+  home_cinema: ["cinema", -6],
+  gym: ["gym", -4],
+  workshop: ["workshop", -6],
+  cellar: ["cellar", -4],
+  attic: ["attic", -6],
+  veranda: ["veranda", 0],
+  terrace: ["terrace", 0],
+  pool: ["pool", 0],
+};
+
 // What stands in each place, quiet behind the camera and what it sees.
 export const placeOf = (k, p) => {
-  if (p === "living_room") {
-    return decorSvg(k, "living", -4, undefined, null) + pictureSvg(k, 300, 10);
+  if (p === "neutral") {
+    return "";
   }
-  if (p === "bedroom") {
-    return decorSvg(k, "bedroom", -6, undefined, null);
-  }
-  if (p === "indoor") {
-    return decorSvg(k, "none", -12, undefined, null);
-  }
-  if (p === "nursery") {
-    return decorSvg(k, "kids", -6, undefined, null);
-  }
-  if (p === "loggia") {
-    return decorSvg(k, "loggia", -6, undefined, null);
+  if (p in PLACE_DECOR) {
+    return decorSvg(k, ...PLACE_DECOR[p], undefined, null) + (p === "living_room" ? pictureSvg(k, 300, 10) : "");
   }
   if (p === "garden") {
     return fadedIn(seq(206, 336, 13).map((x) => muted(k, pathSvg(`M${x} 80V58h3l3 -5l3 5h3V80Z`, "#ffffff") + pathSvg(`M${x - 1} 64h14M${x - 1} 73h14`, "none", "#dfe5eb", 2.4), k(0.28, 0.45))).join("") + treeSvg(312, 80, 1.5, k), 200, 236);
@@ -146,11 +164,43 @@ export const stateMark = (k, st, x, y) => {
     "</g>";
 };
 
+// Who is seen in each place: what is drawn (`up`: something moves), how far right, what the detection frames. `still`: there
+// without a motion too (a pet at home, the parked car).
+const walker = (c, h = 54, hair = undefined) => ({ draw: (k) => personSvg(262, k, c, h, undefined, hair), frame: [238, 74 - h, 286, 78] });
+const DOG = { draw: (k) => dogSvg(256, k), dx: 22, frame: [218, 26, 300, 79], still: true };
+const CAT = { draw: (_k, up) => hcCat(258, 80, 1.75, up), frame: [224, 32, 292, 80], still: true };
+const VISITORS = {
+  indoor: DOG,
+  bedroom: CAT,
+  garage: { draw: () => sideCar(), dx: 6, frame: [214, 28, 326, 79], still: true },
+  garden: { draw: () => hcFox(262, 80, 1.6), dx: 20, frame: [222, 34, 306, 80] },
+  loggia: { draw: () => hcPigeon(262, 80, 1.7), frame: [230, 36, 298, 80] },
+  kitchen: DOG,
+  dining_room: CAT,
+  kids_room: walker("#e2574c", 42, "#a9713a"),
+  teen_room: walker("#7f77dd", 52),
+  guest_room: CAT,
+  office: walker("#1e88e5"),
+  hallway: walker("#2f9e6e"),
+  laundry: CAT,
+  game_room: walker("#c2447a"),
+  home_cinema: DOG,
+  gym: walker("#12a594"),
+  workshop: walker("#d9822b"),
+  cellar: { draw: () => hcMouse(266, 80, 1.7), frame: [226, 46, 304, 80] },
+  attic: CAT,
+  veranda: CAT,
+  terrace: { draw: () => hcHedgehog(262, 80, 1.7), frame: [228, 42, 298, 80] },
+  pool: { draw: () => hcDuck(262, 80, 1.7), frame: [230, 36, 298, 80] },
+};
+const PASSER_BY = walker("#ef6c1a");
+// The places filmed by the outdoor camera; the ball on its foot everywhere else.
+const OUTSIDE = ["outdoor", "garden", "loggia", "garage", "terrace", "pool"];
+
 // A place and its camera: its field of view, who is there, its state.
 // What the state changes keeps a slot of its own (.hc-cone, .hc-subject…), empty when there is nothing to show.
 export const cameraScene = (k, p, st, heard) => {
-  let who, fr;
-  const inside = ["living_room", "nursery", "bedroom", "indoor"].includes(p);
+  const inside = !OUTSIDE.includes(p);
   const on = st === "live" || st === "motion";
   const moves = st === "motion";
   const [lx, ly] = inside ? [346, 36] : [337, 39];
@@ -159,41 +209,8 @@ export const cameraScene = (k, p, st, heard) => {
   let o = placeOf(k, p) + '<g class="hc-cone">' + (on ? `<linearGradient id="${i}" x1="1" y1="0" x2="0" y2="0"><stop offset="0" stop-color="${c}" stop-opacity=".75"/><stop offset=".6" stop-color="${c}" stop-opacity=".38"/><stop offset="1" stop-color="${c}" stop-opacity="0"/></linearGradient><path class="hc-fov" d="M${lx} ${ly}L206 ${ly - 22}V80H${lx - 22}Z" fill="url(#${i})"/>` : "") +
     "</g>";
   const cry = p === "nursery" && moves && heard === "baby_cry";
-  if (p === "nursery") {
-    who = babyInCot(k, moves, cry);
-    fr = [218, 38, 304, 80];
-  } else {
-    if (p === "indoor") {
-      who = dogSvg(256, k);
-      fr = [218, 26, 300, 79];
-    } else {
-      if (p === "bedroom") {
-        who = hcCat(258, 80, 1.75, moves);
-        fr = [224, 32, 292, 80];
-      } else {
-        if (p === "garage") {
-          who = sideCar();
-          fr = [214, 28, 326, 79];
-        } else {
-          if (p === "garden") {
-            who = hcFox(262, 80, 1.6);
-            fr = [222, 34, 306, 80];
-          } else {
-            if (p === "loggia") {
-              who = hcPigeon(262, 80, 1.7);
-              fr = [230, 36, 298, 80];
-            } else {
-              who = personSvg(262, k, "#ef6c1a", 54);
-              fr = [238, 20, 286, 78];
-            }
-          }
-        }
-      }
-    }
-  }
-  const still = ["nursery", "indoor", "bedroom", "garage"].includes(p);
-  const dx = ["nursery", "garage", "garden", "indoor"].includes(p) ? { nursery: 18, garage: 6, garden: 20, indoor: 22 }[p] : 27;
-  o += `<g transform="translate(${dx} 0)"><g class="hc-subject${moves && p !== "nursery" ? " hc-walker" : ""}">${still || moves ? who : ""}${moves && !cry ? framed(...fr) : ""}${cry ? `<g class="hc-cry">${pathSvg("M224 44q-6 -6 -4 -14M252 44q6 -6 4 -14M216 46q-8 -9 -5 -20M260 46q8 -9 5 -20", "none", "#ff8a00", 2.8)}</g>` : ""}</g></g>`;
+  const v = p === "nursery" ? { draw: () => babyInCot(k, moves, cry), dx: 18, frame: [218, 38, 304, 80], still: true } : (VISITORS[p] ?? PASSER_BY);
+  o += `<g transform="translate(${v.dx ?? 27} 0)"><g class="hc-subject${moves && p !== "nursery" ? " hc-walker" : ""}">${v.still || moves ? v.draw(k, moves) : ""}${moves && !cry ? framed(...v.frame) : ""}${cry ? `<g class="hc-cry">${pathSvg("M224 44q-6 -6 -4 -14M252 44q6 -6 4 -14M216 46q-8 -9 -5 -20M260 46q8 -9 5 -20", "none", "#ff8a00", 2.8)}</g>` : ""}</g></g>`;
   return o + (inside ? globeCamera(360, 34, k, st) : bulletCamera(338, 38, k, st)) + stateMark(k, st, 298, 40);
 };
 export const shelfSvg = (k, x, w) => {

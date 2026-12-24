@@ -171,6 +171,25 @@ const SCENES = [
   ["scene-garden", "Garden"],
   ["scene-loggia", "Loggia"],
   ["scene-garage", "Driveway"],
+  ["scene-kitchen", "Kitchen"],
+  ["scene-dining_room", "Dining room"],
+  ["scene-kids_room", "Kids' room"],
+  ["scene-teen_room", "Teenager's room"],
+  ["scene-guest_room", "Guest room"],
+  ["scene-office", "Office"],
+  ["scene-hallway", "Hallway"],
+  ["scene-entryway", "Entrance"],
+  ["scene-laundry", "Laundry room"],
+  ["scene-game_room", "Games room"],
+  ["scene-home_cinema", "Home cinema"],
+  ["scene-gym", "Gym"],
+  ["scene-workshop", "Workshop"],
+  ["scene-cellar", "Cellar"],
+  ["scene-attic", "Attic"],
+  ["scene-veranda", "Conservatory"],
+  ["scene-terrace", "Terrace"],
+  ["scene-pool", "Pool"],
+  ["scene-neutral", "Camera"],
   ["scene-mixed", "Cameras"],
 ].map(([file, title]) => ({
   file,
@@ -547,7 +566,7 @@ await makeGif(browser, { file: "live-dark", theme: "dark", lang: "en", hover: 0,
 // spinner runs. 2.4 s loops both hc-spin (0.8 s) and the live dot's hc-live (2.4 s) seamlessly.
 await makeGif(browser, { file: "loading", theme: "light", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
 await makeGif(browser, { file: "loading-dark", theme: "dark", lang: "en", width: 460 }, { freezeClock: true, seconds: 2.4 });
-// The nine places of the illustrated header, in motion (someone or something framed, a baby crying). 8 s: one walk there and back.
+// The places of the illustrated header, in motion (someone or something framed, a baby crying). 8 s: one walk there and back.
 for (const s of SCENES)
   for (const theme of ["light", "dark"]) await makeGif(browser, { ...s, theme, file: `${s.file}${theme === "dark" ? "-dark" : ""}` }, { fps: 10, seconds: 8 });
 await browser.close();

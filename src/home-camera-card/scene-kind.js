@@ -4,7 +4,7 @@
 // none recognised: indoors.
 import { hcSoundKind } from "./entity-discovery.js";
 
-export const HC_SCENES = ['auto', 'outdoor', 'indoor', 'living_room', 'bedroom', 'mixed', 'nursery', 'garden', 'loggia', 'garage'];
+export const HC_SCENES = ['auto', 'outdoor', 'indoor', 'living_room', 'bedroom', 'mixed', 'nursery', 'garden', 'loggia', 'garage', 'neutral', 'kitchen', 'dining_room', 'kids_room', 'teen_room', 'guest_room', 'office', 'hallway', 'entryway', 'laundry', 'game_room', 'home_cinema', 'gym', 'workshop', 'cellar', 'attic', 'veranda', 'terrace', 'pool'];
 
 // Beginnings of words, in the card's languages, without accents ("$": the whole word; "~": the end of a word). The
 // first place that matches wins: a garden gate is in the garden, the baby's room is a nursery before a bedroom.
@@ -15,15 +15,33 @@ const HC_PLACE_WORDS = {
   garage:
     'garage garaz garaj garasj garaj гараж γκαραζ carport driveway car$ cars$ allee auffahrt einfahrt oprit parking parkplatz parcheggio parkering parkir parcare parkov podjazd uppfart indkorsel vjezd prijezd паркин παρκινγκ',
   garden:
-    'garden jardin garten giardin tuin jardim ogrod tradgard have$ haven$ gradin zahrad kert$ kerti vrt$ vrta$ darz basta$ basti$ градин сад$ сада$ саду$ сад башт κηπ terrace terrass terraza terrazz terras taras teras терас τερατσ βεραντ backyard yard$ lawn patio pool piscin zwembad schwimmbad basen bazen бассейн басейн πισιν pelouse potager greenhouse serre$ gewachshaus shed$ abri$ schuppen chicken poulailler',
+    'garden jardin garten giardin tuin jardim ogrod tradgard have$ haven$ gradin zahrad kert$ kerti vrt$ vrta$ darz basta$ basti$ градин сад$ сада$ саду$ сад башт κηπ backyard yard$ lawn pelouse potager greenhouse serre$ gewachshaus shed$ abri$ schuppen chicken poulailler',
   outdoor:
     'outdoor outside exterior exterieur exterio extern aussen esterno estern buiten zewn udenfor utomhus utvendig vonkajs venkov zunaj zunanj kulter spolj arpus вън улиц вулиц двор двір спољ εξωτ facade fassad fasad street$ rue$ strasse$ road$ porch front entrance portail portillon portal$ portao portone cancell gate$ gates$ tor$ hoftor poort brama$ poarta kapu$ brana$ kapij varti ворот калит порта$ πυλ doorbell sonnette klingel perron balcon balkon balcony balkong балкон μπαλκον cour$ hof$ courtyard eingang haustur roof toit dach$',
+  teen_room: 'teen ado$ ados$ adolesc jugendzimmer tiener nastolat tinejdz tonar kamasz подрост підлітк тийнейдж тинејдж εφηβ',
+  kids_room: 'kids kid$ child enfant kinder playroom ninos bambin crianc dzieci copii bornevaer barnrum gyerek detsk otrosk decij decja bernu детск дитяч дечј παιδικ',
+  guest_room: 'guest amis$ ami$ invites gast$ gaste logeer huesped invitados ospiti hospedes goscin oaspet gaestevaer gastrum vendeg hostovsk gostinsk viesu$ гостев гостьов гостинск ξενων',
   bedroom:
     'bedroom bed$ chambre schlafz slaap dormitor quarto letto$ habitacion sypialn sovrum soverom sovevaer spaln spavac halosz loznic gulam спалн спальн спаваћ υπνοδωμ',
   living_room:
     'living lounge salon salott soggiorn sejour sala$ wohnz woonk zitk stue vardagsrum obyv dnevn nappali sufrager viesist dzivojam гостин вітальн всекидн дневн хол$ σαλον',
+  veranda: 'verand conservatory sunroom wintergarten uterum udestue werand веранд telikert',
+  pool: 'pool$ pools$ poolside piscin zwembad schwimmbad swimming basen bazen medence$ medenc basein baseins бассейн басейн базен πισιν',
+  terrace: 'terrace terrass terraza terrazz terras taras teras patio$ терас террас τερατσ βεραντ',
+  kitchen: 'kitchen cuisine kuche cocina$ cozinha cucina keuken kuchni kuchyn kuhinj kokken kok$ koket bucatar konyh virtuv кухн кујн κουζιν',
+  dining_room: 'dining manger esszimmer eetkamer comedor pranzo jantar jadaln spisestue matsal etkezo jidelna jedalen jedilnic trpezarij edamistab столов їдальн трапезар τραπεζαρ',
+  office: 'office bureau buro$ ufficio kantoor oficin$ oficina$ despacho escritorio biuro$ birou kontor irod kancel pisarn birojs офис кабинет канцелар γραφει',
+  entryway: 'entree$ vestibul foyer mudroom предверие прихож передпок',
+  hallway: 'hall$ hallway couloir flur$ corrid korid gang$ stair escalier treppe landing palier коридор ходник διαδρομ',
+  laundry: 'laundry buanderie waschk lavander wasruimte bijkeuken pralni spalator vaskerum bryggers tvattst mosokonyha pradeln pracovn pralnic vesernic вешерн перал прален пральн πλυντηρ',
+  home_cinema: 'cinema cine$ kino$ heimkino theater theatre hemmabio hjemmebiograf hazimozi кинотеатр кіно σινεμα',
+  gym: 'gym$ gimnas ginasio fitness palestra silown teretan posilovn posilnovn telovadnic edzoterem trenazier sport$ спортзал тренаж γυμναστ',
+  game_room: 'billard billiard biljart game$ games$ arcade juegos$ giochi$ jogos$ spelrum spillerum herna игров ігров',
+  workshop: 'workshop atelier werkstatt taller$ officina werkplaats warsztat vaerksted verkstad muhely dielna dilna delavnic radionic darbnic мастерск майстерн работилн εργαστηρ',
+  cellar: 'cellar cave$ basement keller cantina$ bodega kelder piwnic pivnit kaelder kallare pince$ pivnic sklep$ klet$ podrum pagrab подвал підвал мазе$ подрум υπογει κελαρ',
+  attic: 'attic grenier combles dachboden loft$ zolder soffitta desvan sotao strych padlas povala puda$ podstres tavan benini чердак горище таван σοφιτα',
   indoor:
-    'indoor inside interior interieur interno innen binnen kitchen cuisine kuche cucin keuken cocina cozinha kuch kokken kok$ bucatar konyh kuhin virtuv кухн кујн κουζιν office bureau buro$ ufficio kantoor oficin escritorio biuro birou kontor irod kancel офис кабинет γραφει hall couloir flur$ corrid korid gang$ stair escalier treppe basement cellar cave$ keller attic grenier dachboden dining manger bath kids enfant kinder playroom laundry buanderie room$ rooms$ zimmer$ ~room ~zimmer ~kamer комнат кімнат соба$ стая δωματ',
+    'indoor inside interior interieur interno innen binnen bath bain$ bains$ badkamer badezimmer room$ rooms$ zimmer$ ~room ~zimmer ~kamer комнат кімнат соба$ стая δωματ',
 };
 
 const hcPlain = (s) =>
@@ -67,7 +85,11 @@ export function hcCameraPlace(hass, cam) {
 }
 
 // Rooms of the house: several of them make an indoor scene, not a mixed one
-const HC_ROOMS = ['indoor', 'living_room', 'bedroom'];
+const HC_ROOMS = [
+  'indoor', 'living_room', 'bedroom', 'kitchen', 'dining_room', 'kids_room', 'teen_room', 'guest_room', 'office', 'hallway', 'entryway', 'laundry', 'game_room', 'home_cinema', 'gym', 'workshop', 'cellar', 'attic', 'veranda',
+];
+// Around the house: several of them make a garden
+const HC_GROUNDS = ['garden', 'terrace', 'pool'];
 
 // The scene of a header: the configured one, else the place its cameras share
 export function hcSceneKind(hass, config, cams) {
@@ -76,5 +98,6 @@ export function hcSceneKind(hass, config, cams) {
   const places = new Set((cams || []).map((cam) => hcCameraPlace(hass, cam)).filter(Boolean));
   if (!places.size) return 'indoor';
   if (places.size === 1) return [...places][0];
-  return [...places].every((place) => HC_ROOMS.includes(place)) ? 'indoor' : 'mixed';
+  const all = (list) => [...places].every((place) => list.includes(place));
+  return all(HC_ROOMS) ? 'indoor' : all(HC_GROUNDS) ? 'garden' : 'mixed';
 }

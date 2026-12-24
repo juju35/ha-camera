@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.29.0 - 2026-12-24
+
+### Features
+- **Nineteen new places** in the illustrated header and the panel's top bar (`scene`, also in the visual editor): kitchen, dining room, kids' room, teenager's room, guest room, office, hallway, entrance, laundry room, games room, home cinema, gym, workshop, cellar, attic, conservatory, terrace and pool, plus `neutral`, a plain wall behind the camera. Each has its wall, floor and furniture, by day and by night, and who the camera sees there: a mouse in the cellar, a hedgehog on the terrace, a duck by the pool…
+- `scene: auto` finds them from the cameras' names and areas. A kitchen or an office was drawn as any other room (`indoor`), a terrace or a pool as the garden: they now have their own picture. Several rooms together are still `indoor`; a garden, a terrace and a pool together, the `garden`.
+- The baby's room has a decor of its own, a mobile and the moon, instead of the kids' bunk bed.
+
 ## 4.28.0 - 2026-12-24
 
 ### Features
