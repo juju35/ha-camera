@@ -2,37 +2,35 @@
 // The pictures of the header: a camera in front, in full colour, what it sees, and the place behind
 // ---------------------------------------------------------------------------
 import { decorSvg } from "./scene-furniture.js";
-import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg, treeSvg } from "./scene-kit.js";
+import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg } from "./scene-kit.js";
 import { hcCat, hcDuck, hcFox, hcHedgehog, hcMouse, hcPigeon } from "./scene-visitors.js";
 
-export const pictureSvg = (k, x, y, w = 26, h = 20, c = "#8fcb9f") =>
-  muted(k, `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#ffffff" stroke="#c99a68" stroke-width="1.7" rx="1"/><path d="M${x + 2} ${y + h - 2}l${w * 0.3} -${h * 0.42}l${w * 0.2} ${h * 0.2}l${w * 0.18} -${h * 0.18}l${w * 0.24} ${h * 0.4}Z" fill="${c}"/><circle cx="${x + w * 0.72}" cy="${y + h * 0.32}" r="${h * 0.11}" fill="#ffc933"/>`, 0.45);
-
-// The furniture of each place, and how far it moves; the garden, the gate and the garage are drawn below.
+// The furniture of each place, and how far it moves; the gate and the garage are drawn below.
 const PLACE_DECOR = {
-  living_room: ["living", -4],
-  bedroom: ["bedroom", -6],
+  living_room: ["living", 0],
+  bedroom: ["bedroom", 0],
   indoor: ["none", -12],
-  nursery: ["nursery", -6],
-  loggia: ["loggia", -6],
-  kitchen: ["kitchen", -4],
-  dining_room: ["dining", -6],
-  kids_room: ["kids", -6],
-  teen_room: ["teen", -6],
-  guest_room: ["guest", -6],
-  office: ["office", -4],
-  hallway: ["hallway", -6],
-  entryway: ["entry", -4],
-  laundry: ["laundry", -4],
-  game_room: ["games", -6],
-  home_cinema: ["cinema", -6],
-  gym: ["gym", -4],
-  workshop: ["workshop", -6],
-  cellar: ["cellar", -4],
-  attic: ["attic", -6],
+  nursery: ["nursery", 0],
+  loggia: ["loggia", 0],
+  kitchen: ["kitchen", 0],
+  dining_room: ["dining", 0],
+  kids_room: ["kids", 0],
+  teen_room: ["teen", 0],
+  guest_room: ["guest", 0],
+  office: ["office", 0],
+  hallway: ["hallway", 0],
+  entryway: ["entry", 0],
+  laundry: ["laundry", 0],
+  game_room: ["games", 0],
+  home_cinema: ["cinema", 0],
+  gym: ["gym", 0],
+  workshop: ["workshop", 0],
+  cellar: ["cellar", 0],
+  attic: ["attic", 0],
   veranda: ["veranda", 0],
   terrace: ["terrace", 0],
   pool: ["pool", 0],
+  garden: ["garden", 0],
 };
 
 // What stands in each place, quiet behind the camera and what it sees.
@@ -41,10 +39,7 @@ export const placeOf = (k, p) => {
     return "";
   }
   if (p in PLACE_DECOR) {
-    return decorSvg(k, ...PLACE_DECOR[p], undefined, null) + (p === "living_room" ? pictureSvg(k, 300, 10) : "");
-  }
-  if (p === "garden") {
-    return fadedIn(seq(206, 336, 13).map((x) => muted(k, pathSvg(`M${x} 80V58h3l3 -5l3 5h3V80Z`, "#ffffff") + pathSvg(`M${x - 1} 64h14M${x - 1} 73h14`, "none", "#dfe5eb", 2.4), k(0.28, 0.45))).join("") + treeSvg(312, 80, 1.5, k), 200, 236);
+    return decorSvg(k, ...PLACE_DECOR[p], k(0.34, 0.38), null);
   }
   if (p === "outdoor") {
     return fadedIn(muted(k, [216, 322].map((x) => rectSvg(x - 4, 28, 9, 52, "#cdb48f", 0.6) + rectSvg(x - 6, 24, 13, 5, "#e3cfae", 1) + dotSvg(x + 0.5, 20, 4, "#ffe08a")).join("") + seq(8).map((i) => pathSvg(`M${230 + i * 11} 78V36l0 -4`, "none", "#3d4450", 2) + pathSvg(`M${230 + i * 11} 30l-2 4h4Z`, "#3d4450")).join("") + pathSvg("M222 42H316M222 72H316", "none", "#3d4450", 2.4), k(0.4, 0.5)), 200, 232);

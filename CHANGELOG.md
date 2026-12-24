@@ -1,6 +1,9 @@
 # Changelog
 
-## 4.29.1 - 2026-12-24
+## 4.30.0 - 2026-12-24
+
+### Features
+- **The same rooms everywhere**: the furniture, the wall and the floor of the illustrated header are the ones of the other cards, so that a room looks the same in every ha-* card: the purple sofa, the fitted kitchen, the billiard table, the garden shed, the whole loggia with its two armchairs…
 
 ### Fixes
 - `scene: auto`: a camera on a balcony shows the loggia in the illustrated header, instead of the gate of `outdoor`.
