@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopiowanie z kamery…',
   rec_failed: 'Nie udało się odtworzyć tego nagrania',
   rec_none: 'Brak nagrań',
+  rec_no_moment: 'Brak nagrania w tej chwili',
   rec_error: 'Nagrania niedostępne: {e}',
   cf_recordings: 'Folder nagrań',
 };

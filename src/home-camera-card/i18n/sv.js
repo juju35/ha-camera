@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopierar från kameran…',
   rec_failed: 'Inspelningen kunde inte spelas upp',
   rec_none: 'Ingen inspelning',
+  rec_no_moment: 'Ingen inspelning vid den här tidpunkten',
   rec_error: 'Inspelningar otillgängliga: {e}',
   cf_recordings: 'Mapp för inspelningar',
 };

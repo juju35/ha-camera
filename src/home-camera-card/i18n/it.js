@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Copia dalla telecamera…',
   rec_failed: 'Impossibile riprodurre questa registrazione',
   rec_none: 'Nessuna registrazione',
+  rec_no_moment: 'Nessuna registrazione in questo momento',
   rec_error: 'Registrazioni non disponibili: {e}',
   cf_recordings: 'Cartella delle registrazioni',
 };

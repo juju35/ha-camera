@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Comutați între HD și SD",
+  all_fullscreen: "Toate pe tot ecranul",
   heard_baby_cry: 'Bebelușul plânge',
   heard_bark: 'Lătrat',
   heard_meow: 'Mieunat',

@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Copying from the camera…',
   rec_failed: 'This recording could not be played',
   rec_none: 'No recording',
+  rec_no_moment: 'No recording at this time',
   rec_error: 'Recordings unavailable: {e}',
   cf_recordings: 'Recordings folder',
 };

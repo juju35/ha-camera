@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopē no kameras…',
   rec_failed: 'Šo ierakstu neizdevās atskaņot',
   rec_none: 'Nav ierakstu',
+  rec_no_moment: 'Šajā brīdī nav ieraksta',
   rec_error: 'Ieraksti nav pieejami: {e}',
   cf_recordings: 'Ierakstu mape',
 };

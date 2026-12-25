@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Pārslēgt starp HD un SD",
+  all_fullscreen: "Visas pilnekrānā",
   heard_baby_cry: 'Mazulis raud',
   heard_bark: 'Riešana',
   heard_meow: 'Ņaudēšana',

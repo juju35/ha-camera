@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Εναλλαγή μεταξύ HD και SD",
+  all_fullscreen: "Όλες σε πλήρη οθόνη",
   heard_baby_cry: 'Το μωρό κλαίει',
   heard_bark: 'Γαβγίσματα',
   heard_meow: 'Νιαουρίσματα',

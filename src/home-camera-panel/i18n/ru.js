@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Переключение между HD и SD",
+  all_fullscreen: "Все на весь экран",
   heard_baby_cry: 'Ребёнок плачет',
   heard_bark: 'Лай',
   heard_meow: 'Мяуканье',

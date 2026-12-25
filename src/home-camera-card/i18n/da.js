@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopierer fra kameraet…',
   rec_failed: 'Optagelsen kunne ikke afspilles',
   rec_none: 'Ingen optagelse',
+  rec_no_moment: 'Ingen optagelse på dette tidspunkt',
   rec_error: 'Optagelser utilgængelige: {e}',
   cf_recordings: 'Mappe til optagelser',
 };

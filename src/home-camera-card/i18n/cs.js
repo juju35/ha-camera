@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopírování z kamery…',
   rec_failed: 'Tento záznam nelze přehrát',
   rec_none: 'Žádný záznam',
+  rec_no_moment: 'V tuto chvíli není žádný záznam',
   rec_error: 'Záznamy nedostupné: {e}',
   cf_recordings: 'Složka záznamů',
 };

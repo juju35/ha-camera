@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Växla mellan HD och SD",
+  all_fullscreen: "Alla i helskärm",
   heard_baby_cry: 'Bebis gråter',
   heard_bark: 'Skällande',
   heard_meow: 'Jamande',

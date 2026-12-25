@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Wisselen tussen HD en SD",
+  all_fullscreen: "Alle op volledig scherm",
   heard_baby_cry: 'Baby huilt',
   heard_bark: 'Blaffen',
   heard_meow: 'Miauwen',

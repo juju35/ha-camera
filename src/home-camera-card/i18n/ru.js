@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Копирование с камеры…',
   rec_failed: 'Не удалось воспроизвести эту запись',
   rec_none: 'Нет записей',
+  rec_no_moment: 'Нет записи в этот момент',
   rec_error: 'Записи недоступны: {e}',
   cf_recordings: 'Папка записей',
 };

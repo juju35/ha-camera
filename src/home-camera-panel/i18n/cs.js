@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Přepnout mezi HD a SD",
+  all_fullscreen: "Všechny na celou obrazovku",
   heard_baby_cry: 'Miminko pláče',
   heard_bark: 'Štěkání',
   heard_meow: 'Mňoukání',
