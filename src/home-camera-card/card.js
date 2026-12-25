@@ -677,6 +677,8 @@ export class HomeCameraCard extends HTMLElement {
     window.addEventListener('keydown', this._onEscape);
     window.addEventListener('resize', this._onWall);
     for (const type of ['fullscreenchange', 'webkitfullscreenchange']) this.addEventListener(type, this._onWall);
+    // Taken off the page in fullscreen, then put back: no longer on the whole screen
+    this._wallChanged();
     // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
     // the card shows again. Without IntersectionObserver the card counts as always on screen.
     if (!this._observer && window.IntersectionObserver) {
@@ -1865,7 +1867,6 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
-  // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
   // Every camera at once on the whole screen (the button of the Cameras panel). Where the browser has no fullscreen
   // (iPhone), the wall covers the page.
   toggleWall() {
@@ -1926,6 +1927,7 @@ export class HomeCameraCard extends HTMLElement {
     exit.setAttribute('aria-label', label);
   }
 
+  // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
   _fullscreen(tile) {
     const root = this.shadowRoot;
     return (
@@ -1948,7 +1950,7 @@ export class HomeCameraCard extends HTMLElement {
       if (!this._overflow) this._overflow = [html.overflow, body.overflow];
       html.overflow = 'hidden';
       body.overflow = 'hidden';
-    } else if (this._overflow) {
+    } else if (this._overflow && !this._wallPseudo) {
       [html.overflow, body.overflow] = this._overflow;
       this._overflow = null;
     }

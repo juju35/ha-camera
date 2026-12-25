@@ -551,6 +551,75 @@ test("every camera at once: on the whole screen from the Cameras tab only, and t
   });
 });
 
+test("every camera at once: the page behind stays still, and nothing is lost when the panel is drawn again or comes back", async () => {
+  const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((d) => setTimeout(d, ms));
+    const cameras = ["a", "b"].map((k) => ({ camera: `camera.${k}`, name: k, recordings: `/media/${k}` }));
+    const el = await open({ admin: false, card: { cameras } });
+    const browse = async ({ type, media_content_id: id }) => {
+      if (type !== "media_source/browse_media") return { value: null };
+      if (id.endsWith("/d")) return { children: [{ title: "10-15-00_10-16-02.mp4", media_content_id: `${id}/x.mp4`, can_play: true, media_class: "video" }] };
+      return { children: [{ title: "2026-12-22", media_content_id: `${id}/d`, can_expand: true }] };
+    };
+    el.hass = { ...el._hass, callWS: browse };
+    await wait(100);
+    const out = {};
+    const wall = $("hc-camera-wall");
+    wall.requestFullscreen = wall.webkitRequestFullscreen = null;
+    document.body.style.overflow = "clip";
+    wall.toggleWall();
+    const tile = wall.shadowRoot.querySelector(".tile");
+    wall._setPseudo(tile, true);
+    wall._setPseudo(tile, false);
+    out.behind = document.body.style.overflow;
+    wall.toggleWall();
+    out.after = document.body.style.overflow;
+    document.body.style.overflow = "";
+    $("#tabbtn-recordings").click();
+    await wait(80);
+    $("hc-recordings").shadowRoot.querySelector('[data-act="all"]').click();
+    await wait(80);
+    // Moved in the page, as a panel drawn again does
+    const all = $("hc-recordings-all");
+    all._seek(500);
+    all.parentNode.replaceChildren(all);
+    await wait(50);
+    out.at = all._at;
+    // Every folder fails: said, not shown as a day without recordings
+    const none = document.createElement("hc-recordings-all");
+    document.body.append(none);
+    none.setup({ sources: [{ key: "a", title: "a", path: "p" }, { key: "b", title: "b", path: "q" }], lang: "en", t: (k, v) => k + (v ? v.e : "") });
+    none.hass = { callWS: () => Promise.reject(new Error("no")) };
+    await wait(50);
+    out.none = none.shadowRoot.querySelector(".none").textContent;
+    none.remove();
+    // One camera left with recordings: its timeline, which works
+    push({ configured: true, card: { cameras: cameras.slice(0, 1) }, title: "", hide_toolbar: "never", sidebar_title: "Cameras", default_title: "Cameras" });
+    $("#tabbtn-cameras").click();
+    $("#tabbtn-recordings").click();
+    await wait(100);
+    out.left = [$("hc-recordings").shadowRoot.querySelectorAll(".clip").length, $("hc-recordings")._off];
+    return out;
+  });
+  assert.deepEqual(r, { behind: "hidden", after: "clip", at: 500, none: "rec_errorno", left: [1, false] });
+
+  await page.evaluate(async () => {
+    await open({ admin: false, card: { cameras: ["camera.a", "camera.b"] } });
+    await new Promise((d) => setTimeout(d, 100));
+    window.wall = $("hc-camera-wall");
+  });
+  await page.locator("home-camera-panel .tfull").click();
+  await page.waitForFunction(() => window.wall.hasAttribute("full"));
+  const back = await page.evaluate(async () => {
+    const panel = document.querySelector("home-camera-panel");
+    panel.remove();
+    await new Promise((d) => setTimeout(d, 200));
+    document.body.append(panel);
+    return [window.wall.isConnected, window.wall.hasAttribute("full")];
+  });
+  assert.deepEqual(back, [true, false], "the browser's back button in fullscreen, then the panel again");
+});
+
 test("recordings of Tapo Cameras: copied from the camera first, then given to the player", async () => {
   const r = await page.evaluate(async () => {
     const root = "media-source://tapo_cameras/ENTRY";

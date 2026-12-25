@@ -447,7 +447,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (tab === 'recordings') this._renderRecordings();
     // Every camera at once: taken off the page, its videos are let go
     else this._recAll?.remove();
-    if (this._recordings) this._recordings.active = tab === 'recordings' && !this._allRec;
+    if (this._recordings) this._recordings.active = tab === 'recordings' && this._recordings.isConnected;
     this._renderTop();
   }
 
@@ -477,12 +477,12 @@ export class HomeCameraPanel extends HTMLElement {
       t: (key, vars) => Object.entries(vars || {}).reduce((s, [k, v]) => s.replace(`{${k}}`, v), window.HomeCameraKit.text(lang, key)),
     });
     shown.hass = this._hass;
+    this._recordings.active = shown === this._recordings && this._tab === 'recordings';
   }
 
   _showRecordings(all) {
     this._allRec = all;
     this._renderRecordings();
-    this._recordings.active = !all;
   }
 
   // ── Events tab: the card's Frigate timeline (hc-frigate-timeline, from the card file) ──
