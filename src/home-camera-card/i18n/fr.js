@@ -65,6 +65,8 @@ export default {
   st_private: 'Privé',
   cam_hidden: '{c} : masquée',
   ed_show_motion: 'Pastille de mouvement',
+  ed_recordings_admin_only: "Enregistrements réservés aux administrateurs",
+  ed_recordings_admin_only_helper: "Le navigateur de médias de Home Assistant les propose toujours à tous les utilisateurs.",
   cf_motion: 'Capteur de mouvement (pastille sur l\'image)',
   ed_layout: 'Disposition',
   ed_layout_helper: 'Mur vidéo : pas de carte autour de la grille, une barre d\'état à la place de l\'en-tête',

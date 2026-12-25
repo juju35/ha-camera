@@ -152,6 +152,8 @@ export class HomeCameraCardEditor extends HTMLElement {
           { name: 'show_motion', selector: { boolean: {} } },
         ],
       },
+      // The Cameras panel has its own choice, for the panel and every card
+      ...(this.panel || this.section === 'options' ? [] : [{ name: 'recordings_admin_only', selector: { boolean: {} } }]),
       // The illustrated header (on the video wall too, as its header card).
       {
         type: 'grid',

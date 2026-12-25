@@ -143,5 +143,7 @@ test("for administrators only: another user sees nothing before the answer, nor 
     await new Promise((r) => setTimeout(r, 0));
     assert.equal(hcRecAllowed(hass, done), allowed);
     assert.deepEqual([hass.asked, calls], [1, told]);
+    assert.equal(hcRecAllowed(hass, done, true), false, "the card's own option");
+    assert.equal(hcRecAllowed(admin, done, true), true);
   }
 });

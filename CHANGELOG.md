@@ -3,7 +3,7 @@
 ## Unreleased
 
 ### Features
-- **Recordings for administrators only**: a choice in the panel's Settings. The other users then have no Recordings tab in the panel, nor the recordings under the cards. Off by default.
+- **Recordings for administrators only**: a choice in the panel's Settings. The other users then have no Recordings tab in the panel, nor the recordings under the cards. Off by default. For one card only, its option `recordings_admin_only`, also in its visual editor.
 
 ### Fixes
 - **Recordings of Tapo Cameras** (ha-tapo) that could never start in some browsers: the player is given a recording once it is copied from the camera, which takes 25 s or so for 1:40, instead of waiting on a silent address. *Copying from the camera…* says so meanwhile, and a copy cut by a time limit on the way is asked for again.

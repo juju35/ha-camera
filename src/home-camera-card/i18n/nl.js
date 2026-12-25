@@ -65,6 +65,8 @@ export default {
   st_private: 'Privé',
   cam_hidden: '{c}: verborgen',
   ed_show_motion: 'Bewegingsbadge',
+  ed_recordings_admin_only: "Opnames alleen voor beheerders",
+  ed_recordings_admin_only_helper: "De mediabrowser van Home Assistant toont ze nog steeds aan alle gebruikers.",
   cf_motion: 'Bewegingssensor (badge op het beeld)',
   ed_layout: 'Indeling',
   ed_layout_helper: 'Videowand: geen kaart rond het raster, een statusbalk in plaats van de koptekst',

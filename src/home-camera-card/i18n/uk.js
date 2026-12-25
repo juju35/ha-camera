@@ -65,6 +65,8 @@ export default {
   st_private: 'Приватно',
   cam_hidden: '{c}: прихована',
   ed_show_motion: 'Значок руху',
+  ed_recordings_admin_only: "Записи лише для адміністраторів",
+  ed_recordings_admin_only_helper: "Медіабраузер Home Assistant і далі показує їх усім користувачам.",
   cf_motion: 'Датчик руху (значок на зображенні)',
   ed_layout: 'Макет',
   ed_layout_helper: 'Відеостіна: без картки навколо сітки, рядок стану замість заголовка',

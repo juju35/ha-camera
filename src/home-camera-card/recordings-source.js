@@ -158,8 +158,10 @@ export function hcRecSources(hass, cams, done) {
 let hcRecAllow = false;
 let hcRecAllowAt = 0;
 const hcRecAllowDone = new Set();
-export function hcRecAllowed(hass, done) {
+// `adminOnly`: the card's own option, which needs no answer.
+export function hcRecAllowed(hass, done, adminOnly) {
   if (hass?.user?.is_admin !== false) return true;
+  if (adminOnly) return false;
   hcRecAllowDone.add(done);
   if (hass.callWS && Date.now() - hcRecAllowAt > 300000) {
     hcRecAllowAt = Date.now();

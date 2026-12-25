@@ -940,7 +940,7 @@ export class HomeCameraCard extends HTMLElement {
   _syncRecordings() {
     const shell = this._shellEl();
     this._recAgain ??= () => this.isConnected && this._syncRecordings();
-    const sources = this._wall || this._compact() || !hcRecAllowed(this._hass, this._recAgain) ? [] : hcRecSources(this._hass, this._cameras(), this._recAgain);
+    const sources = this._wall || this._compact() || !hcRecAllowed(this._hass, this._recAgain, this._config.recordings_admin_only) ? [] : hcRecSources(this._hass, this._cameras(), this._recAgain);
     if (!sources.length || !shell) {
       this._recEl?.remove();
       return;

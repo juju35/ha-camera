@@ -316,7 +316,7 @@ Otherwise, `day_format` and `file_format` say where the numbers are: `YYYY`, `MM
 
 #### For administrators only
 
-In the panel's **Settings** (administrators), **Recordings: Administrators only** takes the Recordings tab off the panel and the recordings off the cards for the other users. It hides them from ha-camera, it is not an access right: Home Assistant's media browser (**Media**) still lists the same recordings for every user. With Tapo Cameras (ha-tapo, 1.6.2 or newer), the option **Recordings for administrators only** of each camera refuses them there too.
+In the panel's **Settings** (administrators), **Recordings: Administrators only** takes the Recordings tab off the panel and the recordings off every card for the other users. For one card only, set its option `recordings_admin_only: true` (also in its visual editor); the panel's choice still applies when it is stricter. It hides them from ha-camera, it is not an access right: Home Assistant's media browser (**Media**) still lists the same recordings for every user. With Tapo Cameras (ha-tapo, 1.6.2 or newer), the option **Recordings for administrators only** of each camera refuses them there too.
 
 ### Options reference
 
@@ -346,6 +346,7 @@ In the panel's **Settings** (administrators), **Recordings: Administrators only*
 | `snapshot_interval` | ❌ | `10` | Mini card only: seconds between two snapshots of a camera stream; `0` takes one when the thumbnails show, none after. Pictures from `snapshot` entities are fetched only when they change (or their access token is renewed) |
 | `snapshot_max_age` | ❌ | `60` | Mini card only: minutes after which a dated picture's age shows in amber; `0`: never |
 | `recordings` | ❌ | — | Both, YAML only: how the [recordings](#recordings) play, `{ autoplay, thumbnails }`. `autoplay` (default `true`): a recording plays as soon as it is chosen. `thumbnails` (default `false`): the first picture of each recording on screen, read from the video itself when no picture is saved next to it (it loads a part of each one) |
+| `recordings_admin_only` | ❌ | `false` | Both: the [recordings](#recordings) of this card for the administrators only |
 | `frigate` | ❌ | — | Frigate cameras, see below |
 | `language` | ❌ | Auto | Force language: `en`, `fr`, `de`, `es`, `sr`, `sr-Latn`, `it`, `nl`, `pt`, `pl`, `ro`, `da`, `sv`, `bg`, `ru`, `uk`, `hu`, `sk`, `cs`, `sl`, `lv` or `el` (auto-detects from HA settings) |
 

@@ -1234,6 +1234,9 @@ export class HomeCameraPanel extends HTMLElement {
       return;
     }
     this._formValues().card = found.card;
+    // The card's own option is the panel's choice here
+    if (found.card.recordings_admin_only) this._formValues().recordings = 'admins';
+    delete found.card.recordings_admin_only;
     this._status = { tone: 'good', text: this._t('imported', { d: found.title }) };
     this._renderSettings();
   }

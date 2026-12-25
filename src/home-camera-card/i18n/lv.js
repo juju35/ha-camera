@@ -65,6 +65,8 @@ export default {
   st_private: 'Privāti',
   cam_hidden: '{c}: paslēpta',
   ed_show_motion: 'Kustības žetons',
+  ed_recordings_admin_only: "Ieraksti tikai administratoriem",
+  ed_recordings_admin_only_helper: "Home Assistant multivides pārlūks tos joprojām rāda visiem lietotājiem.",
   cf_motion: 'Kustības sensors (žetons attēlā)',
   ed_layout: 'Izkārtojums',
   ed_layout_helper: 'Video siena: bez kartītes ap režģi, statusa josla galvenes vietā',

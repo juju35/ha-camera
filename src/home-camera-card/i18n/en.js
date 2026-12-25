@@ -65,6 +65,8 @@ export default {
   st_private: 'Private',
   cam_hidden: '{c}: hidden',
   ed_show_motion: 'Motion badge',
+  ed_recordings_admin_only: "Recordings for administrators only",
+  ed_recordings_admin_only_helper: "Home Assistant's media browser still lists them for every user.",
   cf_motion: 'Motion sensor (badge on the image)',
   ed_layout: 'Layout',
   ed_layout_helper: 'Video wall: no card around the grid, a status bar instead of the header',

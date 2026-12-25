@@ -65,6 +65,8 @@ export default {
   st_private: 'Prywatne',
   cam_hidden: '{c}: ukryta',
   ed_show_motion: 'Plakietka ruchu',
+  ed_recordings_admin_only: "Nagrania tylko dla administratorów",
+  ed_recordings_admin_only_helper: "Przeglądarka multimediów Home Assistant nadal pokazuje je wszystkim użytkownikom.",
   cf_motion: 'Czujnik ruchu (plakietka na obrazie)',
   ed_layout: 'Układ',
   ed_layout_helper: 'Ściana wideo: bez karty wokół siatki, pasek stanu zamiast nagłówka',
