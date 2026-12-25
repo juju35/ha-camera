@@ -65,6 +65,8 @@ export default {
   st_private: 'Privat',
   cam_hidden: '{c}: dold',
   ed_show_motion: 'Rörelsebricka',
+  ed_recordings_admin_only: "Inspelningar endast för administratörer",
+  ed_recordings_admin_only_helper: "Home Assistants mediebläddrare visar dem fortfarande för alla användare.",
   cf_motion: 'Rörelsesensor (bricka på bilden)',
   ed_layout: 'Layout',
   ed_layout_helper: 'Videovägg: inget kort runt rutnätet, en statusrad i stället för rubriken',

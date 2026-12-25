@@ -152,6 +152,31 @@ export function hcRecSources(hass, cams, done) {
     .map((c) => ({ key: c.key, title: c.name, path: c.recordings.path, dayFormat: c.recordings.dayFormat, fileFormat: c.recordings.fileFormat }));
 }
 
+// Whether this user may see the recordings: the integration's setting may keep them to the administrators. Asked once
+// per page for the other users, and again now and then; nothing is shown before the answer. `done` (the same function
+// each time) is called when it changes.
+let hcRecAllow = false;
+let hcRecAllowAt = 0;
+const hcRecAllowDone = new Set();
+// `adminOnly`: the card's own option, which needs no answer.
+export function hcRecAllowed(hass, done, adminOnly) {
+  if (hass?.user?.is_admin !== false) return true;
+  if (adminOnly) return false;
+  hcRecAllowDone.add(done);
+  if (hass.callWS && Date.now() - hcRecAllowAt > 300000) {
+    hcRecAllowAt = Date.now();
+    hass
+      .callWS({ type: 'home_camera/recordings_allowed' })
+      .then(({ allowed }) => {
+        if (allowed === hcRecAllow) return;
+        hcRecAllow = allowed;
+        for (const f of hcRecAllowDone) f();
+      })
+      .catch(() => {});
+  }
+  return hcRecAllow;
+}
+
 export const hcRecBrowse = (hass, id) => hass.callWS({ type: 'media_source/browse_media', media_content_id: id });
 const hcRecIsFolder = (node) => !!node.can_expand;
 const hcRecIsVideo = (node) => !!node.can_play && !hcRecIsImage(node);

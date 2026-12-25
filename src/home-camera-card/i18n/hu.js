@@ -65,6 +65,8 @@ export default {
   st_private: 'Privát',
   cam_hidden: '{c}: rejtett',
   ed_show_motion: 'Mozgásjelvény',
+  ed_recordings_admin_only: "Felvételek csak rendszergazdáknak",
+  ed_recordings_admin_only_helper: "A Home Assistant médiaböngészője továbbra is minden felhasználónak megmutatja őket.",
   cf_motion: 'Mozgásérzékelő (jelvény a képen)',
   ed_layout: 'Elrendezés',
   ed_layout_helper: 'Videófal: nincs kártya a rács körül, állapotsor a fejléc helyett',

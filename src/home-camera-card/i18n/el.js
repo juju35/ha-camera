@@ -65,6 +65,8 @@ export default {
   st_private: 'Ιδιωτικό',
   cam_hidden: '{c}: κρυφή',
   ed_show_motion: 'Σήμα κίνησης',
+  ed_recordings_admin_only: "Εγγραφές μόνο για διαχειριστές",
+  ed_recordings_admin_only_helper: "Το πρόγραμμα περιήγησης πολυμέσων του Home Assistant εξακολουθεί να τις εμφανίζει σε όλους τους χρήστες.",
   cf_motion: 'Αισθητήρας κίνησης (σήμα στην εικόνα)',
   ed_layout: 'Διάταξη',
   ed_layout_helper: 'Τοίχος βίντεο: χωρίς κάρτα γύρω από το πλέγμα, γραμμή κατάστασης αντί για την κεφαλίδα',

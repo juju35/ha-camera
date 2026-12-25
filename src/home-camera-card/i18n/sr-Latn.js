@@ -65,6 +65,8 @@ export default {
   st_private: 'Privatno',
   cam_hidden: '{c}: skrivena',
   ed_show_motion: 'Značka pokreta',
+  ed_recordings_admin_only: "Snimci samo za administratore",
+  ed_recordings_admin_only_helper: "Pregledač medija Home Assistant-a ih i dalje prikazuje svim korisnicima.",
   cf_motion: 'Senzor pokreta (značka na slici)',
   ed_layout: 'Raspored',
   ed_layout_helper: 'Video zid: bez kartice oko mreže, traka stanja umesto zaglavlja',

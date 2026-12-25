@@ -65,6 +65,8 @@ export default {
   st_private: 'Soukromé',
   cam_hidden: '{c}: skrytá',
   ed_show_motion: 'Odznak pohybu',
+  ed_recordings_admin_only: "Nahrávky pouze pro správce",
+  ed_recordings_admin_only_helper: "Prohlížeč médií Home Assistant je nadále zobrazuje všem uživatelům.",
   cf_motion: 'Senzor pohybu (odznak na obraze)',
   ed_layout: 'Rozložení',
   ed_layout_helper: 'Videostěna: bez karty kolem mřížky, stavový řádek místo záhlaví',

@@ -65,6 +65,8 @@ export default {
   st_private: 'Zasebno',
   cam_hidden: '{c}: skrita',
   ed_show_motion: 'Značka gibanja',
+  ed_recordings_admin_only: "Posnetki samo za skrbnike",
+  ed_recordings_admin_only_helper: "Brskalnik medijev Home Assistanta jih še vedno prikazuje vsem uporabnikom.",
   cf_motion: 'Senzor gibanja (značka na sliki)',
   ed_layout: 'Postavitev',
   ed_layout_helper: 'Video stena: brez kartice okoli mreže, vrstica stanja namesto glave',

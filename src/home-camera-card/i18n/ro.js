@@ -65,6 +65,8 @@ export default {
   st_private: 'Privat',
   cam_hidden: '{c}: ascunsă',
   ed_show_motion: 'Insignă de mișcare',
+  ed_recordings_admin_only: "Înregistrări doar pentru administratori",
+  ed_recordings_admin_only_helper: "Browserul media din Home Assistant le afișează în continuare tuturor utilizatorilor.",
   cf_motion: 'Senzor de mișcare (insignă pe imagine)',
   ed_layout: 'Aranjament',
   ed_layout_helper: 'Perete video: fără card în jurul grilei, o bară de stare în locul antetului',

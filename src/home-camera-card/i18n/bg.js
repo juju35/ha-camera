@@ -65,6 +65,8 @@ export default {
   st_private: 'Поверително',
   cam_hidden: '{c}: скрита',
   ed_show_motion: 'Значка за движение',
+  ed_recordings_admin_only: "Записи само за администратори",
+  ed_recordings_admin_only_helper: "Медийният браузър на Home Assistant продължава да ги показва на всички потребители.",
   cf_motion: 'Сензор за движение (значка върху изображението)',
   ed_layout: 'Оформление',
   ed_layout_helper: 'Видеостена: без карта около мрежата, лента за състояние вместо заглавката',

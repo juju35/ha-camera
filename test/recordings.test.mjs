@@ -127,3 +127,23 @@ test("Tapo Cameras: a recording is given to the player once copied, asked for ag
   await assert.rejects(ready(["cut", 206], AbortSignal.abort()), "another one chosen meanwhile");
   assert.equal(asked, 1);
 });
+
+test("for administrators only: another user sees nothing before the answer, nor when it is no", async () => {
+  const user = (allowed, is_admin = false) => ({ user: { is_admin }, asked: 0, async callWS() { this.asked++; return { allowed }; } });
+  for (const [allowed, told] of [[true, 1], [false, 0]]) {
+    const { hcRecAllowed } = loadCard("home-camera-card.js", ["hcRecAllowed"]);
+    let calls = 0;
+    const done = () => calls++;
+    const admin = user(false, true);
+    assert.equal(hcRecAllowed(admin, done), true);
+    assert.equal(admin.asked, 0, "an administrator is never asked for");
+    const hass = user(allowed);
+    assert.equal(hcRecAllowed(hass, done), false);
+    assert.equal(hcRecAllowed(hass, done), false);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(hcRecAllowed(hass, done), allowed);
+    assert.deepEqual([hass.asked, calls], [1, told]);
+    assert.equal(hcRecAllowed(hass, done, true), false, "the card's own option");
+    assert.equal(hcRecAllowed(admin, done, true), true);
+  }
+});

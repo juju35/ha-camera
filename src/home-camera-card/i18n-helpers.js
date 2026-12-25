@@ -68,6 +68,7 @@ export const HC_DEFAULTS = {
   show_summary: true,
   show_badges: true,
   show_motion: true,
+  recordings_admin_only: false,
   illustration: true,
   illustration_theme: 'auto',
   scene: 'auto',

@@ -65,6 +65,8 @@ export default {
   st_private: 'Privato',
   cam_hidden: '{c}: nascosta',
   ed_show_motion: 'Badge di movimento',
+  ed_recordings_admin_only: "Registrazioni solo per gli amministratori",
+  ed_recordings_admin_only_helper: "Il browser multimediale di Home Assistant le mostra comunque a tutti gli utenti.",
   cf_motion: 'Sensore di movimento (badge sull\'immagine)',
   ed_layout: 'Disposizione',
   ed_layout_helper: 'Videowall: nessuna scheda attorno alla griglia, una barra di stato al posto dell\'intestazione',

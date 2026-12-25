@@ -65,6 +65,8 @@ export default {
   st_private: 'Privat',
   cam_hidden: '{c}: ausgeblendet',
   ed_show_motion: 'Bewegungs-Badge',
+  ed_recordings_admin_only: "Aufnahmen nur für Administratoren",
+  ed_recordings_admin_only_helper: "Der Medienbrowser von Home Assistant zeigt sie weiterhin allen Benutzern.",
   cf_motion: 'Bewegungssensor (Badge auf dem Bild)',
   ed_layout: 'Layout',
   ed_layout_helper: 'Videowand: keine Karte um das Raster, eine Statusleiste statt der Kopfzeile',

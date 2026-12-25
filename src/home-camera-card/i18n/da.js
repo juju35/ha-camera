@@ -65,6 +65,8 @@ export default {
   st_private: 'Privat',
   cam_hidden: '{c}: skjult',
   ed_show_motion: 'Bevægelsesbadge',
+  ed_recordings_admin_only: "Optagelser kun for administratorer",
+  ed_recordings_admin_only_helper: "Home Assistants mediebrowser viser dem stadig for alle brugere.",
   cf_motion: 'Bevægelsessensor (badge på billedet)',
   ed_layout: 'Layout',
   ed_layout_helper: 'Videovæg: intet kort om gitteret, en statuslinje i stedet for overskriften',

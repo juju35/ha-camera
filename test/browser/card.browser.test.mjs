@@ -2677,3 +2677,18 @@ test("Frigate: a player detached while its path is being signed starts again onc
   });
   assert.equal(n, 2);
 });
+
+test("recordings_admin_only: the recordings under the card for an administrator, not for another user", async () => {
+  const r = await page.evaluate(async () => {
+    const shown = async (is_admin, option) => {
+      const el = mount([{ camera: "camera.c", recordings: "/media/c" }]);
+      el.setConfig({ cameras: [{ camera: "camera.c", recordings: "/media/c" }], ...option });
+      el.hass = { ...makeHass(baseStates()), user: { is_admin }, callWS: async ({ type }) => (type === "home_camera/recordings_allowed" ? { allowed: true } : {}) };
+      await new Promise((d) => setTimeout(d, 30));
+      return !!el.shadowRoot.querySelector(".recs");
+    };
+    const only = { recordings_admin_only: true };
+    return [await shown(true, {}), await shown(false, {}), await shown(true, only), await shown(false, only)];
+  });
+  assert.deepEqual(r, [true, true, true, false]);
+});

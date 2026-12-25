@@ -65,6 +65,8 @@ export default {
   st_private: 'Privado',
   cam_hidden: '{c}: oculta',
   ed_show_motion: 'Insignia de movimiento',
+  ed_recordings_admin_only: "Grabaciones solo para administradores",
+  ed_recordings_admin_only_helper: "El navegador multimedia de Home Assistant las sigue mostrando a todos los usuarios.",
   cf_motion: 'Sensor de movimiento (insignia en la imagen)',
   ed_layout: 'Disposición',
   ed_layout_helper: 'Videowall: sin tarjeta alrededor de la cuadrícula, una barra de estado en lugar del encabezado',
