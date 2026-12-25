@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopiëren van de camera…',
   rec_failed: 'Deze opname kon niet worden afgespeeld',
   rec_none: 'Geen opname',
+  rec_no_moment: 'Geen opname op dit moment',
   rec_error: 'Opnamen niet beschikbaar: {e}',
   cf_recordings: 'Map van de opnamen',
 };

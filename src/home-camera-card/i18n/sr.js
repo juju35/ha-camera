@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Копирање са камере…',
   rec_failed: 'Снимак није могао да се пусти',
   rec_none: 'Нема снимака',
+  rec_no_moment: 'Нема снимка у овом тренутку',
   rec_error: 'Снимци нису доступни: {e}',
   cf_recordings: 'Фасцикла снимака',
 };

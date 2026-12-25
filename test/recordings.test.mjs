@@ -3,8 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCard } from "./load.mjs";
 
-const names = ["hcRecDayOf", "hcRecTimes", "hcRecPath", "hcRecConf", "hcRecTapo", "hcRecDays", "hcRecClips", "hcRecAt", "hcRecSources", "hcCamera"];
-const { hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcCamera } = loadCard("home-camera-card.js", names);
+const names = ["hcRecDayOf", "hcRecTimes", "hcRecPath", "hcRecConf", "hcRecTapo", "hcRecDays", "hcRecClips", "hcRecAt", "hcRecSources", "hcCamera", "hcRecOn", "hcRecNext", "hcWallColumns"];
+const { hcRecDayOf, hcRecTimes, hcRecPath, hcRecConf, hcRecTapo, hcRecDays, hcRecClips, hcRecAt, hcRecSources, hcCamera, hcRecOn, hcRecNext, hcWallColumns } = loadCard("home-camera-card.js", names);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 const hms = (h, m, s = 0) => h * 3600 + m * 60 + s;
 
@@ -146,4 +146,17 @@ test("for administrators only: another user sees nothing before the answer, nor 
     assert.equal(hcRecAllowed(hass, done, true), false, "the card's own option");
     assert.equal(hcRecAllowed(admin, done, true), true);
   }
+});
+
+test("every camera: the recording going on at a moment, and the next one when nobody films", () => {
+  const door = [{ id: "a", start: 100, end: 200 }, { id: "b", start: 300, end: null }, { id: "c", start: 330, end: null, length: 10 }];
+  const on = (at) => hcRecOn(door, at)?.id ?? null;
+  assert.deepEqual([50, 100, 199, 200, 300, 329, 330, 339, 341].map(on), [null, "a", "a", null, "b", "b", "c", "c", null]);
+  assert.equal(hcRecOn([], 5), null);
+  assert.equal(hcRecNext([door, [{ start: 250, end: 260 }]], 200), 250);
+  assert.equal(hcRecNext([door, []], 330), null);
+});
+
+test("every camera on the whole screen: as many columns as make them the largest", () => {
+  assert.deepEqual([[1920, 1080, 11], [1920, 1080, 4], [390, 844, 11], [390, 844, 2], [1920, 1080, 1]].map((a) => hcWallColumns(...a)), [4, 2, 2, 1, 1]);
 });

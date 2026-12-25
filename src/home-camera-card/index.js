@@ -10,6 +10,7 @@ import "./frigate.js";
 import "./frigate-events.js";
 import "./recordings-source.js";
 import "./recordings.js";
+import "./recordings-all.js";
 import "./scene-kind.js";
 import "./scene-kit.js";
 import "./scene-furniture.js";

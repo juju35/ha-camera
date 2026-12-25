@@ -49,16 +49,18 @@ export class HomeCameraPanel extends HTMLElement {
     .toolbar .bicon.privacy, .toolbar .stpill.privacy { --c:#7a8594; }
     .toolbar .bicon.offline, .toolbar .stpill.offline { --c:var(--error-color, #db4437); }
     .tacts { position:absolute; z-index:2; top:calc((100% - 10px) / 2 - 17px); right:12px; display:flex; align-items:center; gap:6px; }
-    .tacts a, .tacts .qseg { color:#33506b; background:rgba(255,255,255,.55); box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
-    .tacts a { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:20px; }
-    .tacts a:hover { background:rgba(255,255,255,.82); }
-    .night .tacts a, .night .tacts .qseg { color:#fff; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
+    .tacts :is(a, .tfull), .tacts .qseg { color:#33506b; background:rgba(255,255,255,.55); box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
+    .tacts .tfull { border:0; padding:0; cursor:pointer; }
+    .tacts .tfull[hidden] { display:none; }
+    .tacts :is(a, .tfull) { width:34px; height:34px; border-radius:50%; display:grid; place-items:center; --mdc-icon-size:20px; }
+    .tacts :is(a, .tfull):hover { background:rgba(255,255,255,.82); }
+    .night .tacts :is(a, .tfull), .night .tacts .qseg { color:#fff; background:rgba(255,255,255,.12); box-shadow:inset 0 0 0 1px rgba(255,255,255,.2); }
     .qseg { display:inline-flex; padding:3px; border-radius:17px; gap:2px; }
     .qseg button { border:0; background:none; cursor:pointer; font:inherit; font-size:12px; font-weight:600; padding:4px 10px; border-radius:14px; color:inherit; opacity:.7; }
     .qseg button[aria-checked="true"] { background:#fff; color:var(--primary-color, #03a9f4); opacity:1; }
     .night .qseg button[aria-checked="true"] { background:rgba(255,255,255,.2); color:#fff; }
-    .qseg button:focus-visible, .tacts a:focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
-    @media (max-width:600px) { .toolbar .hc-scene { display:none; } .toolbar .bhead { right:var(--tb-acts, 150px); } }
+    .qseg button:focus-visible, .tacts :is(a, .tfull):focus-visible { outline:2px solid var(--primary-color); outline-offset:1px; }
+    @media (max-width:600px) { .toolbar .tacts a { display:none; } .toolbar .hc-scene { display:none; } .toolbar .bhead { right:var(--tb-acts, 150px); } }
     /* Tabs under the top bar, on the page background: text, the active one underlined, sticky at the top */
     .tabs { display:flex; align-items:center; gap:4px; padding:0 12px; overflow-x:auto; background:var(--primary-background-color);
             border-bottom:1px solid var(--divider-color, rgba(0,0,0,.12)); position:sticky; top:0; z-index:2; }
@@ -443,7 +445,10 @@ export class HomeCameraPanel extends HTMLElement {
     // The timeline's clip and live stream run only while its tab is shown
     if (this._timeline) this._timeline.active = tab === 'events';
     if (tab === 'recordings') this._renderRecordings();
-    if (this._recordings) this._recordings.active = tab === 'recordings';
+    // Every camera at once: taken off the page, its videos are let go
+    else this._recAll?.remove();
+    if (this._recordings) this._recordings.active = tab === 'recordings' && !this._allRec;
+    this._renderTop();
   }
 
   // ── Recordings tab: the card's timeline of the recordings (hc-recordings, from the card file) ──
@@ -454,16 +459,30 @@ export class HomeCameraPanel extends HTMLElement {
     if (!this._recordings) {
       this._recordings = document.createElement('hc-recordings');
       this._recordings.addEventListener('hc-recordings-live', () => this._goTab('cameras'));
+      this._recordings.addEventListener('hc-recordings-all', () => this._showRecordings(true));
+      this._recAll = document.createElement('hc-recordings-all');
+      this._recAll.addEventListener('hc-recordings-camera', (ev) => {
+        this._showRecordings(false);
+        this._recordings.open(ev.detail);
+      });
     }
-    if (this._recordings.parentNode !== section) section.replaceChildren(this._recordings);
+    var shown = this._allRec && sources.length > 1 ? this._recAll : this._recordings;
+    if (shown.parentNode !== section) section.replaceChildren(shown);
     var lang = this._lang();
-    this._recordings.setup({
+    shown.setup({
       sources: sources,
       options: this._data.card.recordings || {},
+      all: true,
       lang: lang,
       t: (key, vars) => Object.entries(vars || {}).reduce((s, [k, v]) => s.replace(`{${k}}`, v), window.HomeCameraKit.text(lang, key)),
     });
-    this._recordings.hass = this._hass;
+    shown.hass = this._hass;
+  }
+
+  _showRecordings(all) {
+    this._allRec = all;
+    this._renderRecordings();
+    this._recordings.active = !all;
   }
 
   // ── Events tab: the card's Frigate timeline (hc-frigate-timeline, from the card file) ──
@@ -545,7 +564,7 @@ export class HomeCameraPanel extends HTMLElement {
         <div class="tbscene"></div>
         <div class="bhead"><ha-menu-button></ha-menu-button><span class="bicon"><ha-icon icon="mdi:cctv"></ha-icon></span>
           <div class="btitles"><div class="brow"><span class="grow bname">${esc(title)}</span><span class="tpill"></span></div><div class="bsub"></div></div></div>
-        <div class="tacts"><span class="tq"></span>${this._admin() ? `<a href="/config/integrations/integration/home_camera" title="${esc(this._t('integration'))}" aria-label="${esc(this._t('integration'))}"><ha-icon icon="mdi:cog"></ha-icon></a>` : ''}</div>
+        <div class="tacts"><span class="tq"></span><button class="tfull" hidden title="${esc(this._t('all_fullscreen'))}" aria-label="${esc(this._t('all_fullscreen'))}"><ha-icon icon="mdi:fullscreen"></ha-icon></button>${this._admin() ? `<a href="/config/integrations/integration/home_camera" title="${esc(this._t('integration'))}" aria-label="${esc(this._t('integration'))}"><ha-icon icon="mdi:cog"></ha-icon></a>` : ''}</div>
       </div>
       <div class="tabs" role="tablist"${tabs.length < 2 ? ' hidden' : ''}><ha-menu-button class="tabmenu"></ha-menu-button>${tabs.map((tab) => this._tabHtml(tab)).join('')}</div>
       <main class="${this._tab}">
@@ -628,7 +647,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (hidden) sub += ` · ${this._t(hidden === 1 ? 'hidden_one' : 'hidden_many', { n: hidden })}`;
     // A sound heard (a baby crying…) says what it is in the pill, over a motion
     var heard = state === 'motion' ? visible.find((c) => c.sound)?.sound : null;
-    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, place, hd, sub, !!this._card]);
+    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, place, hd, sub, !!this._card, this._tab, visible.length]);
     if (sig === this._topSig) return;
     this._topSig = sig;
     bar.classList.toggle('night', night);
@@ -650,6 +669,11 @@ export class HomeCameraPanel extends HTMLElement {
     if (pill) pill.innerHTML = cams.length ? `<span class="stpill ${state}" role="status"><span class="sdot"></span>${esc(label)}</span>` : '';
     var line = bar.querySelector('.bsub');
     if (line) line.textContent = sub;
+    var full = bar.querySelector('.tfull');
+    if (full) {
+      full.hidden = this._tab !== 'cameras' || !this._card || visible.length < 2;
+      full.onclick = () => this._card?.toggleWall?.();
+    }
     var q = bar.querySelector('.tq');
     if (q) {
       var opt = (key, on) => `<button role="radio" aria-checked="${on}" data-quality="${key}">${esc(this._t(key))}</button>`;

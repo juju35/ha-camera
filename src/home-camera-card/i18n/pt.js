@@ -251,6 +251,7 @@ export default {
   rec_copying: 'A copiar da câmara…',
   rec_failed: 'Não foi possível reproduzir esta gravação',
   rec_none: 'Nenhuma gravação',
+  rec_no_moment: 'Sem gravação neste momento',
   rec_error: 'Gravações indisponíveis: {e}',
   cf_recordings: 'Pasta das gravações',
 };

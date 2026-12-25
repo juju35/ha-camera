@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Váltás HD és SD között",
+  all_fullscreen: "Mind teljes képernyőn",
   heard_baby_cry: 'A baba sír',
   heard_bark: 'Ugatás',
   heard_meow: 'Nyávogás',

@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Preklopi med HD in SD",
+  all_fullscreen: "Vse čez cel zaslon",
   heard_baby_cry: 'Dojenček joka',
   heard_bark: 'Lajanje',
   heard_meow: 'Mijavkanje',

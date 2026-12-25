@@ -6,7 +6,7 @@
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
 import { pickerDefine } from "./card-picker.js";
-import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
+import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
@@ -552,7 +552,7 @@ export class HomeCameraCard extends HTMLElement {
     if (!this.shadowRoot) {
       this.attachShadow({ mode: 'open' });
       const inner = '<div class="head"></div><div class="view"></div>';
-      this.shadowRoot.innerHTML = `${this._styles()}${this.constructor.shell === 'ha-card' ? `<ha-card>${inner}</ha-card>` : `<div class="shell">${inner}</div>`}`;
+      this.shadowRoot.innerHTML = `${this._styles()}${this.constructor.shell === 'ha-card' ? `<ha-card>${inner}</ha-card>` : `<div class="shell">${inner}</div><span class="btn wallx" data-wall role="button" tabindex="0"><ha-icon icon="mdi:fullscreen-exit"></ha-icon></span>`}`;
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
@@ -665,13 +665,18 @@ export class HomeCameraCard extends HTMLElement {
       };
       // Escape leaves the card's own fullscreen (the browser handles its native one).
       this._onEscape = (ev) => {
-        if (ev.key === 'Escape' && this._pseudo) this._setPseudo(this._pseudo, false);
+        if (ev.key !== 'Escape') return;
+        if (this._pseudo) this._setPseudo(this._pseudo, false);
+        else if (this._wallPseudo) this._setWallPseudo(false);
       };
+      this._onWall = () => this._wallChanged();
     }
     window.addEventListener('storage', this._onQuality);
     window.addEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.addEventListener('visibilitychange', this._onVisibility);
     window.addEventListener('keydown', this._onEscape);
+    window.addEventListener('resize', this._onWall);
+    for (const type of ['fullscreenchange', 'webkitfullscreenchange']) this.addEventListener(type, this._onWall);
     // Scrolled out of view (or in a closed view, a collapsed stack): the streams and snapshots stop until
     // the card shows again. Without IntersectionObserver the card counts as always on screen.
     if (!this._observer && window.IntersectionObserver) {
@@ -697,6 +702,7 @@ export class HomeCameraCard extends HTMLElement {
     window.removeEventListener(HC_QUALITY_EVENT, this._onQuality);
     document.removeEventListener('visibilitychange', this._onVisibility);
     window.removeEventListener('keydown', this._onEscape);
+    window.removeEventListener('resize', this._onWall);
     this._observer?.disconnect();
     this._stopSnapshots();
     for (const cap of this._captures?.values() || []) clearTimeout(cap.timer);
@@ -706,6 +712,7 @@ export class HomeCameraCard extends HTMLElement {
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
     this._pending?.clear();
     if (this._pseudo) this._setPseudo(this._pseudo, false);
+    if (this._wallPseudo) this._setWallPseudo(false);
     this._keepAwake(false);
     this._stopPipCanvas();
     // Back to the whole image, and no fullscreen from a tap that was still waiting
@@ -1502,6 +1509,7 @@ export class HomeCameraCard extends HTMLElement {
       this._wall && !this._columnsSet
         ? 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))'
         : `repeat(${hcColumns(this._config, visible.length)}, minmax(0, 1fr))`;
+    this._grid = { el: grid, columns: grid.style.gridTemplateColumns };
     grid.style.setProperty('--hc-ratio', String(hcRatio(this._config.aspect_ratio)));
 
     const keys = new Set(visible.map((cam) => cam.key));
@@ -1521,6 +1529,7 @@ export class HomeCameraCard extends HTMLElement {
       if (grid.children[i] !== tile) grid.insertBefore(tile, grid.children[i] || null);
     });
     this._syncTiles();
+    this._fitWall();
   }
 
   // Every tile goes (all cameras hidden, or the compact view): their players close with them.
@@ -1857,6 +1866,66 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // Fullscreen: the browser's own (the tile is the fullscreen element), or the card's (iPhone).
+  // Every camera at once on the whole screen (the button of the Cameras panel). Where the browser has no fullscreen
+  // (iPhone), the wall covers the page.
+  toggleWall() {
+    if (this._wallPseudo) this._setWallPseudo(false);
+    else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
+    else {
+      const fallback = () => this._setWallPseudo(true);
+      const request = this.requestFullscreen || this.webkitRequestFullscreen;
+      if (!request) fallback();
+      else {
+        try {
+          Promise.resolve(request.call(this)).catch(fallback);
+        } catch (_e) {
+          fallback();
+        }
+      }
+    }
+  }
+
+  _wallFull() {
+    if (this._wallPseudo) return true;
+    // The wall stays in fullscreen under a camera alone
+    return !!this.matches?.(':fullscreen') || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
+  }
+
+  _setWallPseudo(on) {
+    this._wallPseudo = on;
+    this._topLayer(this, on);
+    const styles = [document.documentElement.style, document.body.style];
+    if (on) this._overflow ||= styles.map((s) => s.overflow);
+    styles.forEach((s, i) => {
+      s.overflow = on ? 'hidden' : this._overflow?.[i] || '';
+    });
+    if (!on) this._overflow = null;
+    this._wallChanged();
+  }
+
+  _wallChanged() {
+    const on = this._wallFull();
+    if (on !== !!this._wallOn) {
+      this._wallOn = on;
+      this.toggleAttribute('full', on);
+      this._keepAwake(on);
+      this._syncTiles();
+    }
+    this._fitWall();
+  }
+
+  // As many columns as make the pictures the largest
+  _fitWall() {
+    const { el, columns } = this._grid || {};
+    if (!el) return;
+    el.style.gridTemplateColumns = this._wallOn ? `repeat(${hcWallColumns(window.innerWidth, window.innerHeight, el.children.length || 1)}, minmax(0, 1fr))` : columns;
+    const label = this._t('exit_fullscreen');
+    const exit = this.shadowRoot.querySelector('.wallx');
+    if (!exit) return;
+    exit.title = label;
+    exit.setAttribute('aria-label', label);
+  }
+
   _fullscreen(tile) {
     const root = this.shadowRoot;
     return (
@@ -1995,7 +2064,7 @@ export class HomeCameraCard extends HTMLElement {
     navigator.wakeLock
       .request('screen')
       .then((lock) => {
-        if (this._pseudo || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
+        if (this._pseudo || this._wallFull() || this.shadowRoot.fullscreenElement || this.shadowRoot.webkitFullscreenElement) this._wakeLock = lock;
         else lock.release().catch(() => {});
       })
       .catch(() => {});
@@ -2008,7 +2077,7 @@ export class HomeCameraCard extends HTMLElement {
     tile._tap = null;
     // Fullscreen, in and out, starts from the whole image
     tile._zoom.reset();
-    this._keepAwake(on);
+    this._keepAwake(on || this._wallFull());
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
     tile.classList.remove('ptz-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
@@ -2591,6 +2660,15 @@ export class HomeCameraCard extends HTMLElement {
       ':host([wall]) .tile { border-radius: 12px; }' +
       ':host([wall]) :is(.tile.motion, .tile.sound) { outline: 2px solid var(--warning-color, #ffa600); outline-offset: -2px; }' +
       '.grid { display: grid; gap: 8px; }' +
+      // Every camera at once on the whole screen
+      '.btn.wallx { display: none; }' +
+      ':host([full]) { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; box-sizing: border-box; overflow: hidden; z-index: 9999; background: #000;' +
+      ' padding: max(6px, env(safe-area-inset-top)) max(6px, env(safe-area-inset-right)) max(6px, env(safe-area-inset-bottom)) max(6px, env(safe-area-inset-left)); }' +
+      ':host([full]) .head { display: none; }' +
+      ':host([full]) :is(.shell, .view) { display: block; height: 100%; margin: 0; padding: 0; }' +
+      ':host([full]) .grid { height: 100%; gap: 6px; grid-auto-rows: minmax(0, 1fr); }' +
+      ':host([full]) .tile:not(:fullscreen):not(.pseudo) { aspect-ratio: auto; min-height: 0; }' +
+      ':host([full]) .btn.wallx { display: flex; position: fixed; z-index: 3; width: 40px; height: 40px; left: 50%; margin-left: -20px; top: max(14px, env(safe-area-inset-top)); }' +
       // A lone camera: the image bleeds to the card's sides and bottom (the card's corners round it), right
       // under the illustrated header's ground strip; no hairline ring on the card's edge.
       'ha-card.solo .view { margin: 0 -12px -12px; }' +
@@ -2936,6 +3014,10 @@ export class HomeCameraCard extends HTMLElement {
     if (path.some((n) => n.localName === 'select')) return;
     // The controls of a clip playing over a tile are the video's own
     if (path.some((n) => n.classList?.contains?.('clipv'))) return;
+    if (path.some((n) => n.dataset?.wall !== undefined)) {
+      this.toggleWall();
+      return;
+    }
     const evEl = path.find((n) => n.dataset?.ev);
     if (evEl) {
       this._onEvent(evEl, ev);

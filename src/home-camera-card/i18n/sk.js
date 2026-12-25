@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopíruje sa z kamery…',
   rec_failed: 'Tento záznam sa nepodarilo prehrať',
   rec_none: 'Žiadny záznam',
+  rec_no_moment: 'V tomto čase nie je žiadna nahrávka',
   rec_error: 'Záznamy nedostupné: {e}',
   cf_recordings: 'Priečinok záznamov',
 };

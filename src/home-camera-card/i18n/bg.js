@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Копиране от камерата…',
   rec_failed: 'Записът не можа да бъде пуснат',
   rec_none: 'Няма записи',
+  rec_no_moment: 'Няма запис в този момент',
   rec_error: 'Записите не са налични: {e}',
   cf_recordings: 'Папка със записите',
 };

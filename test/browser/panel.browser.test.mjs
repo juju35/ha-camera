@@ -474,6 +474,83 @@ test("recordings: a tab for the cameras that have some, asked only once shown, b
   assert.deepEqual(r, { list: ["cameras", "recordings"], before: 0, clips: 2, blocks: 2, chosen: "10:15 AM", resolved: false, cams: 0, back: true });
 });
 
+test("on a phone, the top bar has HD / SD and fullscreen, without the integration's button", async () => {
+  const size = page.viewportSize();
+  const shown = () => page.evaluate(async () => {
+    await open({ admin: true, card: { cameras: ["camera.a", "camera.b"] } });
+    return [getComputedStyle($(".toolbar .tacts a")).display !== "none", getComputedStyle($(".toolbar .tfull")).display !== "none"];
+  });
+  await page.setViewportSize({ width: 390, height: 800 });
+  assert.deepEqual(await shown(), [false, true]);
+  await page.setViewportSize(size);
+  assert.deepEqual(await shown(), [true, true]);
+});
+
+test("every camera at once: on the whole screen from the Cameras tab only, and their recordings at the same moment", async () => {
+  const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((d) => setTimeout(d, ms));
+    const el = await open({ admin: false, card: { cameras: ["a", "b"].map((k) => ({ camera: `camera.${k}`, name: k, recordings: `/media/${k}` })) } });
+    const names = { a: ["10-15-00_10-16-02.mp4"], b: ["08-00-00_08-00-30.mp4", "10-15-30_10-16-30.mp4"] };
+    el.hass = {
+      ...el._hass,
+      callWS: async (msg) => {
+        if (msg.type !== "media_source/browse_media") return { value: null };
+        const [, k, day] = msg.media_content_id.match(/local\/(\w)(\/d)?$/);
+        return day
+          ? { children: names[k].map((title) => ({ title, media_content_id: `${msg.media_content_id}/${title}`, can_play: true, media_class: "video" })) }
+          : { children: [{ title: "2026-12-22", media_content_id: `${msg.media_content_id}/d`, can_expand: true }] };
+      },
+    };
+    await wait(100);
+    const button = $(".tfull");
+    const wall = $("hc-camera-wall");
+    // As an iPhone, whose pages have no fullscreen
+    wall.requestFullscreen = wall.webkitRequestFullscreen = null;
+    const out = { shown: !button.hidden };
+    button.click();
+    const exit = wall.shadowRoot.querySelector(".wallx");
+    out.full = [wall.hasAttribute("full"), getComputedStyle(exit).display, document.body.style.overflow, exit.title];
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
+    out.left = [wall.hasAttribute("full"), getComputedStyle(exit).display, document.body.style.overflow];
+    $("#tabbtn-recordings").click();
+    await wait(100);
+    out.hidden = button.hidden;
+    $("#tab-recordings hc-recordings").shadowRoot.querySelector('[data-act="all"]').click();
+    await wait(100);
+    const all = $("#tab-recordings hc-recordings-all").shadowRoot;
+    out.on = [...all.querySelectorAll(".cam")].map((c) => c.classList.contains("on"));
+    out.lanes = [...all.querySelectorAll(".lanes div[data-key]")].map((l) => l.children.length);
+    $("#tabbtn-cameras").click();
+    out.gone = !$("hc-recordings-all");
+    $("#tabbtn-recordings").click();
+    await wait(100);
+    $("hc-recordings-all").shadowRoot.querySelectorAll(".cam")[1].click();
+    await wait(100);
+    const one = $("#tab-recordings hc-recordings").shadowRoot;
+    out.one = [one.querySelector(".chip.on").textContent, one.querySelector(".clip.sel b").textContent];
+    // The card of a dashboard keeps one camera at a time
+    const rec = document.createElement("hc-recordings");
+    document.body.append(rec);
+    rec.setup({ sources: [{ key: "a", title: "a" }, { key: "b", title: "b" }], lang: "en", t: (k) => k });
+    rec.hass = el._hass;
+    await wait(50);
+    out.card = [rec.shadowRoot.querySelectorAll('[data-act="cam"]').length, rec.shadowRoot.querySelectorAll('[data-act="all"]').length];
+    rec.remove();
+    return out;
+  });
+  assert.deepEqual(r, {
+    shown: true,
+    full: [true, "flex", "hidden", "Exit fullscreen"],
+    left: [false, "none", ""],
+    hidden: true,
+    on: [true, true],
+    lanes: [1, 2],
+    gone: true,
+    one: ["b", "10:15 AM"],
+    card: [2, 0],
+  });
+});
+
 test("recordings of Tapo Cameras: copied from the camera first, then given to the player", async () => {
   const r = await page.evaluate(async () => {
     const root = "media-source://tapo_cameras/ENTRY";

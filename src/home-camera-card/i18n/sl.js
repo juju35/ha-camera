@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Kopiranje s kamere…',
   rec_failed: 'Tega posnetka ni mogoče predvajati',
   rec_none: 'Ni posnetkov',
+  rec_no_moment: 'Ob tem času ni posnetka',
   rec_error: 'Posnetki niso na voljo: {e}',
   cf_recordings: 'Mapa posnetkov',
 };

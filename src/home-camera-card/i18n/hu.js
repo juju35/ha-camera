@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Másolás a kameráról…',
   rec_failed: 'A felvétel nem játszható le',
   rec_none: 'Nincs felvétel',
+  rec_no_moment: 'Ekkor nincs felvétel',
   rec_error: 'A felvételek nem érhetők el: {e}',
   cf_recordings: 'Felvételek mappája',
 };

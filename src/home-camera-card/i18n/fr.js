@@ -251,6 +251,7 @@ export default {
   rec_copying: 'Copie depuis la caméra…',
   rec_failed: 'Cet enregistrement n\'a pas pu être lu',
   rec_none: 'Aucun enregistrement',
+  rec_no_moment: 'Aucun enregistrement à ce moment',
   rec_error: 'Enregistrements indisponibles : {e}',
   cf_recordings: 'Dossier des enregistrements',
 };

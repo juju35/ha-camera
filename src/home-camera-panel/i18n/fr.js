@@ -61,6 +61,7 @@ export default {
   hd: "HD",
   sd: "SD",
   quality_hint: "Basculer entre HD et SD",
+  all_fullscreen: "Toutes en plein écran",
   heard_baby_cry: 'Bébé pleure',
   heard_bark: 'Aboiements',
   heard_meow: 'Miaulements',
