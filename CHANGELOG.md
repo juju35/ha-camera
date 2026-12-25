@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.31.0 - 2026-12-25
 
 ### Features
 - **Cards**: a round button at the top right of the header opens the Cameras panel.
