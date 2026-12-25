@@ -12,4 +12,4 @@
  *
  * https://github.com/juju35/ha-camera
  */
-export var HOME_CAMERA_PANEL_VERSION = '4.32.0';
+export var HOME_CAMERA_PANEL_VERSION = '4.33.0';
