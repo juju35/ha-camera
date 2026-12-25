@@ -246,6 +246,7 @@ export default {
   rec_today: 'Šodien',
   rec_yesterday: 'Vakar',
   rec_loading: 'Ielādē…',
+  rec_copying: 'Kopē no kameras…',
   rec_failed: 'Šo ierakstu neizdevās atskaņot',
   rec_none: 'Nav ierakstu',
   rec_error: 'Ieraksti nav pieejami: {e}',
