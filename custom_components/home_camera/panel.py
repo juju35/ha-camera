@@ -8,6 +8,8 @@ the cards alone; the commands stay registered. Commands:
 - ``home_camera/subscribe`` (every user): the settings at once, then again each time they change;
 - ``home_camera/update_settings`` (administrators): changes the card configuration, the sidebar title and whether
   the panel's top bar is hidden (``hide_toolbar``: never, for the users who are not administrators, or for everyone);
+- ``home_camera/recordings_allowed`` (every user): whether the cards may show this user the recordings
+  (``recordings_admin_only``);
 - ``home_camera/discover`` (administrators): every camera of Home Assistant, for the Settings tab to add the
   ones the panel does not show yet (``discovery.py``); ``duplicates`` says which of a Frigate camera and its native
   camera is listed (``frigate``, ``native`` or ``both``).
@@ -30,6 +32,7 @@ from .const import (
     CONF_CARD,
     CONF_HIDE_TOOLBAR,
     CONF_PHONE_HEADER,
+    CONF_RECORDINGS_ADMIN,
     CONF_SHOW_PANEL,
     CONF_TITLE,
     DEFAULTS,
@@ -82,6 +85,7 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
         CONF_TITLE: current[CONF_TITLE],
         CONF_HIDE_TOOLBAR: current[CONF_HIDE_TOOLBAR],
         CONF_PHONE_HEADER: current[CONF_PHONE_HEADER],
+        CONF_RECORDINGS_ADMIN: current[CONF_RECORDINGS_ADMIN],
         "sidebar_title": sidebar_title(hass, current[CONF_TITLE]),
         "default_title": sidebar_title(hass, ""),
     }
@@ -130,6 +134,7 @@ def async_register_commands(hass: HomeAssistant) -> None:
     websocket_api.async_register_command(hass, _ws_subscribe)
     websocket_api.async_register_command(hass, _ws_update_settings)
     websocket_api.async_register_command(hass, _ws_discover)
+    websocket_api.async_register_command(hass, _ws_recordings_allowed)
 
 
 def validate_card(card: Any) -> dict[str, Any]:
@@ -174,6 +179,7 @@ async def _ws_subscribe(hass: HomeAssistant, connection: websocket_api.ActiveCon
         vol.Optional(CONF_TITLE): vol.All(str, vol.Strip, vol.Length(max=MAX_TITLE_LENGTH)),
         vol.Optional(CONF_HIDE_TOOLBAR): vol.In(HIDE_TOOLBAR_CHOICES),
         vol.Optional(CONF_PHONE_HEADER): vol.In(PHONE_HEADERS),
+        vol.Optional(CONF_RECORDINGS_ADMIN): bool,
     }
 )
 @websocket_api.require_admin
@@ -192,6 +198,13 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
             await async_update_panel(hass, entry)
         async_dispatcher_send(hass, SIGNAL_UPDATED)
     connection.send_result(msg["id"], _payload(hass))
+
+
+@websocket_api.websocket_command({vol.Required("type"): f"{DOMAIN}/recordings_allowed"})
+@callback
+def _ws_recordings_allowed(hass: HomeAssistant, connection: websocket_api.ActiveConnection, msg: dict) -> None:
+    allowed = connection.user.is_admin or not settings(_entry(hass))[CONF_RECORDINGS_ADMIN]
+    connection.send_result(msg["id"], {"allowed": allowed})
 
 
 @websocket_api.websocket_command(

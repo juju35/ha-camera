@@ -310,6 +310,7 @@ export class HomeCameraPanel extends HTMLElement {
     var kit = window.HomeCameraKit;
     var card = this._data?.card;
     if (!kit?.recordings || !card || !this._hass) return [];
+    if (this._data.recordings_admin_only && !this._admin()) return [];
     var conf = Object.assign({ badges: true }, card.frigate);
     var cams = (card.cameras || []).map((raw, i) => kit.camera(this._hass, raw, i, conf)).filter((cam) => cam.camera);
     return kit.recordings(this._hass, cams, () => this._syncTabs());
@@ -403,7 +404,8 @@ export class HomeCameraPanel extends HTMLElement {
       JSON.stringify(this._draft.card) !== JSON.stringify(this._data.card) ||
       this._draft.title !== this._data.title ||
       this._draft.hide !== (this._data.hide_toolbar || 'never') ||
-      this._draft.phone !== (this._data.phone_header || 'normal')
+      this._draft.phone !== (this._data.phone_header || 'normal') ||
+      this._draft.recordings !== (this._data.recordings_admin_only ? 'admins' : 'everyone')
     );
   }
 
@@ -755,6 +757,7 @@ export class HomeCameraPanel extends HTMLElement {
         title: this._data.title || '',
         hide: this._data.hide_toolbar || 'never',
         phone: this._data.phone_header || 'normal',
+        recordings: this._data.recordings_admin_only ? 'admins' : 'everyone',
       };
     }
     return this._draft;
@@ -782,6 +785,11 @@ export class HomeCameraPanel extends HTMLElement {
             <div class="seg" role="radiogroup" aria-labelledby="hcp-phone" data-phone-group>${['normal', 'tall']
               .map((h) => `<button role="radio" data-phone="${h}" aria-checked="false">${esc(this._t(`phone_${h}`))}</button>`)
               .join('')}</div></div>
+          <div class="ctl"><span id="hcp-rec">${esc(this._t('recordings_for'))}</span>
+            <div class="seg" role="radiogroup" aria-labelledby="hcp-rec" data-rec-group>${['everyone', 'admins']
+              .map((h) => `<button role="radio" data-rec="${h}" aria-checked="false">${esc(this._t(`recordings_${h}`))}</button>`)
+              .join('')}</div>
+            <small>${esc(this._t('recordings_helper'))}</small></div>
         </ha-card>
         <ha-card class="list" data-found hidden></ha-card>
         <ha-card class="list">
@@ -820,6 +828,14 @@ export class HomeCameraPanel extends HTMLElement {
         this._renderHide();
         this._renderStatus();
       });
+      section.querySelector('[data-rec-group]').addEventListener('click', (ev) => {
+        var button = ev.composedPath().find((n) => n.dataset?.rec);
+        if (!button) return;
+        this._formValues().recordings = button.dataset.rec;
+        this._status = null;
+        this._renderHide();
+        this._renderStatus();
+      });
       section.querySelector('[data-save]').addEventListener('click', () => this._save());
       section.querySelector('[data-revert]').addEventListener('click', () => {
         this._draft = null;
@@ -847,8 +863,9 @@ export class HomeCameraPanel extends HTMLElement {
 
   _renderHide() {
     var values = this._formValues();
-    for (var b of this.shadowRoot.getElementById?.('tab-settings')?.querySelectorAll('[data-hide], [data-phone]') || []) {
-      var on = b.dataset.phone ? b.dataset.phone === (values?.phone || 'normal') : b.dataset.hide === (values?.hide || 'never');
+    for (var b of this.shadowRoot.getElementById?.('tab-settings')?.querySelectorAll('[data-hide], [data-phone], [data-rec]') || []) {
+      var { phone, rec, hide } = b.dataset;
+      var on = phone ? phone === (values?.phone || 'normal') : rec ? rec === (values?.recordings || 'everyone') : hide === (values?.hide || 'never');
       b.setAttribute('aria-checked', String(on));
       b.tabIndex = on ? 0 : -1;
     }
@@ -1180,6 +1197,7 @@ export class HomeCameraPanel extends HTMLElement {
         title: values.title.trim(),
         hide_toolbar: values.hide,
         phone_header: values.phone,
+        recordings_admin_only: values.recordings === 'admins',
       });
       this._draft = null;
       this._status = { tone: 'good', text: this._t('saved') };

@@ -187,6 +187,7 @@ async def test_every_user_reads_the_settings_and_follows_their_changes(hass, ent
         "title": "",
         "hide_toolbar": "never",
         "phone_header": "normal",
+        "recordings_admin_only": False,
         "sidebar_title": "Cameras",
         "default_title": "Cameras",
     }
@@ -246,6 +247,21 @@ async def test_save_hide_toolbar(hass, entry, hass_ws_client):
     msg = await _ws(hass, client, {"type": f"{DOMAIN}/update_settings", "hide_toolbar": "sometimes"})
     assert not msg["success"]
     assert entry.options["hide_toolbar"] == "users"
+
+
+async def test_recordings_for_administrators_only(hass, entry, hass_ws_client, hass_admin_user):
+    await _setup(hass, entry)
+    client = await hass_ws_client(hass)
+    ask = {"type": f"{DOMAIN}/recordings_allowed"}
+    groups = hass_admin_user.groups
+    hass_admin_user.groups = []
+    assert (await _ws(hass, client, ask))["result"] == {"allowed": True}
+    hass_admin_user.groups = groups
+    msg = await _ws(hass, client, {"type": f"{DOMAIN}/update_settings", "recordings_admin_only": True})
+    assert msg["result"]["recordings_admin_only"] is True
+    assert (await _ws(hass, client, ask))["result"] == {"allowed": True}
+    hass_admin_user.groups = []
+    assert (await _ws(hass, client, ask))["result"] == {"allowed": False}
 
 
 @pytest.mark.parametrize(

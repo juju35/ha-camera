@@ -98,3 +98,21 @@ test("Tapo Cameras: a camera's own recordings are found once its media source li
   assert.equal(hcCamera(hass, { camera: "camera.living", recordings: false }, 0).recordings, null);
   assert.equal(hcCamera(hass, { camera: "camera.living", recordings: "/media/x" }, 0).recordings.path, "media-source://media_source/local/x");
 });
+
+test("for administrators only: another user sees nothing before the answer, nor when it is no", async () => {
+  const user = (allowed, is_admin = false) => ({ user: { is_admin }, asked: 0, async callWS() { this.asked++; return { allowed }; } });
+  for (const [allowed, told] of [[true, 1], [false, 0]]) {
+    const { hcRecAllowed } = loadCard("home-camera-card.js", ["hcRecAllowed"]);
+    let calls = 0;
+    const done = () => calls++;
+    const admin = user(false, true);
+    assert.equal(hcRecAllowed(admin, done), true);
+    assert.equal(admin.asked, 0, "an administrator is never asked for");
+    const hass = user(allowed);
+    assert.equal(hcRecAllowed(hass, done), false);
+    assert.equal(hcRecAllowed(hass, done), false);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.equal(hcRecAllowed(hass, done), allowed);
+    assert.deepEqual([hass.asked, calls], [1, told]);
+  }
+});

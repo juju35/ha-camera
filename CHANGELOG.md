@@ -3,6 +3,7 @@
 ## Unreleased
 
 ### Features
+- **Recordings for administrators only**: a choice in the panel's Settings. The other users then have no Recordings tab in the panel, nor the recordings under the cards. Off by default.
 - **Cards**: a round button at the top right of the header opens the Cameras panel.
 - **Cards without the panel**: a *Show the Cameras panel in the sidebar* option, when adding the integration and in its options (Settings → Devices & services → Home Camera → Configure). On by default; turned off, the cards stay and their button to the panel goes. The panel's settings are kept.
 
