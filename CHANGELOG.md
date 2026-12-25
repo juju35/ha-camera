@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.33.1 - 2026-12-25
+
+### Fixes
+- **A camera whose WebRTC fails** plays HLS alone. Home Assistant's player took over before, and opened HLS and WebRTC side by side: two sessions, which cameras that allow few of them (Tapo…) answer by dropping one. WebRTC is tried again behind the picture, after 1, 5, then every 15 minutes, and takes over once it plays (juju35/ha-security-panel#33).
+- **Each camera scrolled off screen stops** its stream after 3 seconds, and plays again as it comes back. They all played as long as a part of the grid was on screen. The one you listen to, in picture in picture or in fullscreen plays on (juju35/ha-security-panel#33).
+
 ## 4.33.0 - 2026-12-25
 
 ### Features
