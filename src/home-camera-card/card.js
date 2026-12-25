@@ -1660,7 +1660,7 @@ export class HomeCameraCard extends HTMLElement {
     const want = this._fullWant(tile);
     const full = want && this._fullscreen(tile);
     if (want && tile === this._pipTile && tile._entity) return;
-    const hd = full ? want === 'hd' : tile._hd;
+    const hd = full ? want === 'hd' : tile._hd && (!this._light() || this._fullscreen(tile));
     const entity = hd || !cam.sd ? cam.camera : cam.sd;
     const frigate = this._frigateSource(cam, hd);
     if (same && entity !== tile._entity) tile._keepSound = true;
@@ -1886,6 +1886,12 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
+  // More than four cameras on the whole screen: their pictures are small, their SD stream spares the network. One alone
+  // plays its fullscreen quality.
+  _light() {
+    return !!this._wallOn && (this._tiles?.size || 0) > 4;
+  }
+
   _wallFull() {
     if (this._wallPseudo) return true;
     // The wall stays in fullscreen under a camera alone
@@ -1910,6 +1916,7 @@ export class HomeCameraCard extends HTMLElement {
       this._wallOn = on;
       this.toggleAttribute('full', on);
       this._keepAwake(on);
+      for (const tile of this._tiles?.values() || []) this._pickStream(tile, true);
       this._syncTiles();
     }
     this._fitWall();

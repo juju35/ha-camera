@@ -620,6 +620,62 @@ test("every camera at once: the page behind stays still, and nothing is lost whe
   assert.deepEqual(back, [true, false], "the browser's back button in fullscreen, then the panel again");
 });
 
+test("every camera on the whole screen: in SD beyond four, the one alone in HD", async () => {
+  const played = (n) => page.evaluate(async (n) => {
+    const cameras = Array.from({ length: n }, (_, i) => ({ camera: `camera.c${i}`, name: `c${i}`, ...(i ? { sd: `camera.c${i}_sd` } : {}) }));
+    const el = await open({ admin: false, card: { cameras } });
+    const states = Object.fromEntries(cameras.flatMap((c) => [c.camera, c.sd].filter(Boolean)).map((id) => [id, { entity_id: id, state: "idle", attributes: {} }]));
+    el.hass = { ...el._hass, states };
+    await new Promise((d) => setTimeout(d, 100));
+    const wall = $("hc-camera-wall");
+    wall.requestFullscreen = wall.webkitRequestFullscreen = null;
+    const tiles = [...wall.shadowRoot.querySelectorAll(".tile")];
+    const now = () => tiles.slice(0, 3).map((t) => t._entity.slice(7)).join();
+    const out = [now()];
+    wall.toggleWall();
+    out.push(now());
+    wall._setPseudo(tiles[1], true);
+    out.push(now());
+    wall._setPseudo(tiles[1], false);
+    out.push(now());
+    wall.toggleWall();
+    out.push(now());
+    return out;
+  }, n);
+  const hd = "c0,c1,c2";
+  const sd = "c0,c1_sd,c2_sd";
+  assert.deepEqual(await played(5), [hd, sd, "c0,c1,c2_sd", sd, hd]);
+  assert.deepEqual(await played(4), [hd, hd, hd, hd, hd]);
+});
+
+test("every camera's recordings: a stuck video holds the clock a while, and not the next ones", async () => {
+  const r = await page.evaluate(async () => {
+    const all = document.createElement("hc-recordings-all");
+    document.body.append(all);
+    all.setup({ sources: [{ key: "a", title: "a", path: "p" }, { key: "b", title: "b", path: "q" }], lang: "en", t: (k) => k });
+    all.hass = { callWS: (msg) => (msg.type === "media_source/browse_media" ? Promise.resolve({ children: [] }) : new Promise(() => {})) };
+    await new Promise((d) => setTimeout(d, 50));
+    const [a, b] = all._cams.values();
+    a.clips = [{ id: "a", start: 0, end: 100 }];
+    b.clips = [{ id: "b", start: 50, end: 100 }];
+    const now = Date.now;
+    let t = now();
+    Date.now = () => t;
+    all._seek(0);
+    all._run(true);
+    const after = (s) => {
+      t += s * 1000;
+      all._tick();
+      return all._held;
+    };
+    const out = [after(1), after(9), after(50), after(1), after(9)];
+    Date.now = now;
+    all.remove();
+    return out;
+  });
+  assert.deepEqual(r, [true, false, false, true, false]);
+});
+
 test("recordings of Tapo Cameras: copied from the camera first, then given to the player", async () => {
   const r = await page.evaluate(async () => {
     const root = "media-source://tapo_cameras/ENTRY";
