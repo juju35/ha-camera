@@ -28,6 +28,8 @@ export const HC_SOUND_MARK = '<span class="snd" role="img"><ha-icon icon="mdi:wa
 // How long the alarm's confirmation waits for an answer
 export const HC_SIREN_ASK_MS = 6000;
 export const HC_STREAM_FEATURE = 2;
+// How long a camera scrolled out of the screen plays on
+export const HC_AWAY_MS = 3000;
 // A camera without a live stream (HomeKit, a Tapo in privacy mode…): Home Assistant's player shows it as
 // MJPEG, a multipart/x-mixed-replace <img> that Safari leaves broken. Its still is refreshed here instead,
 // the next one asked once the previous one has loaded, at most one every HC_STILL_MS.
@@ -308,6 +310,13 @@ export class HcFrigatePlayer extends HcFittedPlayer {
 }
 if (!customElements.get('hc-frigate-player')) pickerDefine('hc-frigate-player', HcFrigatePlayer);
 
+// A WebRTC session that brings no video gives way to HLS alone (ha-hls-player): Home Assistant's player would start
+// WebRTC again beside it, two sessions once more. WebRTC is then tried behind the HLS, later and later, and takes its
+// place with its first frame. A camera back on screen starts with HLS until then.
+export const HC_RTC_RETRY_MS = [60000, 300000, 900000];
+export const HC_RTC_TRIAL_MS = 60000;
+// How long a Frigate source that failed is left out
+export const HC_FRIGATE_FORGET_MS = 300000;
 export class HcCameraStream extends HTMLElement {
   // The card gives hass only to a player that declares it; passed on to the inner one if it asks.
   static elementProperties = new Map([['hass', {}]]);
@@ -316,33 +325,54 @@ export class HcCameraStream extends HTMLElement {
     super();
     this._muted = false;
     this._caps = new Map(); // entity → true (WebRTC), false, or the pending request
+    this._hls = new Set(); // entities that offer HLS too
     this._failed = new Set(); // entities whose WebRTC session brought no video
-    this._frigateFailed = new Set(); // Frigate sources that brought no video: Home Assistant's player instead
+    this._hlsFailed = new Set(); // entities whose HLS brought none either: Home Assistant's player
+    this._alone = new Set(); // entities whose HLS stopped during a trial: one session at a time
+    this._tries = 0;
+    this._frigateFailed = new Map(); // Frigate sources that brought no video → when: Home Assistant's player instead
     this._frigate = null;
     this._player = null;
     this.addEventListener('hc-frigate-failed', (ev) => {
       ev.stopPropagation();
       if (ev.target !== this._player || !this._frigate) return;
-      this._frigateFailed.add(this._frigate.key);
+      this._frigateFailed.set(this._frigate.key, Date.now());
       this._sync();
     });
     this.addEventListener('streams', (ev) => {
-      if (ev.target !== this._player || this._player.localName !== 'ha-web-rtc-player' || ev.detail?.hasVideo !== false)
+      const none = ev.detail?.hasVideo === false;
+      if (this._trial && ev.target === this._trial) {
+        ev.stopPropagation();
+        if (none) this._retryLater();
+        else this._takeTrial();
         return;
-      this._failed.add(this._player.entityid);
+      }
+      if (ev.target !== this._player || !none) return;
+      const id = this._player.entityid;
+      if (this._player.localName === 'ha-web-rtc-player') this._failed.add(id);
+      else if (this.hls && this._trial) {
+        // The camera does not stand a second session: HLS again, alone, and no more trial behind it
+        this._alone.add(id);
+        this._use(null);
+      } else if (this.hls) this._hlsFailed.add(id);
+      else return;
       this._sync();
     });
+  }
+
+  connectedCallback() {
+    if (this.hls) this._retryLater();
+  }
+
+  disconnectedCallback() {
+    this._stopTrial();
   }
 
   get stateObj() {
     return this._obj;
   }
   set stateObj(v) {
-    // Emptied (a camera going away, or played again on purpose): its WebRTC gets another chance.
-    if (!v && this._obj) {
-      this._failed.delete(this._obj.entity_id);
-      this._frigateFailed.clear();
-    }
+    if (!v && this._obj) this._forget(this._obj.entity_id);
     this._obj = v;
     this._sync();
   }
@@ -393,6 +423,86 @@ export class HcCameraStream extends HTMLElement {
     p[key] = v;
   }
 
+  // Emptied (off screen, a camera going away). A failed WebRTC is not waited for again where HLS plays: the camera comes
+  // back with HLS, and WebRTC is tried behind it. Without HLS, or without
+  // trials (_alone), it gets another chance.
+  _forget(id) {
+    if (!this._hls.has(id) || this._hlsFailed.has(id) || this._alone.has(id)) this._failed.delete(id);
+    for (const [key, at] of this._frigateFailed) if (Date.now() - at > HC_FRIGATE_FORGET_MS) this._frigateFailed.delete(key);
+    this._hlsFailed.delete(id);
+    this._tries = 0;
+  }
+
+  // Whether HLS plays alone, in place of a WebRTC that failed
+  get hls() {
+    return this._player?.localName === 'ha-hls-player';
+  }
+
+  // One of Home Assistant's players (ha-web-rtc-player, ha-hls-player) for a camera.
+  _single(tag, obj) {
+    const player = document.createElement(tag);
+    player.entityid = obj.entity_id;
+    // The camera's last still while the session starts (connection, then the first keyframe): a picture at once
+    // instead of a black frame.
+    const still = obj.attributes?.entity_picture;
+    if (still) player.posterUrl = this._hass?.hassUrl ? this._hass.hassUrl(still) : still;
+    player.setAttribute('autoplay', '');
+    player.setAttribute('playsinline', '');
+    player.autoplay = true;
+    player.playsinline = true;
+    return player;
+  }
+
+  // ── WebRTC tried again behind the HLS ──
+  _stopTrial() {
+    clearTimeout(this._retry);
+    this._trial?.remove();
+    this._trial = null;
+  }
+
+  _retryLater() {
+    this._stopTrial();
+    if (this._alone.has(this._obj?.entity_id)) return;
+    this._retry = setTimeout(() => this._tryRtc(), HC_RTC_RETRY_MS[Math.min(this._tries, HC_RTC_RETRY_MS.length - 1)]);
+  }
+
+  // Heard, or in picture in picture: the player is not changed under the user
+  _busy() {
+    if (!this._muted || document.pictureInPictureElement) return true;
+    return hcFindMedia(this._player, 'video')?.webkitPresentationMode === 'picture-in-picture';
+  }
+
+  _tryRtc() {
+    if (!this.hls || !this._obj || !this.isConnected) return;
+    if (this._busy()) {
+      this._retryLater();
+      return;
+    }
+    this._tries++;
+    const trial = this._single('ha-web-rtc-player', this._obj);
+    this._dress(trial);
+    trial.style.cssText = 'position: absolute; inset: 0; opacity: 0; pointer-events: none;';
+    this._trial = trial;
+    this.append(trial);
+    this._retry = setTimeout(() => this._retryLater(), HC_RTC_TRIAL_MS);
+  }
+
+  _takeTrial() {
+    if (this._busy()) {
+      this._retryLater();
+      return;
+    }
+    const trial = this._trial;
+    this._trial = null;
+    clearTimeout(this._retry);
+    this._failed.delete(trial.entityid);
+    this._player.remove();
+    this._player = trial;
+    this._dress(trial);
+    trial.style.cssText = '';
+    this.dispatchEvent(new Event('load', { bubbles: true, composed: true }));
+  }
+
   // WebRTC alone when the camera offers it; asked once per camera.
   _webRtc(id) {
     const known = this._caps.get(id);
@@ -404,6 +514,7 @@ export class HcCameraStream extends HTMLElement {
       .then(
         (caps) => {
           this._caps.set(id, !!caps?.frontend_stream_types?.includes('web_rtc'));
+          if (caps?.frontend_stream_types?.includes('hls')) this._hls.add(id);
           // As Home Assistant's player does: the card shows the sound button from it.
           this.dispatchEvent(
             new CustomEvent('camera-capabilities-changed', { detail: { capabilities: caps }, bubbles: true, composed: true }),
@@ -441,22 +552,18 @@ export class HcCameraStream extends HTMLElement {
     }
     if (rtc) {
       const p = this._player;
-      if (p?.localName !== 'ha-web-rtc-player' || p.entityid !== id) {
-        const player = document.createElement('ha-web-rtc-player');
-        player.entityid = id;
-        // The camera's last still while the session starts (connection, then the first keyframe):
-        // the tile shows a picture at once instead of a black frame.
-        const still = obj.attributes?.entity_picture;
-        if (still) player.posterUrl = this._hass?.hassUrl ? this._hass.hassUrl(still) : still;
-        player.setAttribute('autoplay', '');
-        player.setAttribute('playsinline', '');
-        player.autoplay = true;
-        player.playsinline = true;
-        this._use(player);
+      if (p?.localName !== 'ha-web-rtc-player' || p.entityid !== id) this._use(this._single('ha-web-rtc-player', obj));
+      return;
+    }
+    if (live && this._failed.has(id) && this._hls.has(id) && !this._hlsFailed.has(id) && customElements.get('ha-hls-player')) {
+      if (!this.hls || this._player.entityid !== id) {
+        this._use(this._single('ha-hls-player', obj));
+        this._tries = 0;
+        this._retryLater();
       }
       return;
     }
-    if (!id && ['ha-web-rtc-player', 'hc-camera-still', 'hc-frigate-player'].includes(this._player?.localName)) {
+    if (!id && ['ha-web-rtc-player', 'ha-hls-player', 'hc-camera-still', 'hc-frigate-player'].includes(this._player?.localName)) {
       this._use(null);
       return;
     }
@@ -473,6 +580,7 @@ export class HcCameraStream extends HTMLElement {
   get kind() {
     const name = this._player?.localName;
     if (name === 'ha-web-rtc-player' || name === 'hc-frigate-player') return 'webrtc';
+    if (name === 'ha-hls-player') return 'hls';
     if (name === 'hc-camera-still') return 'still';
     if (name !== 'ha-camera-stream') return null;
     const inner = hcFindMedia(this._player, 'video') ? 'hls' : hcFindMedia(this._player, 'img') ? 'mjpeg' : null;
@@ -485,14 +593,19 @@ export class HcCameraStream extends HTMLElement {
   }
 
   _use(player) {
+    this._stopTrial();
     this._player?.remove();
     this._player = player;
     if (!player) return;
+    this._dress(player);
+    this.append(player);
+  }
+
+  _dress(player) {
     player.muted = this._muted;
     player.fitMode = this._fit;
     player.aspectRatio = this._ratio;
-    this._pass('hass', this._hass);
-    this.append(player);
+    if (player.constructor.elementProperties?.has?.('hass')) player.hass = this._hass;
   }
 }
 if (!customElements.get('hc-camera-stream')) pickerDefine('hc-camera-stream', HcCameraStream);
@@ -690,6 +803,13 @@ export class HomeCameraCard extends HTMLElement {
       });
     }
     this._observer?.observe(this);
+    // Each camera of a grid taller than the screen too, a little ahead of the scroll
+    if (!this._tileObserver && window.IntersectionObserver) {
+      this._tileObserver = new window.IntersectionObserver((entries) => {
+        for (const entry of entries) this._tileSeen(entry.target, entry.isIntersecting);
+      }, { rootMargin: '200px 0px' });
+    }
+    for (const tile of this._tiles?.values() || []) this._tileObserver?.observe(tile);
     this._syncLive();
     for (const tile of this._tiles?.values() || []) tile._idle.wake();
     // The HD/SD choice may have changed while detached (listeners removed): catch up. _update() is
@@ -706,6 +826,7 @@ export class HomeCameraCard extends HTMLElement {
     window.removeEventListener('keydown', this._onEscape);
     window.removeEventListener('resize', this._onWall);
     this._observer?.disconnect();
+    this._tileObserver?.disconnect();
     this._stopSnapshots();
     for (const cap of this._captures?.values() || []) clearTimeout(cap.timer);
     this._captures?.clear();
@@ -723,6 +844,7 @@ export class HomeCameraCard extends HTMLElement {
       tile._tap = null;
       tile._zoom.reset();
       tile._idle.stop();
+      clearTimeout(tile._leave);
       this._fullQuality(tile, false);
     }
   }
@@ -752,7 +874,26 @@ export class HomeCameraCard extends HTMLElement {
     // The camera in picture in picture keeps playing in its window: another app, another tab or scrolled away
     if (tile && tile === this._pipTile) return false;
     if (document.visibilityState === 'hidden') return true;
-    return !!this._offscreen && !(tile && this._fullscreen(tile));
+    if (tile && this._fullscreen(tile)) return false;
+    if (this._offscreen) return true;
+    // Scrolled away alone: it stops too, unless it is listened to, or plays a clip chosen in the list under the grid
+    return !!tile?._away && !this._wallOn && !tile._clip && tile._stream.muted;
+  }
+
+  // A tile out of the screen stops after HC_AWAY_MS (a mere scroll past does not cut its stream), at once when it was
+  // never seen; back on screen, it plays at once.
+  _tileSeen(tile, on) {
+    clearTimeout(tile._leave);
+    const leave = () => {
+      tile._away = true;
+      this._syncTiles();
+    };
+    const first = tile._away === undefined;
+    if (on) {
+      tile._away = false;
+      if (!first) this._syncTiles();
+    } else if (first) leave();
+    else if (!tile._away) tile._leave = setTimeout(leave, HC_AWAY_MS);
   }
 
   // Overridden by the mini card: compact view and its detail button.
@@ -1526,6 +1667,7 @@ export class HomeCameraCard extends HTMLElement {
       if (!tile) {
         tile = this._tile();
         this._tiles.set(cam.key, tile);
+        this._tileObserver?.observe(tile);
       }
       this._fillTile(tile, cam, hd, count === 1);
       if (grid.children[i] !== tile) grid.insertBefore(tile, grid.children[i] || null);
@@ -1549,6 +1691,8 @@ export class HomeCameraCard extends HTMLElement {
     if (tile === this._pseudo) this._setPseudo(tile, false);
     this._fullQuality(tile, false);
     tile._idle.stop();
+    this._tileObserver?.unobserve(tile);
+    clearTimeout(tile._leave);
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
   }
 
@@ -2131,7 +2275,10 @@ export class HomeCameraCard extends HTMLElement {
     tile._stream.muted = !on;
     this._soundIcon(tile);
     // A WebRTC session started muted has no sound at all: a new one, unmuted, has.
-    if (on && tile._webrtc) this._replay(tile);
+    // (The HLS that replaced a failed WebRTC already has it.)
+    if (on && tile._webrtc && !tile._stream.hls) this._replay(tile);
+    // One muted off screen stops
+    this._syncTiles();
   }
 
   // Plays a tile's stream again with a new session. The player only restarts when its camera changes, and
@@ -2706,13 +2853,13 @@ export class HomeCameraCard extends HTMLElement {
       ':is(.tile:fullscreen, .tile.pseudo) .open { cursor: zoom-out; }' +
       '.tile.zoomed .open { cursor: grab; }' +
       '.tile.zoomed .open:active { cursor: grabbing; }' +
-      '.tile :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, hc-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
+      '.tile :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, ha-hls-player, hc-camera-still) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
       ':is(.tile:fullscreen, .tile.pseudo) { display: flex; align-items: center; justify-content: center; border-radius: 0; background: #000; }' +
       '.tile.pseudo { position: fixed; inset: 0; z-index: 10000; aspect-ratio: auto; }' +
       // Raised as a popover (top layer): the browser's popover box (centred, sized to its content, bordered) is undone.
       '.tile.pseudo:popover-open { width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; padding: 0; border: 0; overflow: hidden; color: inherit; }' +
       '.tile.pseudo::backdrop { background: #000; }' +
-      ':is(.tile:fullscreen, .tile.pseudo) :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, hc-camera-still) { height: auto; --video-max-height: 100vh; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) :is(hc-camera-stream, ha-camera-stream, ha-web-rtc-player, ha-hls-player, hc-camera-still) { height: auto; --video-max-height: 100vh; }' +
       '.tile.off hc-camera-stream { display: none; }' +
       '.na { position: absolute; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 8px; font-size: 12px;' +
       ' color: rgba(255,255,255,0.62); background: radial-gradient(circle at 50% 42%, #2a2e35, #121418 72%); }' +
@@ -2896,7 +3043,7 @@ export class HomeCameraCard extends HTMLElement {
       '.phead .pbtn { position: static; color: var(--secondary-text-color); background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }' +
       '.pvid { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; background: #0d0f12; }' +
       '.pvid > hc-camera-stream, .pvid > .ppost { position: absolute; inset: 0; width: 100%; height: 100%; }' +
-      '.pvid :is(ha-camera-stream, ha-web-rtc-player, hc-camera-still, hc-frigate-player) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
+      '.pvid :is(ha-camera-stream, ha-web-rtc-player, ha-hls-player, hc-camera-still, hc-frigate-player) { display: block; width: 100%; height: 100%; --video-max-height: 100%; }' +
       '.pop:focus { outline: none; }' +
       '.pvid > .ppost { object-fit: cover; filter: blur(6px) brightness(0.6); transform: scale(1.06); }' +
       '.pop.live .ppost, .pop.connecting hc-camera-stream, .pop.off hc-camera-stream { visibility: hidden; }' +
