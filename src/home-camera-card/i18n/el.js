@@ -1,5 +1,6 @@
 // HcI18n — "el"; a missing key falls back to English.
 export default {
+  open_panel: 'Άνοιγμα πίνακα',
   title: 'Κάμερες',
   live_one: '{n} κάμερα ζωντανά',
   live_many: '{n} κάμερες ζωντανά',

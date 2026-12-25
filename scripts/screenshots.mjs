@@ -345,8 +345,9 @@ async function openCard(browser, s) {
     el.setConfig({ type: `custom:${type}`, ...config });
     el.hass = {
       ...hass,
+      panels: { cameras: {} },
       callService: async () => {},
-      ...(events ? { callWS: window.frigateWS(events), hassUrl: (p) => p, panels: { "ccab4aaf_frigate-proxy": {} } } : {}),
+      ...(events ? { callWS: window.frigateWS(events), hassUrl: (p) => p, panels: { cameras: {}, "ccab4aaf_frigate-proxy": {} } } : {}),
     };
     document.getElementById("root").appendChild(el);
   }, { snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });

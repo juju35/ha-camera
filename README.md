@@ -91,6 +91,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 
 ### Cards
 
+- **Button to the panel** at the top right of the header: it opens the Cameras panel
 - Header with the number of cameras live and hidden, and an **HD / SD** switch
 - **Illustrated header** (90 px, full and mini card, and the panel's top bar): the camera in its place — every room of the house (**living room**, **kitchen**, **bedroom**, **baby's room**, **office**, **hallway**, **cellar**, **attic**…), **any other room**, the **gate**, the **garden**, the **terrace**, the **pool**, the **loggia**, the **garage**, a **neutral** background, or a **monitoring desk** for cameras inside and outside — picked from the cameras' names, areas and baby crying detection, or set with `scene`. It is drawn in the cards' state — *live* (red recording light, field of view), *motion detected* (who moves in the field of view, framed; a baby crying), *privacy* (lens shut) or *offline* (greyed camera, no signal); the header icon's colour follows the same state; night picture with a dark theme, day picture with a light theme; animations stop with *reduce motion*; `illustration: false` brings the classic header back
 - One badge per camera: a red live dot while it films, a green lock while it is hidden; tap to toggle its privacy switch (or its smart plug); greyed out, and ignoring taps, while that switch is unavailable (camera offline)

@@ -1,5 +1,6 @@
 // HcI18n — "ro"; a missing key falls back to English.
 export default {
+  open_panel: 'Deschide panoul',
   title: 'Camere',
   live_one: '{n} cameră în direct',
   live_many: 'Camere în direct: {n}',

@@ -1,5 +1,6 @@
 // HcI18n — "en" (the source every other language follows).
 export default {
+  open_panel: 'Open the panel',
   title: 'Cameras',
   live_one: '{n} camera live',
   live_many: '{n} cameras live',

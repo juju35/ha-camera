@@ -1,5 +1,6 @@
 // HcI18n — "uk"; a missing key falls back to English.
 export default {
+  open_panel: 'Відкрити панель',
   title: 'Камери',
   live_one: '{n} камера в ефірі',
   live_many: 'Камери в ефірі: {n}',

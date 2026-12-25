@@ -1,5 +1,6 @@
 // HcI18n — "sr-Latn"; a missing key falls back to English.
 export default {
+  open_panel: 'Otvori panel',
   title: 'Kamere',
   live_one: '{n} kamera uživo',
   live_many: 'Kamere uživo: {n}',
