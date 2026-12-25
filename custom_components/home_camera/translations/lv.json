@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Pievieno paneli Kameras sānjoslai visiem lietotājiem (administratori izvēlas kameras cilnē Iestatījumi) un kameru kartītes jūsu informācijas paneļiem. Panelis sākas ar visām Home Assistant atrastajām kamerām."
+        "description": "Pievieno paneli Kameras sānjoslai visiem lietotājiem (administratori izvēlas kameras cilnē Iestatījumi) un kameru kartītes jūsu informācijas paneļiem. Panelis sākas ar visām Home Assistant atrastajām kamerām.",
+        "data": {
+          "show_panel": "Rādīt paneli Kameras sānjoslā"
+        },
+        "data_description": {
+          "show_panel": "Izslēdziet, lai izmantotu tikai kartītes. To jebkurā laikā var mainīt integrācijas opcijās."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera jau ir iestatīts."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Rādīt paneli Kameras sānjoslā"
+        },
+        "data_description": {
+          "show_panel": "Izslēdziet, lai izmantotu tikai kartītes. To jebkurā laikā var mainīt integrācijas opcijās."
+        }
+      }
     }
   },
   "issues": {

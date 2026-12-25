@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Tilføjer panelet Kameraer til sidepanelet for alle brugere (administratorer vælger kameraerne under fanen Indstillinger) og kamerakortene til dine dashboards. Panelet starter med alle kameraer fundet i Home Assistant."
+        "description": "Tilføjer panelet Kameraer til sidepanelet for alle brugere (administratorer vælger kameraerne under fanen Indstillinger) og kamerakortene til dine dashboards. Panelet starter med alle kameraer fundet i Home Assistant.",
+        "data": {
+          "show_panel": "Vis panelet Kameraer i sidepanelet"
+        },
+        "data_description": {
+          "show_panel": "Slå det fra for kun at bruge kortene. Du kan altid ændre det i integrationens indstillinger."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera er allerede sat op."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Vis panelet Kameraer i sidepanelet"
+        },
+        "data_description": {
+          "show_panel": "Slå det fra for kun at bruge kortene. Du kan altid ændre det i integrationens indstillinger."
+        }
+      }
     }
   },
   "issues": {

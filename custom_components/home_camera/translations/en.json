@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Adds the Cameras panel to the sidebar, for every user (administrators choose the cameras in its Settings tab), and the home camera cards to your dashboards. The panel starts with every camera found in Home Assistant."
+        "description": "Adds the Cameras panel to the sidebar, for every user (administrators choose the cameras in its Settings tab), and the home camera cards to your dashboards. The panel starts with every camera found in Home Assistant.",
+        "data": {
+          "show_panel": "Show the Cameras panel in the sidebar"
+        },
+        "data_description": {
+          "show_panel": "Turn it off to use only the cards. You can change this at any time in the integration's options."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera is already set up."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Show the Cameras panel in the sidebar"
+        },
+        "data_description": {
+          "show_panel": "Turn it off to use only the cards. You can change this at any time in the integration's options."
+        }
+      }
     }
   },
   "issues": {

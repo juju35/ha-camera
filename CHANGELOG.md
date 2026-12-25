@@ -4,6 +4,7 @@
 
 ### Features
 - **Cards**: a round button at the top right of the header opens the Cameras panel.
+- **Cards without the panel**: a *Show the Cameras panel in the sidebar* option, when adding the integration and in its options (Settings → Devices & services → Home Camera → Configure). On by default; turned off, the cards stay and their button to the panel goes. The panel's settings are kept.
 
 ## 4.30.0 - 2026-12-24
 

@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Lägger till panelen Kameror i sidofältet för alla användare (administratörer väljer kamerorna på fliken Inställningar) och kamerakorten i dina instrumentpaneler. Panelen startar med alla kameror som hittats i Home Assistant."
+        "description": "Lägger till panelen Kameror i sidofältet för alla användare (administratörer väljer kamerorna på fliken Inställningar) och kamerakorten i dina instrumentpaneler. Panelen startar med alla kameror som hittats i Home Assistant.",
+        "data": {
+          "show_panel": "Visa panelen Kameror i sidofältet"
+        },
+        "data_description": {
+          "show_panel": "Stäng av för att bara använda korten. Du kan ändra detta när som helst i integrationens alternativ."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera är redan konfigurerat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Visa panelen Kameror i sidofältet"
+        },
+        "data_description": {
+          "show_panel": "Stäng av för att bara använda korten. Du kan ändra detta när som helst i integrationens alternativ."
+        }
+      }
     }
   },
   "issues": {

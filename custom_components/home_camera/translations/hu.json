@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Hozzáadja a Kamerák panelt az oldalsávhoz minden felhasználónak (a rendszergazdák a Beállítások lapon választják ki a kamerákat), valamint a kamerakártyákat az irányítópultjaidhoz. A panel a Home Assistantban talált összes kamerával indul."
+        "description": "Hozzáadja a Kamerák panelt az oldalsávhoz minden felhasználónak (a rendszergazdák a Beállítások lapon választják ki a kamerákat), valamint a kamerakártyákat az irányítópultjaidhoz. A panel a Home Assistantban talált összes kamerával indul.",
+        "data": {
+          "show_panel": "A Kamerák panel megjelenítése az oldalsávon"
+        },
+        "data_description": {
+          "show_panel": "Kapcsold ki, ha csak a kártyákat szeretnéd használni. Ezt bármikor módosíthatod az integráció beállításaiban."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "A Home Camera már be van állítva."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "A Kamerák panel megjelenítése az oldalsávon"
+        },
+        "data_description": {
+          "show_panel": "Kapcsold ki, ha csak a kártyákat szeretnéd használni. Ezt bármikor módosíthatod az integráció beállításaiban."
+        }
+      }
     }
   },
   "issues": {

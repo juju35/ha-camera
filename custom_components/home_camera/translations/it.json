@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Aggiunge il pannello Telecamere alla barra laterale, per tutti gli utenti (gli amministratori scelgono le telecamere nella scheda Impostazioni), e le schede delle telecamere alle tue plance. Il pannello parte con tutte le telecamere trovate in Home Assistant."
+        "description": "Aggiunge il pannello Telecamere alla barra laterale, per tutti gli utenti (gli amministratori scelgono le telecamere nella scheda Impostazioni), e le schede delle telecamere alle tue plance. Il pannello parte con tutte le telecamere trovate in Home Assistant.",
+        "data": {
+          "show_panel": "Mostra il pannello Telecamere nella barra laterale"
+        },
+        "data_description": {
+          "show_panel": "Disattivalo per usare solo le schede. Puoi cambiarlo in qualsiasi momento nelle opzioni dell'integrazione."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera è già configurato."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Mostra il pannello Telecamere nella barra laterale"
+        },
+        "data_description": {
+          "show_panel": "Disattivalo per usare solo le schede. Puoi cambiarlo in qualsiasi momento nelle opzioni dell'integrazione."
+        }
+      }
     }
   },
   "issues": {

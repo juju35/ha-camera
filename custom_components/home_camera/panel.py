@@ -2,7 +2,8 @@
 
 The panel (``frontend/home-camera-panel.js``) is open to every user, not only administrators: its Cameras tab
 shows the home camera card full page, as the cameras dashboard did. Administrators also get a Settings tab
-(the card's visual editor and the sidebar title). Commands:
+(the card's visual editor and the sidebar title). The integration's ``show_panel`` option leaves the panel out, for
+the cards alone; the commands stay registered. Commands:
 
 - ``home_camera/subscribe`` (every user): the settings at once, then again each time they change;
 - ``home_camera/update_settings`` (administrators): changes the card configuration, the sidebar title and whether
@@ -29,6 +30,7 @@ from .const import (
     CONF_CARD,
     CONF_HIDE_TOOLBAR,
     CONF_PHONE_HEADER,
+    CONF_SHOW_PANEL,
     CONF_TITLE,
     DEFAULTS,
     DOMAIN,
@@ -46,6 +48,9 @@ from .const import (
     VERSION,
 )
 from .discovery import DUPLICATES, discover
+
+# Set while the panel is registered
+DATA_PANEL = f"{DOMAIN}_panel"
 
 _ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 
@@ -82,7 +87,22 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
     }
 
 
-async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_update_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Add or remove the panel when its option (``show_panel``) no longer matches the sidebar."""
+    if not settings(entry)[CONF_SHOW_PANEL]:
+        async_remove_panel(hass)
+    elif DATA_PANEL not in hass.data:
+        await _async_register_panel(hass, entry)
+
+
+@callback
+def async_remove_panel(hass: HomeAssistant) -> None:
+    """Take the panel off the sidebar, if it is there."""
+    if hass.data.pop(DATA_PANEL, False):
+        frontend.async_remove_panel(hass, PANEL_PATH)
+
+
+async def _async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Add Cameras to the sidebar, for every user (require_admin is off)."""
     await panel_custom.async_register_panel(
         hass,
@@ -100,6 +120,8 @@ async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
             CONF_HIDE_TOOLBAR: settings(entry)[CONF_HIDE_TOOLBAR],
         },
     )
+    # Only once it is there: when the address is taken, the panel of someone else must not be removed as ours
+    hass.data[DATA_PANEL] = True
 
 
 @callback
@@ -166,8 +188,8 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         hass.config_entries.async_update_entry(entry, options=updated)
         if updated[CONF_TITLE] != current[CONF_TITLE] or updated[CONF_HIDE_TOOLBAR] != current[CONF_HIDE_TOOLBAR]:
             # The sidebar title and the top bar choice are in the panel's registration: registered again with them
-            frontend.async_remove_panel(hass, PANEL_PATH)
-            await async_register_panel(hass, entry)
+            async_remove_panel(hass)
+            await async_update_panel(hass, entry)
         async_dispatcher_send(hass, SIGNAL_UPDATED)
     connection.send_result(msg["id"], _payload(hass))
 

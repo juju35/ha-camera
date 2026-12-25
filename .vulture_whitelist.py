@@ -5,3 +5,5 @@ async_unload_entry  # unused function (custom_components/home_camera/__init__.py
 async_remove_entry  # unused function (custom_components/home_camera/__init__.py:64)
 HomeCameraConfigFlow  # unused class (custom_components/home_camera/config_flow.py:12)
 _.async_step_user  # unused method (custom_components/home_camera/config_flow.py:17)
+_.async_get_options_flow  # unused method (custom_components/home_camera/config_flow.py:32)
+_.async_step_init  # unused method (custom_components/home_camera/config_flow.py:45)

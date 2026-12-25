@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Dodaje panel Kamery do paska bocznego dla wszystkich użytkowników (administratorzy wybierają kamery w karcie Ustawienia) oraz karty kamer do Twoich dashboardów. Panel startuje ze wszystkimi kamerami znalezionymi w Home Assistant."
+        "description": "Dodaje panel Kamery do paska bocznego dla wszystkich użytkowników (administratorzy wybierają kamery w karcie Ustawienia) oraz karty kamer do Twoich dashboardów. Panel startuje ze wszystkimi kamerami znalezionymi w Home Assistant.",
+        "data": {
+          "show_panel": "Pokaż panel Kamery na pasku bocznym"
+        },
+        "data_description": {
+          "show_panel": "Wyłącz, aby używać tylko kart. Możesz to zmienić w każdej chwili w opcjach integracji."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera jest już skonfigurowany."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Pokaż panel Kamery na pasku bocznym"
+        },
+        "data_description": {
+          "show_panel": "Wyłącz, aby używać tylko kart. Możesz to zmienić w każdej chwili w opcjach integracji."
+        }
+      }
     }
   },
   "issues": {
