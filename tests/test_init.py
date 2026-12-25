@@ -7,7 +7,7 @@ from unittest.mock import patch
 
 import pytest
 import voluptuous as vol
-from homeassistant.components.frontend import DATA_PANELS
+from homeassistant.components.frontend import DATA_PANELS, async_register_built_in_panel
 from homeassistant.config_entries import SOURCE_USER, ConfigEntryState
 from homeassistant.data_entry_flow import FlowResultType
 from homeassistant.helpers import issue_registry as ir
@@ -124,6 +124,25 @@ async def test_cards_without_the_panel(hass, hass_ws_client, caplog):
         assert entry.options["title"] == "Surveillance"
     assert await hass.config_entries.async_unload(entry.entry_id)
     assert "unknown panel" not in caplog.text
+
+
+async def test_panel_kept_for_entries_older_than_the_option(hass, entry):
+    assert "show_panel" not in entry.options
+    await _setup(hass, entry)
+    assert PANEL_PATH in hass.data[DATA_PANELS]
+    flow = await hass.config_entries.options.async_init(entry.entry_id)
+    assert flow["data_schema"]({}) == {"show_panel": True}
+
+
+async def test_the_panel_of_someone_else_is_left_alone(hass, entry):
+    """The address is taken: the setup fails, at every reload, and never removes the other panel."""
+    async_register_built_in_panel(hass, "iframe", "Other", "mdi:web", frontend_url_path=PANEL_PATH)
+    await _setup(hass, entry)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    await hass.config_entries.async_reload(entry.entry_id)
+    assert entry.state is ConfigEntryState.SETUP_ERROR
+    await hass.config_entries.async_remove(entry.entry_id)
+    assert hass.data[DATA_PANELS][PANEL_PATH].sidebar_title == "Other"
 
 
 async def test_card_resource_replaces_the_marketplace_dashboard_card(hass, entry):
