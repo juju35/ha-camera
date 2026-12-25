@@ -661,6 +661,8 @@ test("every camera's recordings: a stuck video holds the clock a while, and not 
     const now = Date.now;
     let t = now();
     Date.now = () => t;
+    // As on the screen: the page of this test shows no picture
+    all._unseen = false;
     all._seek(0);
     all._run(true);
     const after = (s) => {
@@ -674,6 +676,45 @@ test("every camera's recordings: a stuck video holds the clock a while, and not 
     return out;
   });
   assert.deepEqual(r, [true, false, false, true, false]);
+});
+
+test("every camera's recordings: the late video is left playing, or Safari would not load it", async () => {
+  const r = await page.evaluate(async () => {
+    const all = document.createElement("hc-recordings-all");
+    document.body.append(all);
+    all.setup({ sources: [{ key: "a", title: "a", path: "p" }, { key: "b", title: "b", path: "q" }], lang: "en", t: (k) => k });
+    all.hass = { callWS: async () => ({ children: [] }) };
+    await new Promise((d) => setTimeout(d, 50));
+    const cams = [...all._cams.values()];
+    const state = [4, 2];
+    cams.forEach((c, i) => {
+      c.paused = true;
+      Object.defineProperties(c.video, { readyState: { get: () => state[i] }, paused: { get: () => c.paused }, currentTime: { get: () => all._at, set() {} } });
+      c.video.play = async () => (c.paused = false);
+      c.video.pause = () => (c.paused = true);
+      c.clip = { id: c.source.key, start: 0, end: 100 };
+      c.clips = [c.clip];
+      c.video.setAttribute("src", "data:,");
+    });
+    all._unseen = false;
+    all._run(true);
+    const after = () => {
+      all._tick();
+      return cams.map((c) => !c.paused);
+    };
+    const out = [after()];
+    state[1] = 4;
+    out.push(after());
+    // Scrolled away: everything waits, then goes on
+    all._unseen = true;
+    const at = all._at;
+    out.push([...after(), all._at === at]);
+    all._unseen = false;
+    out.push(after());
+    all.remove();
+    return out;
+  });
+  assert.deepEqual(r, [[false, true], [true, true], [false, false, true], [true, true]]);
 });
 
 test("recordings of Tapo Cameras: copied from the camera first, then given to the player", async () => {
