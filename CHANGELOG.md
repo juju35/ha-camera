@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.33.0 - 2026-12-25
 
 ### Features
 - **Every camera on the whole screen**: a round button beside HD / SD, in the panel's Cameras tab, puts them all in fullscreen, side by side, in as many columns as make them the largest. A tap on one shows it alone, and leaving it goes back to them all. On iPhone, they cover the page. With more than four, the ones that have an SD stream play it, to spare the network; one alone is in HD.
