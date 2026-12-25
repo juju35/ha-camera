@@ -1,5 +1,6 @@
 // HcI18n — "hu"; a missing key falls back to English.
 export default {
+  open_panel: 'Panel megnyitása',
   title: 'Kamerák',
   live_one: '{n} kamera élőben',
   live_many: '{n} kamera élőben',

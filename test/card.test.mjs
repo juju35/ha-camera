@@ -729,3 +729,16 @@ test("every language has the illustration's editor labels", () => {
     for (const key of ["ed_illustration", "ed_illustration_theme", "ed_theme_auto", "ed_theme_day", "ed_theme_night", "ed_scene", ...["auto", "outdoor", "indoor", "living_room", "bedroom", "mixed", "nursery", "garden", "loggia", "garage"].map((s) => `ed_scene_${s}`)])
       assert.ok(strings[key], `${code}: ${key}`);
 });
+
+test("the header's button opens the Cameras panel, only with the panel, and never on the panel's own wall", () => {
+  const { card, render } = headCard([{ camera: "camera.terrace" }], { "camera.terrace": "idle" });
+  const html = () => card.shadowRoot.querySelector(".head").innerHTML;
+  render();
+  assert.doesNotMatch(html(), /class="open-panel"/);
+  card._hass.panels = { cameras: {} };
+  render();
+  assert.match(html(), /<a class="open-panel" href="\/cameras\/cameras" title="Open the panel" aria-label="Open the panel">/);
+  card._config = { ...card._config, show_header: false };
+  render();
+  assert.doesNotMatch(html(), /class="open-panel"/);
+});

@@ -1,5 +1,6 @@
 // HcI18n — "sr"; a missing key falls back to English.
 export default {
+  open_panel: 'Отвори панел',
   title: 'Камере',
   live_one: '{n} камера уживо',
   live_many: 'Камере уживо: {n}',

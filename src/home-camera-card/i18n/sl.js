@@ -1,5 +1,6 @@
 // HcI18n — "sl"; a missing key falls back to English.
 export default {
+  open_panel: 'Odpri ploščo',
   title: 'Kamere',
   live_one: '{n} kamera v živo',
   live_many: 'Kamere v živo: {n}',

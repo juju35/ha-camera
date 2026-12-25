@@ -1,5 +1,6 @@
 // HcI18n — "pt"; a missing key falls back to English.
 export default {
+  open_panel: 'Abrir o painel',
   title: 'Câmaras',
   live_one: '{n} câmara em direto',
   live_many: '{n} câmaras em direto',

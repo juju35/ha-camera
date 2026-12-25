@@ -61,16 +61,18 @@ export const HC_BANNER_STYLE =
   // The status pill on the wall: the state colour on frosted glass.
   '.banner .stpill { background: color-mix(in srgb, var(--c) 18%, rgba(255,255,255,.78)); color: color-mix(in srgb, var(--c) 45%, #0d2a45); }' +
   '.banner.night .stpill { background: color-mix(in srgb, var(--c) 30%, rgba(8,18,38,.55)); color: color-mix(in srgb, var(--c) 35%, #ffffff); }' +
-  // The mini card's expand / collapse button: a 24 px frosted disc in the banner's top-right corner.
-  '.banner .zoom { position: absolute; z-index: 2; top: 5px; right: 5px; margin: 0; width: 24px; height: 24px; box-sizing: border-box; color: #33506b;' +
+  // The button to the panel and the mini card's expand / collapse button: 24 px frosted discs in the banner's
+  // top-right corner.
+  '.banner :is(.zoom, .open-panel) { position: absolute; z-index: 2; top: 5px; right: 5px; margin: 0; width: 24px; height: 24px; box-sizing: border-box; color: #33506b;' +
   ' background: rgba(255,255,255,.55); box-shadow: inset 0 0 0 1px rgba(255,255,255,.7); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px); }' +
-  '.banner .zoom:hover { background: rgba(255,255,255,.75); color: #33506b; }' +
-  '.banner.night .zoom { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }' +
-  '.banner.night .zoom:hover { background: rgba(255,255,255,.22); color: #fff; }' +
+  '.banner :is(.zoom, .open-panel):hover { background: rgba(255,255,255,.75); color: #33506b; }' +
+  '.banner .open-panel:has(+ .zoom) { right: 33px; }' +
+  '.banner.night :is(.zoom, .open-panel) { color: #fff; background: rgba(255,255,255,.12); box-shadow: inset 0 0 0 1px rgba(255,255,255,.2); }' +
+  '.banner.night :is(.zoom, .open-panel):hover { background: rgba(255,255,255,.22); color: #fff; }' +
   // Narrow card: no room for the camera beside the text, the wall alone stays.
   '@container (max-width: 419px) { .hc-scene, .banner .header { --hc-k: .86; } }' +
   '@container (max-width: 339px) { .hc-scene, .banner .header { --hc-k: .72; } }' +
-  '@container (max-width: 279px) { .hc-scene { display: none; } .banner .header { right: 12px; } .banner.zoomable .header { right: 34px; } }' +
+  '@container (max-width: 279px) { .hc-scene { display: none; } .banner .header { right: 12px; } .banner.zoomable .header { right: 34px; } .banner.two .header { right: 62px; } }' +
   // The camera: white body on its wall mount, dark lens, the red recording light.
   '.hc-body { fill: #fff; stroke: #aeb8c4; stroke-width: 0.8; }' +
   '.night .hc-body { fill: #e3e7ed; stroke: #aab1bb; }' +

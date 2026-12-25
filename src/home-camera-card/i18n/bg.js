@@ -1,5 +1,6 @@
 // HcI18n — "bg"; a missing key falls back to English.
 export default {
+  open_panel: 'Отвори панела',
   title: 'Камери',
   live_one: '{n} камера на живо',
   live_many: '{n} камери на живо',

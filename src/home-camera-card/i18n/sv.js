@@ -1,5 +1,6 @@
 // HcI18n — "sv"; a missing key falls back to English.
 export default {
+  open_panel: 'Öppna panelen',
   title: 'Kameror',
   live_one: '{n} kamera live',
   live_many: '{n} kameror live',

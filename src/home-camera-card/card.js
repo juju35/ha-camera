@@ -755,6 +755,13 @@ export class HomeCameraCard extends HTMLElement {
     return '';
   }
 
+  // The header's round button that opens the Cameras panel; nothing without it in `hass.panels`.
+  _openPanel() {
+    if (!this._hass?.panels?.cameras) return '';
+    const title = hcEsc(this._t('open_panel'));
+    return `<a class="open-panel" href="/cameras/cameras" title="${title}" aria-label="${title}"><ha-icon icon="mdi:open-in-new"></ha-icon></a>`;
+  }
+
   // Home Assistant's player, loaded through the first tile's camera; tiles spin until it is defined.
   _loadStream() {
     if (!this._streamEntity || customElements.get('ha-camera-stream')) return;
@@ -881,6 +888,7 @@ export class HomeCameraCard extends HTMLElement {
       banner && hcIsNight(this._hass, this._config),
       banner && this._scene(cams),
       this._zoomButton(),
+      this._openPanel(),
       hd,
       [...(this._pending?.keys() || [])],
       cams.map((cam) => [
@@ -1429,6 +1437,7 @@ export class HomeCameraCard extends HTMLElement {
       return;
     }
     const zoom = this._zoomButton();
+    const open = this._openPanel();
     // The status pill right after the title, in the icon's colour: live, motion, private (every camera hidden) or
     // unavailable.
     // A sound heard (a baby crying…) says what it is, over a motion.
@@ -1447,9 +1456,9 @@ export class HomeCameraCard extends HTMLElement {
       sub +
       `</div></div>${side}`;
     const top = banner
-      ? `<div class="banner${night ? ' night' : ''}${zoom ? ' zoomable' : ''} s-${scene}">` +
-        `${hcSceneSvg(state, this._uid, { scene, night, heard })}${row}</div>${zoom}</div>`
-      : `${row}${zoom}</div>`;
+      ? `<div class="banner${night ? ' night' : ''}${zoom || open ? ' zoomable' : ''}${zoom && open ? ' two' : ''} s-${scene}">` +
+        `${hcSceneSvg(state, this._uid, { scene, night, heard })}${row}</div>${open}${zoom}</div>`
+      : `${row}${open}${zoom}</div>`;
     hcMorph(head, top + (badges ? `<div class="chips badges">${badges}</div>` : ''));
     this._fitPill();
   }
@@ -2743,11 +2752,11 @@ export class HomeCameraCard extends HTMLElement {
       ':host([mini]) { display: block; min-width: 0; }' +
       ':host([mini])::before { content: ""; display: grid; grid-template-columns: minmax(0, 240px); height: 0; }' +
       'ha-card.mini { container: hc-card / inline-size; }' +
-      // Detail button, top right of the header: the full card and back.
-      '.zoom { flex: none; cursor: pointer; width: 24px; height: 24px; margin: -4px -4px 0 0; border-radius: 50%; display: grid; place-items: center;' +
+      // Top right of the header: the button that opens the panel, and the detail button (the full card and back).
+      '.zoom, .open-panel { flex: none; cursor: pointer; width: 24px; height: 24px; margin: -4px -4px 0 0; border-radius: 50%; display: grid; place-items: center;' +
       ' color: var(--secondary-text-color); --mdc-icon-size: 16px; -webkit-tap-highlight-color: transparent; }' +
-      '.zoom:hover { background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); color: var(--primary-text-color); }' +
-      '.zoom:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
+      '.zoom:hover, .open-panel:hover { background: color-mix(in srgb, var(--secondary-text-color) 14%, transparent); color: var(--primary-text-color); }' +
+      '.zoom:focus-visible, .open-panel:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       // Compact view: a snapshot per camera, as many per row as fit (one camera takes the whole width).
       '.thumbs { display: grid; gap: 6px; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr)); }' +
       '.thumb { position: relative; aspect-ratio: var(--hc-ratio, 1.7778); border-radius: 10px; overflow: hidden; background: #0d0f12; cursor: pointer;' +
