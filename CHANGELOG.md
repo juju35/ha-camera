@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.32.0 - 2026-12-25
 
 ### Features
 - **Recordings for administrators only**: a choice in the panel's Settings. The other users then have no Recordings tab in the panel, nor the recordings under the cards. Off by default. For one card only, its option `recordings_admin_only`, also in its visual editor.
