@@ -9,7 +9,7 @@ import { pickerDefine } from "./card-picker.js";
 import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
-import { hcRecSources } from "./recordings-source.js";
+import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
@@ -939,7 +939,8 @@ export class HomeCameraCard extends HTMLElement {
   // the wall (the panel has its own tab) nor in the mini card's compact view.
   _syncRecordings() {
     const shell = this._shellEl();
-    const sources = this._wall || this._compact() ? [] : hcRecSources(this._hass, this._cameras(), () => this._syncRecordings());
+    this._recAgain ??= () => this.isConnected && this._syncRecordings();
+    const sources = this._wall || this._compact() || !hcRecAllowed(this._hass, this._recAgain) ? [] : hcRecSources(this._hass, this._cameras(), this._recAgain);
     if (!sources.length || !shell) {
       this._recEl?.remove();
       return;

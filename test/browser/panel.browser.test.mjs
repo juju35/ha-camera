@@ -183,6 +183,7 @@ test("an administrator edits a camera and the title in Settings, then saves them
     title: "Surveillance",
     hide_toolbar: "never",
     phone_header: "normal",
+    recordings_admin_only: false,
   });
   assert.equal(r.msg, "Saved");
   assert.equal(r.toolbar, "Surveillance");
@@ -530,5 +531,35 @@ test("recordings of Tapo Cameras: copied from the camera first, then given to th
     other: [null, 2, true],
     copied: ["/1.mp4"],
     left: [1, "", false],
+  });
+});
+
+test("recordings for administrators only: no tab for the others, saved from Settings", async () => {
+  const r = await page.evaluate(async () => {
+    const card = { cameras: [{ camera: "camera.a", recordings: "/media/a" }] };
+    const kept = { configured: true, card, title: "", hide_toolbar: "never", default_title: "Cameras", recordings_admin_only: true };
+    const out = {};
+    for (const admin of [false, true]) {
+      await open({ admin, card });
+      const before = tabs();
+      push(kept);
+      out[admin ? "admin" : "user"] = [before, tabs()];
+    }
+    await open({ admin: true, card }, "settings");
+    const checked = () => $('[data-rec][aria-checked="true"]').dataset.rec;
+    out.before = checked();
+    $('[data-rec="admins"]').click();
+    out.after = checked();
+    $("[data-save]").click();
+    await new Promise((d) => setTimeout(d, 20));
+    out.saved = sent.find((m) => m.type === "home_camera/update_settings").recordings_admin_only;
+    return out;
+  });
+  assert.deepEqual(r, {
+    user: [["cameras", "recordings"], ["cameras"]],
+    admin: [["cameras", "recordings", "settings"], ["cameras", "recordings", "settings"]],
+    before: "everyone",
+    after: "admins",
+    saved: true,
   });
 });

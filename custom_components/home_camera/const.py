@@ -38,12 +38,15 @@ PHONE_HEADERS = ("normal", "tall")
 # Whether the panel is in the sidebar; off: the cards only. Set in the integration's options, not in the panel, which
 # could not turn itself back on
 CONF_SHOW_PANEL = "show_panel"
+# The recordings (the panel's tab, the row under the cards) shown to the administrators only
+CONF_RECORDINGS_ADMIN = "recordings_admin_only"
 DEFAULTS = {
     CONF_CARD: {"cameras": []},
     CONF_TITLE: "",
     CONF_HIDE_TOOLBAR: "never",
     CONF_PHONE_HEADER: "normal",
     CONF_SHOW_PANEL: True,
+    CONF_RECORDINGS_ADMIN: False,
 }
 MAX_CAMERAS = 64
 MAX_TITLE_LENGTH = 50

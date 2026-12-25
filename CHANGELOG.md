@@ -1,13 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Recordings for administrators only**: a choice in the panel's Settings. The other users then have no Recordings tab in the panel, nor the recordings under the cards. Off by default.
+
+### Fixes
+- **Recordings of Tapo Cameras** (ha-tapo) that could never start in some browsers: the player is given a recording once it is copied from the camera, which takes 25 s or so for 1:40, instead of waiting on a silent address. *Copying from the camera…* says so meanwhile, and a copy cut by a time limit on the way is asked for again.
+
 ## 4.31.0 - 2026-12-25
 
 ### Features
 - **Cards**: a round button at the top right of the header opens the Cameras panel.
 - **Cards without the panel**: a *Show the Cameras panel in the sidebar* option, when adding the integration and in its options (Settings → Devices & services → Home Camera → Configure). On by default; turned off, the cards stay and their button to the panel goes. The panel's settings are kept.
-
-### Fixes
-- **Recordings of Tapo Cameras** (ha-tapo) that could never start in some browsers: the player is given a recording once it is copied from the camera, which takes 25 s or so for 1:40, instead of waiting on a silent address. *Copying from the camera…* says so meanwhile, and a copy cut by a time limit on the way is asked for again.
 
 ## 4.30.0 - 2026-12-24
 

@@ -314,6 +314,10 @@ recordings:
 
 Otherwise, `day_format` and `file_format` say where the numbers are: `YYYY`, `MM`, `DD`, `HH`, `mm`, `ss`, the rest as it is written. A picture with the same start next to a recording (`10-15-00.jpg`) is shown as its thumbnail. The browser must be able to play the files (MP4 with H.264; H.265 depends on the device).
 
+#### For administrators only
+
+In the panel's **Settings** (administrators), **Recordings: Administrators only** takes the Recordings tab off the panel and the recordings off the cards for the other users. It hides them from ha-camera, it is not an access right: Home Assistant's media browser (**Media**) still lists the same recordings for every user. With Tapo Cameras (ha-tapo, 1.6.2 or newer), the option **Recordings for administrators only** of each camera refuses them there too.
+
 ### Options reference
 
 | Option | Required | Default | Description |
