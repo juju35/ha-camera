@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Voegt het paneel Camera's toe aan de zijbalk, voor alle gebruikers (beheerders kiezen de camera's op het tabblad Instellingen), en de camerakaarten aan je dashboards. Het paneel begint met alle camera's die in Home Assistant zijn gevonden."
+        "description": "Voegt het paneel Camera's toe aan de zijbalk, voor alle gebruikers (beheerders kiezen de camera's op het tabblad Instellingen), en de camerakaarten aan je dashboards. Het paneel begint met alle camera's die in Home Assistant zijn gevonden.",
+        "data": {
+          "show_panel": "Het paneel Camera's in de zijbalk tonen"
+        },
+        "data_description": {
+          "show_panel": "Schakel dit uit om alleen de kaarten te gebruiken. Je kunt dit altijd wijzigen in de opties van de integratie."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera is al ingesteld."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Het paneel Camera's in de zijbalk tonen"
+        },
+        "data_description": {
+          "show_panel": "Schakel dit uit om alleen de kaarten te gebruiken. Je kunt dit altijd wijzigen in de opties van de integratie."
+        }
+      }
     }
   },
   "issues": {

@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Pridá panel Kamery do bočného panela pre všetkých používateľov (správcovia vyberajú kamery na karte Nastavenia) a karty kamier na vaše dashboardy. Panel začína so všetkými kamerami nájdenými v Home Assistant."
+        "description": "Pridá panel Kamery do bočného panela pre všetkých používateľov (správcovia vyberajú kamery na karte Nastavenia) a karty kamier na vaše dashboardy. Panel začína so všetkými kamerami nájdenými v Home Assistant.",
+        "data": {
+          "show_panel": "Zobraziť panel Kamery v bočnom paneli"
+        },
+        "data_description": {
+          "show_panel": "Vypnite, ak chcete používať iba karty. Môžete to kedykoľvek zmeniť v možnostiach integrácie."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera je už nastavený."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Zobraziť panel Kamery v bočnom paneli"
+        },
+        "data_description": {
+          "show_panel": "Vypnite, ak chcete používať iba karty. Môžete to kedykoľvek zmeniť v možnostiach integrácie."
+        }
+      }
     }
   },
   "issues": {

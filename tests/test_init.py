@@ -94,6 +94,38 @@ async def test_unload_removes_panel(hass, entry):
     assert PANEL_PATH in hass.data[DATA_PANELS]
 
 
+async def test_cards_without_the_panel(hass, hass_ws_client, caplog):
+    """The panel turned off when adding the integration, then on and off again in its options."""
+    assert await async_setup_component(hass, "lovelace", {})
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"show_panel": False})
+    await hass.async_block_till_done()
+    entry = result["result"]
+    assert entry.state is ConfigEntryState.LOADED
+    assert PANEL_PATH not in hass.data.get(DATA_PANELS, {})
+    # The cards are there
+    resources = hass.data["lovelace"].resources
+    assert [item["url"] for item in resources.async_items()] == [f"{CARD_URL}?v={VERSION}"]
+    # A new title does not bring the panel back
+    client = await hass_ws_client(hass)
+    msg = await _ws(hass, client, {"type": f"{DOMAIN}/update_settings", "title": "Surveillance"})
+    assert msg["success"]
+    await hass.async_block_till_done()
+    assert PANEL_PATH not in hass.data.get(DATA_PANELS, {})
+
+    for shown in (True, False):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        assert flow["type"] is FlowResultType.FORM
+        assert flow["data_schema"]({}) == {"show_panel": not shown}
+        await hass.config_entries.options.async_configure(flow["flow_id"], {"show_panel": shown})
+        await hass.async_block_till_done()
+        assert (PANEL_PATH in hass.data[DATA_PANELS]) is shown
+        # The panel's own settings are kept
+        assert entry.options["title"] == "Surveillance"
+    assert await hass.config_entries.async_unload(entry.entry_id)
+    assert "unknown panel" not in caplog.text
+
+
 async def test_card_resource_replaces_the_marketplace_dashboard_card(hass, entry):
     assert await async_setup_component(hass, "lovelace", {})
     resources = hass.data["lovelace"].resources

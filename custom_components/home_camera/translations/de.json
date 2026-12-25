@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Fügt der Seitenleiste das Panel Kameras für alle Benutzer hinzu (Administratoren wählen die Kameras im Tab Einstellungen) sowie die Kamerakarten für deine Dashboards. Das Panel startet mit allen in Home Assistant gefundenen Kameras."
+        "description": "Fügt der Seitenleiste das Panel Kameras für alle Benutzer hinzu (Administratoren wählen die Kameras im Tab Einstellungen) sowie die Kamerakarten für deine Dashboards. Das Panel startet mit allen in Home Assistant gefundenen Kameras.",
+        "data": {
+          "show_panel": "Panel Kameras in der Seitenleiste anzeigen"
+        },
+        "data_description": {
+          "show_panel": "Ausschalten, um nur die Karten zu verwenden. Lässt sich jederzeit in den Optionen der Integration ändern."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera ist bereits eingerichtet."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Panel Kameras in der Seitenleiste anzeigen"
+        },
+        "data_description": {
+          "show_panel": "Ausschalten, um nur die Karten zu verwenden. Lässt sich jederzeit in den Optionen der Integration ändern."
+        }
+      }
     }
   },
   "issues": {

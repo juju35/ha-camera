@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Dodaje panel Kamere u bočnu traku, za sve korisnike (administratori biraju kamere na kartici Podešavanja), i kartice kamera na vaše kontrolne table. Panel počinje sa svim kamerama pronađenim u Home Assistant-u."
+        "description": "Dodaje panel Kamere u bočnu traku, za sve korisnike (administratori biraju kamere na kartici Podešavanja), i kartice kamera na vaše kontrolne table. Panel počinje sa svim kamerama pronađenim u Home Assistant-u.",
+        "data": {
+          "show_panel": "Prikaži panel Kamere u bočnoj traci"
+        },
+        "data_description": {
+          "show_panel": "Isključite da biste koristili samo kartice. Ovo možete promeniti u svakom trenutku u opcijama integracije."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera je već podešen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Prikaži panel Kamere u bočnoj traci"
+        },
+        "data_description": {
+          "show_panel": "Isključite da biste koristili samo kartice. Ovo možete promeniti u svakom trenutku u opcijama integracije."
+        }
+      }
     }
   },
   "issues": {

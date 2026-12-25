@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Doda ploščo Kamere v stransko vrstico za vse uporabnike (skrbniki izberejo kamere na zavihku Nastavitve) in kartice kamer na vaše nadzorne plošče. Plošča se začne z vsemi kamerami, najdenimi v Home Assistantu."
+        "description": "Doda ploščo Kamere v stransko vrstico za vse uporabnike (skrbniki izberejo kamere na zavihku Nastavitve) in kartice kamer na vaše nadzorne plošče. Plošča se začne z vsemi kamerami, najdenimi v Home Assistantu.",
+        "data": {
+          "show_panel": "Prikaži ploščo Kamere v stranski vrstici"
+        },
+        "data_description": {
+          "show_panel": "Izklopite, če želite uporabljati samo kartice. To lahko kadar koli spremenite v možnostih integracije."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera je že nastavljen."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Prikaži ploščo Kamere v stranski vrstici"
+        },
+        "data_description": {
+          "show_panel": "Izklopite, če želite uporabljati samo kartice. To lahko kadar koli spremenite v možnostih integracije."
+        }
+      }
     }
   },
   "issues": {

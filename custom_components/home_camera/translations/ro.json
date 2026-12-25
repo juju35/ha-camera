@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Adaugă panoul Camere în bara laterală, pentru toți utilizatorii (administratorii aleg camerele în fila Setări), și cardurile camerelor în tablourile de bord. Panoul pornește cu toate camerele găsite în Home Assistant."
+        "description": "Adaugă panoul Camere în bara laterală, pentru toți utilizatorii (administratorii aleg camerele în fila Setări), și cardurile camerelor în tablourile de bord. Panoul pornește cu toate camerele găsite în Home Assistant.",
+        "data": {
+          "show_panel": "Afișează panoul Camere în bara laterală"
+        },
+        "data_description": {
+          "show_panel": "Dezactivați pentru a folosi doar cardurile. Puteți schimba oricând acest lucru în opțiunile integrării."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera este deja configurat."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Afișează panoul Camere în bara laterală"
+        },
+        "data_description": {
+          "show_panel": "Dezactivați pentru a folosi doar cardurile. Puteți schimba oricând acest lucru în opțiunile integrării."
+        }
+      }
     }
   },
   "issues": {

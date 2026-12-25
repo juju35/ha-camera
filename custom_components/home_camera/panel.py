@@ -29,6 +29,7 @@ from .const import (
     CONF_CARD,
     CONF_HIDE_TOOLBAR,
     CONF_PHONE_HEADER,
+    CONF_SHOW_PANEL,
     CONF_TITLE,
     DEFAULTS,
     DOMAIN,
@@ -46,6 +47,9 @@ from .const import (
     VERSION,
 )
 from .discovery import DUPLICATES, discover
+
+# Set while the panel is registered
+DATA_PANEL = f"{DOMAIN}_panel"
 
 _ENTITY = re.compile(r"^[a-z_]+\.[a-z0-9_]+$")
 
@@ -82,8 +86,24 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
     }
 
 
-async def async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+async def async_update_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Add or remove the panel when its option (``show_panel``) no longer matches the sidebar."""
+    if not settings(entry)[CONF_SHOW_PANEL]:
+        async_remove_panel(hass)
+    elif DATA_PANEL not in hass.data:
+        await _async_register_panel(hass, entry)
+
+
+@callback
+def async_remove_panel(hass: HomeAssistant) -> None:
+    """Take the panel off the sidebar, if it is there."""
+    if hass.data.pop(DATA_PANEL, False):
+        frontend.async_remove_panel(hass, PANEL_PATH)
+
+
+async def _async_register_panel(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Add Cameras to the sidebar, for every user (require_admin is off)."""
+    hass.data[DATA_PANEL] = True
     await panel_custom.async_register_panel(
         hass,
         frontend_url_path=PANEL_PATH,
@@ -166,8 +186,8 @@ async def _ws_update_settings(hass: HomeAssistant, connection: websocket_api.Act
         hass.config_entries.async_update_entry(entry, options=updated)
         if updated[CONF_TITLE] != current[CONF_TITLE] or updated[CONF_HIDE_TOOLBAR] != current[CONF_HIDE_TOOLBAR]:
             # The sidebar title and the top bar choice are in the panel's registration: registered again with them
-            frontend.async_remove_panel(hass, PANEL_PATH)
-            await async_register_panel(hass, entry)
+            async_remove_panel(hass)
+            await async_update_panel(hass, entry)
         async_dispatcher_send(hass, SIGNAL_UPDATED)
     connection.send_result(msg["id"], _payload(hass))
 

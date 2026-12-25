@@ -6,7 +6,6 @@ import logging
 from pathlib import Path
 from typing import Any
 
-from homeassistant.components import frontend
 from homeassistant.components.frontend import add_extra_js_url, remove_extra_js_url
 from homeassistant.components.http import StaticPathConfig
 from homeassistant.config_entries import ConfigEntry
@@ -24,7 +23,6 @@ from .const import (
     LEGACY_CARD_PATH,
     LEGACY_PLUGIN_DIRS,
     MARKETPLACE_STORE,
-    PANEL_PATH,
     PANEL_URL,
     REPOSITORY_ID,
     REPOSITORY_NAMES,
@@ -32,7 +30,7 @@ from .const import (
     URL_BASE,
     VERSION,
 )
-from .panel import async_register_commands, async_register_panel
+from .panel import async_register_commands, async_remove_panel, async_update_panel
 
 _LOGGER = logging.getLogger(__name__)
 # The card URL added to every page when the dashboard resources are in YAML mode.
@@ -58,8 +56,9 @@ async def async_setup(hass: HomeAssistant, config: ConfigType) -> bool:
 
 
 async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
-    """Add the Cameras panel to the sidebar and load the cards on every dashboard."""
-    await async_register_panel(hass, entry)
+    """Add the Cameras panel to the sidebar (unless its option is off) and load the cards on every dashboard."""
+    await async_update_panel(hass, entry)
+    entry.async_on_unload(entry.add_update_listener(async_update_panel))
     await _async_check_legacy_dashboard(hass)
 
     async def _load_card(_: Event | None = None) -> None:
@@ -78,7 +77,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Remove the panel, and the card loaded on every page in YAML mode (a storage resource stays until removal)."""
-    frontend.async_remove_panel(hass, PANEL_PATH)
+    async_remove_panel(hass)
     if (url := hass.data.pop(DATA_EXTRA_JS, None)) is not None:
         remove_extra_js_url(hass, url)
     return True

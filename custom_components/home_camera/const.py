@@ -35,7 +35,16 @@ HIDE_TOOLBAR_CHOICES = ("never", "users", "everyone")
 # The header on phones: "normal" (90 px) or "tall" (118 px, the scene under the title)
 CONF_PHONE_HEADER = "phone_header"
 PHONE_HEADERS = ("normal", "tall")
-DEFAULTS = {CONF_CARD: {"cameras": []}, CONF_TITLE: "", CONF_HIDE_TOOLBAR: "never", CONF_PHONE_HEADER: "normal"}
+# Whether the panel is in the sidebar; off: the cards only. Set in the integration's options, not in the panel, which
+# could not turn itself back on
+CONF_SHOW_PANEL = "show_panel"
+DEFAULTS = {
+    CONF_CARD: {"cameras": []},
+    CONF_TITLE: "",
+    CONF_HIDE_TOOLBAR: "never",
+    CONF_PHONE_HEADER: "normal",
+    CONF_SHOW_PANEL: True,
+}
 MAX_CAMERAS = 64
 MAX_TITLE_LENGTH = 50
 MAX_CARD_SIZE = 32_000  # bytes of the card configuration, as JSON

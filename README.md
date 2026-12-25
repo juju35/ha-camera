@@ -91,7 +91,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 
 ### Cards
 
-- **Button to the panel** at the top right of the header: it opens the Cameras panel
+- **Button to the panel** at the top right of the header: it opens the Cameras panel (no button when the [panel is turned off](#cards-without-the-panel))
 - Header with the number of cameras live and hidden, and an **HD / SD** switch
 - **Illustrated header** (90 px, full and mini card, and the panel's top bar): the camera in its place — every room of the house (**living room**, **kitchen**, **bedroom**, **baby's room**, **office**, **hallway**, **cellar**, **attic**…), **any other room**, the **gate**, the **garden**, the **terrace**, the **pool**, the **loggia**, the **garage**, a **neutral** background, or a **monitoring desk** for cameras inside and outside — picked from the cameras' names, areas and baby crying detection, or set with `scene`. It is drawn in the cards' state — *live* (red recording light, field of view), *motion detected* (who moves in the field of view, framed; a baby crying), *privacy* (lens shut) or *offline* (greyed camera, no signal); the header icon's colour follows the same state; night picture with a dark theme, day picture with a light theme; animations stop with *reduce motion*; `illustration: false` brings the classic header back
 - One badge per camera: a red live dot while it films, a green lock while it is hidden; tap to toggle its privacy switch (or its smart plug); greyed out, and ignoring taps, while that switch is unavailable (camera offline)
@@ -185,7 +185,7 @@ Or manually:
 2. Unzip it into `/config/custom_components/home_camera/`
 3. Restart Home Assistant and add **Home Camera** in **Settings → Devices & services**
 
-The integration adds the **Cameras** panel to the sidebar and the cards to the dashboard resources: nothing to add by hand.
+The integration adds the **Cameras** panel to the sidebar and the cards to the dashboard resources: nothing to add by hand. For the cards alone, see [Cards without the panel](#cards-without-the-panel).
 <!-- ha-marketplace:exclude-end -->
 
 ## Configuration
@@ -193,6 +193,10 @@ The integration adds the **Cameras** panel to the sidebar and the cards to the d
 ### Cameras panel
 
 Open **Cameras** in the sidebar, then its **Settings** tab (administrators): the panel already shows every camera found when the integration was added; **Cameras found** lists the ones added to Home Assistant since (**Add**, **Add all**), **Cameras shown** lists them — drag to reorder, the pencil edits one — or **Copy from a dashboard**, then **Save**. The panel takes the same options as the card below; every user then sees the cameras in the panel.
+
+### Cards without the panel
+
+Turn off **Show the Cameras panel in the sidebar** when adding the integration, or later in **Settings → Devices & services → Home Camera → Configure**: the panel goes at once, for every user, and the cards stay, without their button to the panel. The panel's settings are kept for when it is turned back on.
 
 ### Visual editor
 

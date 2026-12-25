@@ -3,11 +3,30 @@
     "step": {
       "user": {
         "title": "Home Camera",
-        "description": "Přidá panel Kamery do postranního panelu pro všechny uživatele (správci vybírají kamery na kartě Nastavení) a karty kamer na vaše dashboardy. Panel začíná se všemi kamerami nalezenými v Home Assistant."
+        "description": "Přidá panel Kamery do postranního panelu pro všechny uživatele (správci vybírají kamery na kartě Nastavení) a karty kamer na vaše dashboardy. Panel začíná se všemi kamerami nalezenými v Home Assistant.",
+        "data": {
+          "show_panel": "Zobrazit panel Kamery v postranním panelu"
+        },
+        "data_description": {
+          "show_panel": "Vypněte, chcete-li používat pouze karty. Můžete to kdykoli změnit v možnostech integrace."
+        }
       }
     },
     "abort": {
       "single_instance_allowed": "Home Camera je již nastaven."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Home Camera",
+        "data": {
+          "show_panel": "Zobrazit panel Kamery v postranním panelu"
+        },
+        "data_description": {
+          "show_panel": "Vypněte, chcete-li používat pouze karty. Můžete to kdykoli změnit v možnostech integrace."
+        }
+      }
     }
   },
   "issues": {
