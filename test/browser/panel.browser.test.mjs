@@ -472,3 +472,63 @@ test("recordings: a tab for the cameras that have some, asked only once shown, b
   });
   assert.deepEqual(r, { list: ["cameras", "recordings"], before: 0, clips: 2, blocks: 2, chosen: "10:15 AM", resolved: false, cams: 0, back: true });
 });
+
+test("recordings of Tapo Cameras: copied from the camera first, then given to the player", async () => {
+  const r = await page.evaluate(async () => {
+    const root = "media-source://tapo_cameras/ENTRY";
+    const real = window.fetch;
+    const asked = [];
+    window.fetch = (url, { signal }) => new Promise((ok, no) => {
+      asked.push({ url, copied: () => ok({ ok: true, status: 206 }), signal });
+      signal.addEventListener("abort", () => no(signal.reason));
+    });
+    const el = await open({ admin: false, card: { cameras: [{ camera: "camera.a", recordings: root }] } });
+    el.hass = {
+      ...el._hass,
+      callWS: async (msg) => {
+        if (msg.type === "media_source/resolve_media") return { url: `/${msg.media_content_id.split("/").at(-1)}.mp4` };
+        if (msg.type !== "media_source/browse_media") return { value: null };
+        return msg.media_content_id === root
+          ? { children: [{ title: "2026-12-22", media_content_id: `${root}/d`, can_expand: true }] }
+          : { children: ["10:15:00 - 10:16:02", "08:00:00 - 08:00:30"].map((title, i) => ({ title, media_content_id: `${root}/d/${i}`, can_play: true, media_class: "video" })) };
+      },
+    };
+    const wait = (ms) => new Promise((d) => setTimeout(d, ms));
+    $("#tabbtn-recordings").click();
+    await wait(100);
+    const rec = $("#tab-recordings hc-recordings").shadowRoot;
+    const video = rec.querySelector("video");
+    const src = () => video.getAttribute("src");
+    const given = []; // there is no such file: an address given is taken back at once
+    new MutationObserver(() => src() && given.push(src())).observe(video, { attributeFilter: ["src"] });
+    const hint = () => rec.querySelector(".hint").textContent;
+    const play = rec.querySelector(".ctl [data-act='play']");
+    rec.querySelector(".big").click();
+    await wait(50);
+    play.click(); // tapped again while it waits: not asked twice
+    const out = { first: [src(), hint(), asked.length] };
+    await wait(1600);
+    out.later = hint();
+    rec.querySelectorAll(".clip")[0].click(); // another one: the first is given up
+    await wait(50);
+    out.other = [src(), asked.length, asked[0].signal.aborted];
+    asked[1].copied();
+    await wait(50);
+    out.copied = [...given];
+    rec.querySelectorAll(".clip")[1].click();
+    await wait(50);
+    $("#tabbtn-cameras").click(); // left while it waits: nothing plays in a hidden tab
+    asked.at(-1).copied();
+    await wait(50);
+    out.left = [given.length, hint(), rec.querySelector(".big").hidden];
+    window.fetch = real;
+    return out;
+  });
+  assert.deepEqual(r, {
+    first: [null, "Loading…", 1],
+    later: "Copying from the camera…",
+    other: [null, 2, true],
+    copied: ["/1.mp4"],
+    left: [1, "", false],
+  });
+});

@@ -246,6 +246,7 @@ export default {
   rec_today: 'Oggi',
   rec_yesterday: 'Ieri',
   rec_loading: 'Caricamento…',
+  rec_copying: 'Copia dalla telecamera…',
   rec_failed: 'Impossibile riprodurre questa registrazione',
   rec_none: 'Nessuna registrazione',
   rec_error: 'Registrazioni non disponibili: {e}',

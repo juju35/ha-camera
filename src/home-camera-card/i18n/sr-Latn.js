@@ -246,6 +246,7 @@ export default {
   rec_today: 'Danas',
   rec_yesterday: 'Juče',
   rec_loading: 'Učitavanje…',
+  rec_copying: 'Kopiranje sa kamere…',
   rec_failed: 'Snimak nije mogao da se pusti',
   rec_none: 'Nema snimaka',
   rec_error: 'Snimci nisu dostupni: {e}',
