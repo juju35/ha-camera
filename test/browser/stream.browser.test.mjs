@@ -190,3 +190,40 @@ test("a Frigate clip plays on while the list under the grid is looked at (juju35
   assert.equal(await page.evaluate(() => window.paused), 0);
   await page.close();
 });
+
+test("a Frigate stream taken off the page and put back plays on: a picture that came is no failure", { skip }, async () => {
+  const page = await open();
+  await page.evaluate(() => {
+    window.RTCPeerConnection = class {
+      addTransceiver() {}
+      close() {}
+    };
+    window.WebSocket = class {
+      close() {}
+    };
+    hass.callWS = async () => ({ path: "/signed" });
+    window.failed = 0;
+    document.addEventListener("hc-frigate-failed", () => window.failed++);
+    window.el = document.createElement("hc-frigate-player");
+    el.source = { key: "k", path: "/api/frigate/webrtc/api/ws", stream: "garden_sub" };
+    el.hass = hass;
+    document.body.append(el);
+  });
+  const plays = () => page.evaluate(() => el.querySelector("video").dispatchEvent(new Event("loadeddata")));
+  await plays();
+  await page.evaluate(() => {
+    el.remove();
+    document.body.append(el);
+  });
+  await plays();
+  await page.clock.runFor(20000);
+  assert.equal(await page.evaluate(() => window.failed), 0);
+  // Put back once more, and no picture this time: that is one
+  await page.evaluate(() => {
+    el.remove();
+    document.body.append(el);
+  });
+  await page.clock.runFor(20000);
+  assert.equal(await page.evaluate(() => window.failed), 1);
+  await page.close();
+});
