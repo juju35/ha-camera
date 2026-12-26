@@ -986,8 +986,9 @@ export class HomeCameraCard extends HTMLElement {
   _cameras() {
     if (this._camsMemo?.hass === this._hass && this._camsMemo.config === this._config) return this._camsMemo.cams;
     const seen = new Set();
+    const listed = new Set((this._config.cameras || []).map((raw) => (typeof raw === 'string' ? raw : raw?.camera || raw?.entity)));
     const cams = (this._config.cameras || [])
-      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config)))
+      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config), listed))
       .filter((cam) => cam.camera)
       .map((cam, i) => {
         if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;

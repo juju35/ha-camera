@@ -3,7 +3,7 @@
 ## 4.33.2 - 2026-12-26
 
 ### Features
-- **Frigate unavailable**: its native camera (Tapo…) plays in its place, with *Frigate unavailable* on the picture; without one, the tile says it instead of *Unavailable*. In the mini card, a warning sign beside the name.
+- **Frigate unavailable**: its native camera (Tapo…) plays in its place, with *Frigate unavailable* on the picture, unless it is in the card too; without one, the tile says it instead of *Unavailable*. In the mini card, a warning sign beside the name.
 
 ### Fixes
 - **A Frigate stream moved in the page**, when the cameras change places for instance, plays on. It was given up after 15 seconds although its picture was there, and Home Assistant's player took over for 5 minutes or more (juju35/ha-security-panel#39). Moved while it connects, the session before it no longer makes the new one fail.
