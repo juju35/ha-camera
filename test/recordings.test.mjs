@@ -1,4 +1,5 @@
 // Recordings (#151): the days and the hours read from the names, the folders looked into, the moment tapped.
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCard } from "./load.mjs";
@@ -159,4 +160,12 @@ test("every camera: the recording going on at a moment, and the next one when no
 
 test("every camera on the whole screen: as many columns as make them the largest", () => {
   assert.deepEqual([[1920, 1080, 11], [1920, 1080, 4], [390, 844, 11], [390, 844, 2], [1920, 1080, 1]].map((a) => hcWallColumns(...a)), [4, 2, 2, 1, 1]);
+});
+
+test("every text of the recordings exists in English, which the other languages follow", () => {
+  const read = (file) => readFileSync(new URL(`../${file}`, import.meta.url), "utf8");
+  const used = ["src/home-camera-card/recordings.js", "src/home-camera-card/recordings-all.js"].flatMap((file) => [...read(file).matchAll(/['"](rec_[a-z_]+)['"]/g)].map((m) => m[1]));
+  const texts = read("src/home-camera-card/i18n/en.js");
+  assert.ok(used.includes("rec_no_days"));
+  assert.deepEqual([...new Set(used)].filter((key) => !new RegExp(`^\\s*${key}: `, "m").test(texts)), []);
 });
