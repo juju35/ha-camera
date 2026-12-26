@@ -354,16 +354,22 @@ test("the top bar shows the state of the cameras, the wall comes right under the
       ...hass,
       states: {
         ...hass.states,
+        "camera.a": { ...hass.states["camera.a"], attributes: { supported_features: 2 } },
+        "camera.b": { ...hass.states["camera.b"], attributes: { supported_features: 2 } },
         "camera.c": { entity_id: "camera.c", state: "idle", attributes: {} },
         "binary_sensor.b_motion": { entity_id: "binary_sensor.b_motion", state: "on", attributes: {} },
         "switch.c_privacy": { entity_id: "switch.c_privacy", state: "on", attributes: {} },
       },
     };
     await new Promise((res) => setTimeout(res, 50));
-    const top = { pill: $(".toolbar .stpill")?.textContent.trim(), sub: $(".toolbar .bsub").textContent, tab: $("#tabbtn-cameras .cnt")?.textContent };
     const card = $("#tab-cameras hc-camera-wall");
-    return { top, overview: [...panel.shadowRoot.querySelectorAll("#tab-cameras > :not(#wall)")].length, all: card._config.cameras.length, header: card._config.show_header };
+    const starting = $(".toolbar .bsub").textContent;
+    for (const s of card.shadowRoot.querySelectorAll("hc-camera-stream")) s.dispatchEvent(new Event("load", { bubbles: true, composed: true }));
+    await new Promise((res) => setTimeout(res, 50));
+    const top = { pill: $(".toolbar .stpill")?.textContent.trim(), sub: $(".toolbar .bsub").textContent, tab: $("#tabbtn-cameras .cnt")?.textContent };
+    return { top, starting, overview: [...panel.shadowRoot.querySelectorAll("#tab-cameras > :not(#wall)")].length, all: card._config.cameras.length, header: card._config.show_header };
   });
+  assert.equal(r.starting, "2 connecting · 1 hidden");
   assert.deepEqual(r.top, { pill: "Motion detected", sub: "2 cameras live · 1 hidden", tab: "1" });
   assert.equal(r.overview, 0, "no filter or tiles over the wall");
   assert.equal(r.all, 3);

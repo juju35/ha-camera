@@ -46,7 +46,7 @@ export class HomeCameraPanel extends HTMLElement {
     .toolbar .bname { font-size:20px; }
     .toolbar .bicon.motion, .toolbar .stpill.motion { --c:var(--warning-color, #ffa600); }
     .toolbar .bicon.live, .toolbar .stpill.live { --c:#e5484d; }
-    .toolbar .bicon.privacy, .toolbar .stpill.privacy { --c:#7a8594; }
+    .toolbar .bicon.privacy, .toolbar .stpill:is(.privacy, .connecting, .still) { --c:#7a8594; }
     .toolbar .bicon.offline, .toolbar .stpill.offline { --c:var(--error-color, #db4437); }
     .tacts { position:absolute; z-index:2; top:calc((100% - 10px) / 2 - 17px); right:12px; display:flex; align-items:center; gap:6px; }
     .tacts :is(a, .tfull), .tacts .qseg { color:#33506b; background:rgba(255,255,255,.55); box-shadow:inset 0 0 0 1px rgba(255,255,255,.7); }
@@ -637,17 +637,27 @@ export class HomeCameraPanel extends HTMLElement {
     var cams = this._camStates() || [];
     var visible = cams.filter((c) => !c.hidden);
     var state = !cams.length ? 'offline' : !visible.length ? 'privacy' : !visible.some((c) => c.up) ? 'offline' : visible.some((c) => c.motion) ? 'motion' : 'live';
+    // What the wall's players say (none out of the Cameras tab): live once a stream plays, connecting until then
+    var wall = this._tab === 'cameras' && this._card?._playState ? this._card : null;
+    var plays = wall ? visible.filter((c) => c.up).map((c) => wall._playState(c.cam)) : [];
+    var live = plays.filter((s) => s === 'live').length;
+    var connecting = plays.filter((s) => s === 'connecting').length;
+    var status = state !== 'live' ? state : live ? 'live' : connecting ? 'connecting' : plays.includes('still') ? 'still' : '';
     var night = kit ? kit.isNight(this._hass, this._data?.card || {}) : !!this._hass?.themes?.darkMode;
     // The place chosen in the settings; automatic: the desk where every camera of the house is watched
     var asked = this._data?.card?.scene;
     var place = asked !== 'auto' && kit?.scenes?.includes(asked) ? asked : 'mixed';
     var hd = this._card?._hd ? this._card._hd() : true;
     var hidden = cams.length - visible.length;
-    var sub = cams.length ? this._t(visible.length === 1 ? 'live_one' : 'live_many', { n: visible.length }) : '';
-    if (hidden) sub += ` · ${this._t(hidden === 1 ? 'hidden_one' : 'hidden_many', { n: hidden })}`;
+    var parts = [];
+    if (live) parts.push(this._t(live === 1 ? 'live_one' : 'live_many', { n: live }));
+    if (connecting) parts.push(this._t('connecting_n', { n: connecting }));
+    if (visible.length && !parts.length) parts.push(this._t('camera_count', { n: visible.length }));
+    if (hidden) parts.push(this._t(hidden === 1 ? 'hidden_one' : 'hidden_many', { n: hidden }));
+    var sub = parts.join(' · ');
     // A sound heard (a baby crying…) says what it is in the pill, over a motion
     var heard = state === 'motion' ? visible.find((c) => c.sound)?.sound : null;
-    var sig = JSON.stringify([this._lang(), !!kit, state, heard, night, place, hd, sub, !!this._card, this._tab, visible.length]);
+    var sig = JSON.stringify([this._lang(), !!kit, state, status, heard, night, place, hd, sub, !!this._card, this._tab, visible.length]);
     if (sig === this._topSig) return;
     this._topSig = sig;
     bar.classList.toggle('night', night);
@@ -665,8 +675,8 @@ export class HomeCameraPanel extends HTMLElement {
     var icon = bar.querySelector('.bicon');
     if (icon) icon.className = `bicon ${state}`;
     var pill = bar.querySelector('.tpill');
-    var label = this._t(heard ? `heard_${heard}` : `st_${state}`);
-    if (pill) pill.innerHTML = cams.length ? `<span class="stpill ${state}" role="status"><span class="sdot"></span>${esc(label)}</span>` : '';
+    var label = this._t(heard ? `heard_${heard}` : `st_${status}`);
+    if (pill) pill.innerHTML = cams.length && status ? `<span class="stpill ${status}" role="status"><span class="sdot"></span>${esc(label)}</span>` : '';
     var line = bar.querySelector('.bsub');
     if (line) line.textContent = sub;
     var full = bar.querySelector('.tfull');
@@ -758,6 +768,7 @@ export class HomeCameraPanel extends HTMLElement {
     if (!this._card) {
       section.replaceChildren();
       this._card = document.createElement(HCP_WALL);
+      this._card.addEventListener('hc-play-changed', () => this._renderTop());
     }
     try {
       // The wall element draws the grid alone (no card, no header); the configuration keeps its own layout for dashboards

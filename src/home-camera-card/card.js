@@ -5,6 +5,7 @@
 // offers WebRTC plays it alone here (ha-web-rtc-player: one session in go2rtc, under a second of latency);
 // Home Assistant's player is the fallback, for the other cameras, the ones without a live stream (privacy
 // mode: their still) and a WebRTC session that brings no video.
+import { hcWatchPlay } from "./play-watch.js";
 import { pickerDefine } from "./card-picker.js";
 import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
@@ -321,6 +322,10 @@ export const HC_RTC_RETRY_MS = [60000, 300000, 900000];
 export const HC_RTC_TRIAL_MS = 60000;
 // How long a Frigate source that failed is left out
 export const HC_FRIGATE_FORGET_MS = 300000;
+// "2 cameras live · 1 connecting"
+export const hcPlaySummary = ({ live, connecting }, t) =>
+  [live ? t(live > 1 ? 'live_many' : 'live_one', { n: live }) : '', connecting ? t('connecting_n', { n: connecting }) : ''].filter(Boolean).join(' · ');
+
 export class HcCameraStream extends HTMLElement {
   // The card gives hass only to a player that declares it; passed on to the inner one if it asks.
   static elementProperties = new Map([['hass', {}]]);
@@ -603,6 +608,7 @@ export class HcCameraStream extends HTMLElement {
     if (!player) return;
     this._dress(player);
     this.append(player);
+    this.dispatchEvent(new Event('player-changed'));
   }
 
   _dress(player) {
@@ -1039,6 +1045,7 @@ export class HomeCameraCard extends HTMLElement {
       this._lang(),
       compact,
       this._headState(cams, visible),
+      this._playCounts(visible),
       this._heard(visible),
       banner && hcIsNight(this._hass, this._config),
       banner && this._scene(cams),
@@ -1439,7 +1446,7 @@ export class HomeCameraCard extends HTMLElement {
     if (c.show_summary && cams.length) {
       if (!visible.length) summary = this._t(single ? 'one_hidden' : 'all_hidden');
       else if (!single) {
-        summary = this._t(visible.length > 1 ? 'live_many' : 'live_one', { n: visible.length });
+        summary = hcPlaySummary(this._playCounts(visible), (k, v) => this._t(k, v)) || this._t('camera_count', { n: visible.length });
         if (hidden) summary += ` · ${this._t(hidden > 1 ? 'hidden_many' : 'hidden_one', { n: hidden })}`;
       }
     }
@@ -1573,7 +1580,8 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // What the header shows: offline (no camera, or every camera on screen unavailable), privacy (every camera
-  // hidden), motion (a motion sensor of a camera on screen is on) or live.
+  // hidden), motion (a motion sensor of a camera on screen is on), live (a stream plays), connecting (none plays
+  // yet) or still (pictures only).
   _headState(cams, visible) {
     if (cams.length && !visible.length) return 'privacy';
     const up = visible.filter((cam) => this._usable(cam.camera));
@@ -1581,7 +1589,49 @@ export class HomeCameraCard extends HTMLElement {
     // A sound heard (a baby crying…) is an alert too: the header turns amber as for a motion
     if (this._heard(up)) return 'motion';
     if (this._config.show_motion !== false && up.some((cam) => cam.motion.some((id) => this._state(id) === 'on'))) return 'motion';
-    return 'live';
+    const plays = up.map((cam) => this._playState(cam));
+    return ['live', 'connecting', 'still'].find((s) => plays.includes(s)) || 'connecting';
+  }
+
+  // What a camera's image is now: 'live' once its player shows the stream, 'connecting' until then (and again when the
+  // stream drops), 'still' for pictures (the compact view, a camera without a stream), 'paused' while its tile is
+  // out of sight. Told by the players themselves: nothing more is asked of the cameras.
+  _playState(cam) {
+    if (this._compact()) return 'still';
+    const tile = this._tiles?.get(cam.key);
+    if (!tile) return 'connecting';
+    if (tile._clip || this._paused(tile)) return 'paused';
+    if (tile.classList.contains('loading') || !tile._stream.stateObj) return 'connecting';
+    return tile._stream.kind === 'still' ? 'still' : 'live';
+  }
+
+  // How many cameras play, and how many are still connecting.
+  _playCounts(visible) {
+    const plays = visible.filter((cam) => this._usable(cam.camera)).map((cam) => this._playState(cam));
+    const count = (state) => plays.filter((s) => s === state).length;
+    return { live: count('live'), connecting: count('connecting') };
+  }
+
+  // A tile starts or stops playing: its own label, the card's header and the panel's top bar follow.
+  _setLoading(tile, on) {
+    tile.classList.toggle('loading', on);
+    this._renderLabel(tile);
+    if (this._playQueued) return;
+    this._playQueued = true;
+    queueMicrotask(() => {
+      this._playQueued = false;
+      this._update();
+      this.dispatchEvent(new Event('hc-play-changed'));
+    });
+  }
+
+  // A single camera already has its name as the card title: its image says whether it is live.
+  _renderLabel(tile) {
+    const text = tile.querySelector('.label .text');
+    if (!text || !tile._cam) return;
+    const key = tile.classList.contains('loading') ? 'connecting' : tile._stream?.kind === 'still' ? 'snapshot' : 'live';
+    const label = tile._single ? this._t(key) : tile._cam.name;
+    if (text.textContent !== label) text.textContent = label;
   }
 
   // The card's own header: icon, title with HD / SD, status line, then the privacy badges. With the illustration
@@ -1596,10 +1646,10 @@ export class HomeCameraCard extends HTMLElement {
     }
     const zoom = this._zoomButton();
     const open = this._openPanel();
-    // The status pill right after the title, in the icon's colour: live, motion, private (every camera hidden) or
-    // unavailable.
+    // The status pill right after the title, in the icon's colour: live, connecting, snapshot (still pictures), motion,
+    // private (every camera hidden) or unavailable.
     // A sound heard (a baby crying…) says what it is, over a motion.
-    const label = heard ? this._t(`heard_${heard}`) : this._t({ live: 'live', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
+    const label = heard ? this._t(`heard_${heard}`) : this._t({ connecting: 'connecting', still: 'snapshot', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
     const pill = `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
     const banner = c.illustration !== false;
     // On the picture, HD / SD goes after the summary: the title and its pill have the first line
@@ -1615,7 +1665,7 @@ export class HomeCameraCard extends HTMLElement {
       `</div></div>${side}`;
     const top = banner
       ? `<div class="banner${night ? ' night' : ''}${zoom || open ? ' zoomable' : ''}${zoom && open ? ' two' : ''} s-${scene}">` +
-        `${hcSceneSvg(state, this._uid, { scene, night, heard })}${row}</div>${open}${zoom}</div>`
+        `${hcSceneSvg(['connecting', 'still'].includes(state) ? 'live' : state, this._uid, { scene, night, heard })}${row}</div>${open}${zoom}</div>`
       : `${row}${open}${zoom}</div>`;
     hcMorph(head, top + (badges ? `<div class="chips badges">${badges}</div>` : ''));
     this._fitPill();
@@ -1741,7 +1791,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
     // The players report their first frame (load) and whether the stream carries sound (streams).
-    tile.addEventListener('load', () => tile.classList.remove('loading'));
+    hcWatchPlay(stream, () => stream.media(), (on) => (on || stream.stateObj) && this._setLoading(tile, !on));
     tile.addEventListener('streams', (ev) => {
       if (!ev.detail?.hasAudio || tile._audio) return;
       tile._audio = true;
@@ -1780,8 +1830,8 @@ export class HomeCameraCard extends HTMLElement {
     tile.dataset.cam = cam.key;
     tile.setAttribute('aria-label', cam.name);
     tile.querySelector('.open').title = cam.name;
-    // A single camera already has its name as the card title: its image just says it is live.
-    tile.querySelector('.label .text').textContent = single ? this._t('live') : cam.name;
+    tile._single = single;
+    this._renderLabel(tile);
     const unzoom = tile.querySelector('.unzoom');
     unzoom.title = this._t('zoom_reset');
     unzoom.setAttribute('aria-label', this._t('zoom_reset'));
@@ -1992,7 +2042,7 @@ export class HomeCameraCard extends HTMLElement {
       // its sound is unknown until its player says. A mere state update keeps both.
       // (Not while a replay has emptied the player on purpose.)
       if (!tile._replaying && obj?.entity_id !== stream.stateObj?.entity_id) {
-        tile.classList.toggle('loading', !!obj);
+        this._setLoading(tile, !!obj);
         const keep = tile._keepSound && !!obj;
         if (!keep) tile._webrtc = false;
         if (tile._audio && !keep) {
@@ -2298,7 +2348,7 @@ export class HomeCameraCard extends HTMLElement {
     const stream = tile._stream;
     if (!stream.stateObj || tile._replaying) return;
     tile._replaying = true;
-    tile.classList.add('loading');
+    this._setLoading(tile, true);
     stream.stateObj = undefined;
     try {
       await stream.updateComplete;
@@ -2306,7 +2356,7 @@ export class HomeCameraCard extends HTMLElement {
       tile._replaying = false;
       const st = this._hass?.states[tile._entity];
       if (st && st.state !== 'unavailable' && !this._paused(tile)) stream.stateObj = st;
-      else tile.classList.remove('loading');
+      else this._setLoading(tile, false);
     }
   }
 
@@ -2738,7 +2788,7 @@ export class HomeCameraCard extends HTMLElement {
       '.stpill { display: inline-flex; align-items: center; gap: 4px; flex: none; max-width: 100%; box-sizing: border-box; padding: 1px 8px; border-radius: 12px;' +
       ' font-size: 11px; font-weight: 500; line-height: 16px; white-space: nowrap; --c: var(--primary-color, #03a9f4);' +
       ' background: color-mix(in srgb, var(--c) 15%, transparent); color: color-mix(in srgb, var(--c) 50%, var(--primary-text-color)); }' +
-      '.stpill.motion { --c: var(--warning-color, #ffa600); } .stpill.privacy { --c: var(--secondary-text-color, #727272); } .stpill.offline { --c: var(--error-color, #db4437); }' +
+      '.stpill.motion { --c: var(--warning-color, #ffa600); } .stpill:is(.privacy, .connecting, .still) { --c: var(--secondary-text-color, #727272); } .stpill.offline { --c: var(--error-color, #db4437); }' +
       '.stpill .sdot { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--c); }' +
       '.stpill .st-text { white-space: nowrap; }' +
       '.titles.below:not(.dot-only) .tstack { display: grid; grid-template-columns: minmax(0, 1fr) auto; column-gap: 8px; }' +
@@ -2869,7 +2919,7 @@ export class HomeCameraCard extends HTMLElement {
       '.na ha-icon { --mdc-icon-size: 20px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%;' +
       ' background: rgba(255,255,255,0.07); }' +
       '.tile.off .na { display: flex; }' +
-      '.tile.off .label .dot { display: none; }' +
+      '.tile:is(.off, .loading) .label .dot { display: none; }' +
       '.fdown { position: absolute; left: 8px; bottom: 40px; max-width: calc(100% - 60px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
       '.fdown span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fdown ha-icon { --mdc-icon-size: 14px; flex: none; color: var(--warning-color, #ffa600); }' +
       '.fdown[hidden], .tile.off .fdown { display: none; }' +

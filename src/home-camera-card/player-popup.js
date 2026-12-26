@@ -4,6 +4,7 @@
 // it is the only stream the mini card holds: closed with ✕, Escape, a click outside the card, or when the card leaves
 // the screen or the page is hidden — the stream stops then. A camera that does not answer within HC_CONNECT_MS is
 // Unavailable, with a Retry button and no attempt of its own, so a camera on battery is not woken again and again.
+import { hcWatchPlay } from "./play-watch.js";
 import { hcEsc } from "./i18n-helpers.js";
 import { hcFindMedia } from "./card.js";
 
@@ -51,7 +52,7 @@ export const HcPlayerPopup = (Base) =>
       el.querySelector('.pvid').prepend(stream);
       shell.appendChild(el);
       this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null, look: null, resize: null };
-      stream.addEventListener('load', () => this._popLive());
+      hcWatchPlay(stream, () => stream.media(), (on) => (on ? this._popLive() : this._popLost()));
       this._popConnect();
       // The card grows to hold the popup when it is shorter than it (one row of small thumbnails), and follows its
       // height when the card's width changes (a phone turned, the dashboard's columns)
@@ -97,6 +98,15 @@ export const HcPlayerPopup = (Base) =>
       pop.since = Date.now();
       pop.tick = setInterval(() => this._popState('live'), 1000);
       this._popState('live');
+    }
+
+    // The stream dropped: Connecting… again while the player starts it over, Unavailable past HC_CONNECT_MS
+    _popLost() {
+      const pop = this._pop;
+      if (pop?.state !== 'live') return;
+      clearInterval(pop.tick);
+      this._popState('connecting');
+      pop.wait = setTimeout(() => this._popOff(), HC_CONNECT_MS);
     }
 
     // Unavailable: the stream stops, the last picture stays behind, and Retry asks again

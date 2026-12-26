@@ -20,6 +20,7 @@ import "./scenes.js";
 import "./illustrated-header.js";
 import "./tile-idle.js";
 import "./tile-zoom.js";
+import "./play-watch.js";
 import "./card.js";
 import "./editor.js";
 import "./mini-helpers.js";

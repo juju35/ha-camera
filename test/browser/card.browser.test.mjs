@@ -1030,6 +1030,7 @@ test("an entry without a camera entity does not count: header, tile label and hi
   const r = await page.evaluate(() => {
     // A mistyped key: the second entry has no camera and is skipped.
     mount(["camera.b_hd_stream", { entity_id: "camera.c" }]);
+    emit(0, "load");
     const head = {
       toggle: !!el.shadowRoot.querySelector(".toggle"),
       label: tiles()[0].querySelector(".label .text").textContent,
@@ -1055,6 +1056,7 @@ test("a tile kept when the card goes from two cameras to one switches its label 
   const r = await page.evaluate(() => {
     mount(["camera.c", "camera.b_hd_stream"]);
     const tile = tiles()[0];
+    emit(0, "load");
     const before = tile.querySelector(".label .text").textContent;
     el.setConfig({ cameras: ["camera.c"] });
     return { before, same: tiles()[0] === tile, after: tiles()[0].querySelector(".label .text").textContent };
@@ -1592,6 +1594,59 @@ test("mini card: a tap on a snapshot opens the full card; without the detail but
     return { button: !!$(".zoom"), seen, pop: !!$(".pop"), name: $(".pname")?.textContent, thumbs: $$(".thumb").length };
   });
   assert.deepEqual(r, { button: false, seen: ["camera.b_hd_stream"], pop: true, name: "camera.c", thumbs: 3 });
+});
+
+test("Live only once a stream plays: connecting until its first frame, and again when it drops (#127)", async () => {
+  const r = await page.evaluate(async () => {
+    mount(CAMS);
+    await frames();
+    const seen = () => [
+      el.shadowRoot.querySelector(".stpill").textContent,
+      el.shadowRoot.querySelector(".summary").textContent,
+      tiles().map((t) => t.classList.contains("loading")).join(),
+    ];
+    const out = { start: seen() };
+    const video = document.createElement("video");
+    Object.defineProperty(video, "readyState", { value: 4 });
+    streams()[0].appendChild(video);
+    emit(0, "load");
+    await frames();
+    out.one = seen();
+    emit(1, "load");
+    emit(2, "load");
+    await frames();
+    out.all = seen();
+    const connects = window.__connects;
+    video.dispatchEvent(new Event("emptied"));
+    await frames();
+    out.dropped = seen();
+    video.dispatchEvent(new Event("playing"));
+    await frames();
+    out.back = seen();
+    out.connects = window.__connects - connects;
+    return out;
+  });
+  assert.deepEqual(r.start, ["Connecting…", "3 connecting", "true,true,true"]);
+  assert.deepEqual(r.one, ["Live", "1 camera live · 2 connecting", "false,true,true"]);
+  assert.deepEqual(r.all, ["Live", "3 cameras live", "false,false,false"]);
+  assert.deepEqual(r.dropped, ["Live", "2 cameras live · 1 connecting", "true,false,false"]);
+  assert.deepEqual(r.back, ["Live", "3 cameras live", "false,false,false"]);
+  assert.equal(r.connects, 0, "no stream asked again");
+});
+
+test("a single camera's tile says Connecting, then Live; the mini card says Snapshot (#127)", async () => {
+  const r = await page.evaluate(async () => {
+    mount(["camera.c"]);
+    await frames();
+    const label = () => el.shadowRoot.querySelector(".tile .label .text").textContent;
+    const before = label();
+    emit(0, "load");
+    await frames();
+    return { before, after: label() };
+  });
+  assert.deepEqual(r, { before: "Connecting…", after: "Live" });
+  await mountMini({ zoom: false });
+  assert.deepEqual(await page.evaluate(() => [$(".stpill").textContent, $(".summary").textContent]), ["Snapshot", "Cameras: 2 · 1 hidden"]);
 });
 
 test("mini card live player: Connecting, then Live with its clock, the stream stopped when closed", async () => {
@@ -2477,7 +2532,7 @@ test("Reolink-style PTZ: a press moves, the release presses stop; presets go to 
 });
 
 test("Tapo C840: the night light button toggles its light, the crying sensor marks the image and the header", async () => {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     document.body.replaceChildren();
     const el = document.createElement("home-camera-card");
     el.setConfig({ cameras: ["camera.nursery", "camera.c"] });
@@ -2500,6 +2555,8 @@ test("Tapo C840: the night light button toggles its light, the crying sensor mar
     });
     el.hass = hass("off", "off");
     calls.length = 0;
+    for (const s of el.shadowRoot.querySelectorAll("ha-camera-stream")) s.dispatchEvent(new CustomEvent("load", { bubbles: true, composed: true }));
+    await Promise.resolve();
     const tile = el.shadowRoot.querySelector('.tile[data-cam="nursery"]');
     const btn = tile.querySelector('.frs [data-action="light"]');
     const quiet = { sound: tile.classList.contains("sound"), pill: el.shadowRoot.querySelector(".stpill").textContent, off: btn.classList.contains("off"), title: btn.title };

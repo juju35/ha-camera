@@ -312,7 +312,7 @@ test("the editor offers layout (card or wall) on the full card only, not on the 
 });
 
 // A card whose header renders into a stub, and whose taps reach a recorded callService.
-function headCard(cameras, states, config = {}) {
+function headCard(cameras, states, config = {}, plays = {}) {
   const { customElements } = loadCard("home-camera-card.js", []);
   const card = new (customElements.get("home-camera-card"))();
   card.setConfig({ cameras, ...config });
@@ -321,6 +321,8 @@ function headCard(cameras, states, config = {}) {
   card.shadowRoot.querySelector = (sel) => (sel === ".head" ? head : sel === ".view" ? view : null);
   // Header only: the grid of players needs a DOM (covered by the browser tests).
   card._renderView = () => {};
+  // Every camera plays, unless the test says otherwise (`plays`: by camera entity)
+  card._playState = (cam) => plays[cam.camera] || "live";
   const calls = [];
   card._hass = {
     states: Object.fromEntries(Object.entries(states).map(([id, state]) => [id, { entity_id: id, state, attributes: {} }])),
@@ -559,6 +561,22 @@ test("a privacy switch going unavailable while its badge waits stops the spinner
   card._update();
   assert.equal(card._isPending("switch.salon_privacy"), false);
   assert.match(head(), /class="toggle dis"/);
+});
+
+test("the header tells the cameras that play from those still connecting", () => {
+  const cameras = [{ camera: "camera.a" }, { camera: "camera.b" }];
+  const head = (plays, states = {}) => {
+    const { card, render } = headCard(cameras, { "camera.a": "idle", "camera.b": "idle", ...states }, {}, plays);
+    render();
+    const html = card.shadowRoot.querySelector(".head").innerHTML;
+    return [/class="stpill (\w+)"/.exec(html)[1], /<span class="st-text">([^<]*)/.exec(html)[1], /<div class="summary">([^<]*)/.exec(html)?.[1]];
+  };
+  assert.deepEqual(head({}), ["live", "Live", "2 cameras live"]);
+  assert.deepEqual(head({ "camera.b": "connecting" }), ["live", "Live", "1 camera live · 1 connecting"]);
+  assert.deepEqual(head({ "camera.a": "connecting", "camera.b": "connecting" }), ["connecting", "Connecting…", "2 connecting"]);
+  assert.deepEqual(head({ "camera.a": "still", "camera.b": "still" }), ["still", "Snapshot", "Cameras: 2"]);
+  // An unavailable camera is not live
+  assert.deepEqual(head({}, { "camera.b": "unavailable" }), ["live", "Live", "1 camera live"]);
 });
 
 test("the header shows its state: live, motion, privacy or offline, in the illustration and the icon's colour", () => {
