@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terras',
   ed_scene_pool: 'Zwembad',
   open_frigate: 'Openen in Frigate',
+  frigate_down: 'Frigate niet beschikbaar',
   ed_frigate: 'Frigate',
   ed_player: 'Speler',
   ed_player_helper: 'Automatisch: speler van Home Assistant, substream van Frigate voor SD; Frigate: altijd go2rtc van Frigate',

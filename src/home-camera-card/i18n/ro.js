@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terasă',
   ed_scene_pool: 'Piscină',
   open_frigate: 'Deschide în Frigate',
+  frigate_down: 'Frigate indisponibil',
   ed_frigate: 'Frigate',
   ed_player: 'Player',
   ed_player_helper: 'Automat: playerul Home Assistant, subfluxul Frigate pentru SD; Frigate: mereu go2rtc din Frigate',

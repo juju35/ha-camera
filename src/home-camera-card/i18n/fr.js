@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terrasse',
   ed_scene_pool: 'Piscine',
   open_frigate: 'Ouvrir dans Frigate',
+  frigate_down: 'Frigate indisponible',
   ed_frigate: 'Frigate',
   ed_player: 'Lecteur',
   ed_player_helper: 'Automatique : lecteur de Home Assistant, sous-flux Frigate en SD ; Frigate : toujours le go2rtc de Frigate',

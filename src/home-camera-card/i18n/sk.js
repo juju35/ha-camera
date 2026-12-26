@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terasa',
   ed_scene_pool: 'Bazén',
   open_frigate: 'Otvoriť vo Frigate',
+  frigate_down: 'Frigate nedostupný',
   ed_frigate: 'Frigate',
   ed_player: 'Prehrávač',
   ed_player_helper: 'Automaticky: prehrávač Home Assistant, podstream Frigate pre SD; Frigate: vždy go2rtc Frigate',

@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terasz',
   ed_scene_pool: 'Medence',
   open_frigate: 'Megnyitás a Frigate-ben',
+  frigate_down: 'A Frigate nem elérhető',
   ed_frigate: 'Frigate',
   ed_player: 'Lejátszó',
   ed_player_helper: 'Automatikus: a Home Assistant lejátszója, SD-hez a Frigate alfolyama; Frigate: mindig a Frigate go2rtc-je',

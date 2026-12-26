@@ -10,7 +10,7 @@ import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
-import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf } from "./frigate.js";
+import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneKind } from "./scene-kind.js";
@@ -251,7 +251,9 @@ export class HcFrigatePlayer extends HcFittedPlayer {
     }
     this._starting = true;
     const run = ++this._run;
-    this._timer = setTimeout(() => this._fail(), HC_FRIGATE_TIMEOUT_MS);
+    // An answer that comes late, for a session closed since (moved in the page), says nothing of the new one
+    const fail = () => run === this._run && this._fail();
+    this._timer = setTimeout(fail, HC_FRIGATE_TIMEOUT_MS);
     try {
       const { path } = await this._hass.callWS({
         type: 'auth/sign_path',
@@ -270,7 +272,7 @@ export class HcFrigatePlayer extends HcFittedPlayer {
         if (this._video.srcObject !== media) this._video.srcObject = media;
       };
       pc.onconnectionstatechange = () => {
-        if (pc.connectionState === 'failed') this._fail();
+        if (pc.connectionState === 'failed') fail();
       };
       const ws = new WebSocket(http.replace(/^http/, 'ws'));
       this._ws = ws;
@@ -284,7 +286,7 @@ export class HcFrigatePlayer extends HcFittedPlayer {
           await pc.setLocalDescription(offer);
           send('webrtc/offer', offer.sdp);
         } catch (_e) {
-          this._fail();
+          fail();
         }
       };
       ws.onmessage = (ev) => {
@@ -294,17 +296,17 @@ export class HcFrigatePlayer extends HcFittedPlayer {
         } catch (_e) {
           return;
         }
-        if (msg.type === 'webrtc/answer') pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(() => this._fail());
+        if (msg.type === 'webrtc/answer') pc.setRemoteDescription({ type: 'answer', sdp: msg.value }).catch(fail);
         else if (msg.type === 'webrtc/candidate' && msg.value) pc.addIceCandidate({ candidate: msg.value, sdpMid: '0' }).catch(() => {});
-        else if (msg.type === 'error') this._fail();
+        else if (msg.type === 'error') fail();
       };
-      ws.onerror = () => this._fail();
+      ws.onerror = fail;
       // go2rtc keeps the socket open for the session: closed before the picture, the stream is not there
       ws.onclose = () => {
-        if (!this._shown) this._fail();
+        if (!this._shown) fail();
       };
     } catch (_e) {
-      if (run === this._run) this._fail();
+      fail();
     } finally {
       if (run === this._run) this._starting = false;
     }
@@ -1066,7 +1068,7 @@ export class HomeCameraCard extends HTMLElement {
           'compact',
           this._config.aspect_ratio,
           this._config.zoom,
-          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.snapshot, !!cam.capture, cam.name, cam.short, this._thumbState(cam), cam.motion, cam.sound]),
+          cams.map((cam) => [cam.key, this._snapEntity(cam), cam.snapshot, !!cam.capture, cam.name, cam.short, cam.down, this._thumbState(cam), cam.motion, cam.sound]),
         ])
       : JSON.stringify([
           this._lang(),
@@ -1074,7 +1076,7 @@ export class HomeCameraCard extends HTMLElement {
           this._config.columns,
           this._config.aspect_ratio,
           cams.length,
-          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.name, cam.ptz, cam.motion, cam.sound]),
+          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.motion, cam.sound]),
         ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -1224,17 +1226,19 @@ export class HomeCameraCard extends HTMLElement {
       const state = this._thumbState(cam);
       const mark =
         state === 'live'
-          ? '<span class="dot"></span>'
+          ? cam.down
+            ? '<ha-icon icon="mdi:alert"></ha-icon>'
+            : '<span class="dot"></span>'
           : `<ha-icon icon="${state === 'hidden' ? 'mdi:eye-lock' : 'mdi:cctv-off'}"></ha-icon>`;
       // A tap on a thumbnail opens the full card, so a hidden one's tooltip only says it is hidden.
-      const title = state === 'hidden' ? this._t('cam_hidden', { c: cam.name }) : state === 'off' ? this._t('unavailable') : cam.name;
+      const title = state === 'hidden' ? this._t('cam_hidden', { c: cam.name }) : state === 'off' ? this._t(cam.down ? 'frigate_down' : 'unavailable') : cam.down ? `${cam.name} · ${this._t('frigate_down')}` : cam.name;
       // Screen readers get the state the image shows: hidden or offline, not just the camera's name.
       const label =
         state === 'hidden'
           ? this._t('cam_hidden', { c: cam.name })
           : state === 'off'
             ? this._t('privacy_unavailable', { c: cam.name })
-            : cam.name;
+            : title;
       // Its picture's age and source (top left), and its capture button (top right): filled by _syncSnapshots
       const live = state === 'live';
       // The capture button sits beside the thumbnail, not in it: a button inside the thumbnail's own button
@@ -1707,6 +1711,7 @@ export class HomeCameraCard extends HTMLElement {
       '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
+      '<div class="fdown" hidden><ha-icon icon="mdi:alert"></ha-icon><span></span></div>' +
       '<div class="tools"></div><div class="pad"></div>' +
       '<span class="btn unzoom" data-action="unzoom" role="button" tabindex="0" hidden></span>';
     const stream = document.createElement('hc-camera-stream');
@@ -1779,7 +1784,10 @@ export class HomeCameraCard extends HTMLElement {
     const unzoom = tile.querySelector('.unzoom');
     unzoom.title = this._t('zoom_reset');
     unzoom.setAttribute('aria-label', this._t('zoom_reset'));
-    tile.querySelector('.na span').textContent = this._t('unavailable');
+    // Frigate unavailable: said on the image of the camera that stands for it, or in place of the image
+    tile.querySelector('.na span').textContent = this._t(cam.down ? 'frigate_down' : 'unavailable');
+    tile.querySelector('.fdown').hidden = !cam.down;
+    tile.querySelector('.fdown span').textContent = this._t('frigate_down');
     tile.dataset.motion = cam.motion.join(' ');
     tile.dataset.sound = cam.sound.join(' ');
     tile.querySelector('.mot').setAttribute('aria-label', this._t('motion'));
@@ -2582,16 +2590,8 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
-  // A Frigate camera's player source: Frigate's go2rtc through the integration's proxy, for its SD sub-stream (auto),
-  // or for every stream (player: frigate). Null: Home Assistant's own player.
   _frigateSource(cam, hd) {
-    if (!cam.frigate || cam.player === 'home_assistant') return null;
-    let stream = null;
-    if (!hd && cam.sdStream) stream = cam.sdStream;
-    else if (cam.player === 'frigate') stream = cam.frigate.name;
-    if (!stream) return null;
-    const path = `/api/frigate/${cam.frigate.instance ? `${encodeURIComponent(cam.frigate.instance)}/` : ''}webrtc/api/ws`;
-    return { key: `${path}?src=${stream}`, path: path, stream: stream };
+    return hcFrigateSource(cam, hd);
   }
 
   // Where "Open in Frigate" goes: the `frigate.url` option, else the sidebar panel of a Frigate app (its slug ends
@@ -2869,6 +2869,10 @@ export class HomeCameraCard extends HTMLElement {
       ' background: rgba(255,255,255,0.07); }' +
       '.tile.off .na { display: flex; }' +
       '.tile.off .label .dot { display: none; }' +
+      '.fdown { position: absolute; left: 8px; bottom: 40px; max-width: calc(100% - 60px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
+      '.fdown span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fdown ha-icon { --mdc-icon-size: 14px; flex: none; color: var(--warning-color, #ffa600); }' +
+      '.fdown[hidden], .tile.off .fdown { display: none; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .fdown { font-size: 15px; left: max(16px, env(safe-area-inset-left)); bottom: calc(max(16px, env(safe-area-inset-bottom)) + 40px); }' +
       '.spin { position: absolute; inset: 0; margin: auto; width: 24px; height: 24px; box-sizing: border-box; border-radius: 50%; display: none;' +
       ' border: 2px solid rgba(255,255,255,0.18); border-top-color: rgba(255,255,255,0.9); animation: hc-spin 0.8s linear infinite; pointer-events: none; }' +
       '.tile.loading:not(.off) .spin { display: block; }' +

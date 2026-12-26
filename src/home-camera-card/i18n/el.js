@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Βεράντα',
   ed_scene_pool: 'Πισίνα',
   open_frigate: 'Άνοιγμα στο Frigate',
+  frigate_down: 'Το Frigate δεν είναι διαθέσιμο',
   ed_frigate: 'Frigate',
   ed_player: 'Αναπαραγωγή',
   ed_player_helper: 'Αυτόματα: η αναπαραγωγή του Home Assistant, η δευτερεύουσα ροή του Frigate για SD· Frigate: πάντα το go2rtc του Frigate',

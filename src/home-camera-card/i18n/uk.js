@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Тераса',
   ed_scene_pool: 'Басейн',
   open_frigate: 'Відкрити у Frigate',
+  frigate_down: 'Frigate недоступний',
   ed_frigate: 'Frigate',
   ed_player: 'Програвач',
   ed_player_helper: 'Автоматично: програвач Home Assistant, підпотік Frigate для SD; Frigate: завжди go2rtc Frigate',
