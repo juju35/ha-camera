@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terasa',
   ed_scene_pool: 'Bazen',
   open_frigate: 'Otvori u Frigate',
+  frigate_down: 'Frigate nedostupan',
   ed_frigate: 'Frigate',
   ed_player: 'Plejer',
   ed_player_helper: 'Automatski: plejer Home Assistant, podtok Frigate za SD; Frigate: uvek go2rtc iz Frigate',

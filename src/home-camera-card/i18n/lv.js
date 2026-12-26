@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terase',
   ed_scene_pool: 'Baseins',
   open_frigate: 'Atvērt Frigate',
+  frigate_down: 'Frigate nav pieejams',
   ed_frigate: 'Frigate',
   ed_player: 'Atskaņotājs',
   ed_player_helper: 'Automātiski: Home Assistant atskaņotājs, Frigate apakšplūsma SD; Frigate: vienmēr Frigate go2rtc',

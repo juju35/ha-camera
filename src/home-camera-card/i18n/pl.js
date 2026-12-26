@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Taras',
   ed_scene_pool: 'Basen',
   open_frigate: 'Otwórz we Frigate',
+  frigate_down: 'Frigate niedostępny',
   ed_frigate: 'Frigate',
   ed_player: 'Odtwarzacz',
   ed_player_helper: 'Automatycznie: odtwarzacz Home Assistant, podstrumień Frigate dla SD; Frigate: zawsze go2rtc Frigate',

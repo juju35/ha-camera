@@ -108,6 +108,7 @@ export default {
   ed_scene_terrace: 'Terrass',
   ed_scene_pool: 'Pool',
   open_frigate: 'Öppna i Frigate',
+  frigate_down: 'Frigate inte tillgänglig',
   ed_frigate: 'Frigate',
   ed_player: 'Spelare',
   ed_player_helper: 'Automatisk: Home Assistants spelare, Frigates underström för SD; Frigate: alltid Frigates go2rtc',
