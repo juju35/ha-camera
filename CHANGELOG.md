@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.33.3 - 2026-12-26
+
+### Fixes
+
+- **Recordings**: four texts were missing. A folder without recordings said *rec_no_days*, the favourites without any *rec_no_favs*, and the day and the position had no name for screen readers.
+
 ## 4.33.2 - 2026-12-26
 
 ### Features
