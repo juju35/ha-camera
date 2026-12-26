@@ -575,6 +575,8 @@ test("the header tells the cameras that play from those still connecting", () =>
   assert.deepEqual(head({ "camera.b": "connecting" }), ["live", "Live", "1 camera live · 1 connecting"]);
   assert.deepEqual(head({ "camera.a": "connecting", "camera.b": "connecting" }), ["connecting", "Connecting…", "2 connecting"]);
   assert.deepEqual(head({ "camera.a": "still", "camera.b": "still" }), ["still", "Snapshot", "Cameras: 2"]);
+  // A clip played over one of them leaves the state to the other
+  assert.deepEqual(head({ "camera.a": "paused" }), ["live", "Live", "1 camera live"]);
   // An unavailable camera is not live
   assert.deepEqual(head({}, { "camera.b": "unavailable" }), ["live", "Live", "1 camera live"]);
 });

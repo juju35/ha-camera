@@ -3,7 +3,7 @@
 ## 4.33.4 - 2026-12-26
 
 ### Fixes
-- **Live** is said once a stream plays, no longer as soon as the camera answers. The header, the panel's top bar and a single camera's image say *Connecting…* until the first frame, and again when a stream drops, with the count of each: *1 camera live · 1 connecting*. A camera that is unavailable or shows a still picture is no longer counted live (#127).
+- **Live** is said once a stream plays, no longer as soon as the camera answers. The header, the panel's top bar and a single camera's image say *Connecting…* until the first frame, and again when a stream drops, with the count of each: *1 camera live · 1 connecting*. A camera that is unavailable or shows a still picture is no longer counted live, and the header says neither while an event's clip plays (#127).
 - **Mini card**: its header says *Snapshot* over its still pictures, instead of *Live*. Its live player says *Connecting…* when the stream drops.
 
 ## 4.33.3 - 2026-12-26

@@ -1581,7 +1581,7 @@ export class HomeCameraCard extends HTMLElement {
 
   // What the header shows: offline (no camera, or every camera on screen unavailable), privacy (every camera
   // hidden), motion (a motion sensor of a camera on screen is on), live (a stream plays), connecting (none plays
-  // yet) or still (pictures only).
+  // yet), still (pictures only) or paused (an event's clip plays instead).
   _headState(cams, visible) {
     if (cams.length && !visible.length) return 'privacy';
     const up = visible.filter((cam) => this._usable(cam.camera));
@@ -1590,7 +1590,7 @@ export class HomeCameraCard extends HTMLElement {
     if (this._heard(up)) return 'motion';
     if (this._config.show_motion !== false && up.some((cam) => cam.motion.some((id) => this._state(id) === 'on'))) return 'motion';
     const plays = up.map((cam) => this._playState(cam));
-    return ['live', 'connecting', 'still'].find((s) => plays.includes(s)) || 'connecting';
+    return ['live', 'connecting', 'still', 'paused'].find((s) => plays.includes(s)) || 'connecting';
   }
 
   // What a camera's image is now: 'live' once its player shows the stream, 'connecting' until then (and again when the
@@ -1650,7 +1650,8 @@ export class HomeCameraCard extends HTMLElement {
     // private (every camera hidden) or unavailable.
     // A sound heard (a baby crying…) says what it is, over a motion.
     const label = heard ? this._t(`heard_${heard}`) : this._t({ connecting: 'connecting', still: 'snapshot', motion: 'motion', privacy: 'st_private', offline: 'unavailable' }[state] || 'live');
-    const pill = `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
+    // While an event's clip plays, the picture is neither live nor connecting: no pill, as in the panel's top bar.
+    const pill = state === 'paused' ? '' : `<span class="stpill ${state}" role="status" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"><span class="sdot"></span><span class="st-text">${hcEsc(label)}</span></span>`;
     const banner = c.illustration !== false;
     // On the picture, HD / SD goes after the summary: the title and its pill have the first line
     if (banner && right) {
@@ -1665,7 +1666,7 @@ export class HomeCameraCard extends HTMLElement {
       `</div></div>${side}`;
     const top = banner
       ? `<div class="banner${night ? ' night' : ''}${zoom || open ? ' zoomable' : ''}${zoom && open ? ' two' : ''} s-${scene}">` +
-        `${hcSceneSvg(['connecting', 'still'].includes(state) ? 'live' : state, this._uid, { scene, night, heard })}${row}</div>${open}${zoom}</div>`
+        `${hcSceneSvg(['connecting', 'still', 'paused'].includes(state) ? 'live' : state, this._uid, { scene, night, heard })}${row}</div>${open}${zoom}</div>`
       : `${row}${open}${zoom}</div>`;
     hcMorph(head, top + (badges ? `<div class="chips badges">${badges}</div>` : ''));
     this._fitPill();

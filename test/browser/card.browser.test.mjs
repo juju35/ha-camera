@@ -2471,13 +2471,19 @@ test("Frigate events: folded under the grid, unfolded on a tap; an event's clip 
     await new Promise((res) => setTimeout(res, 20));
     const tile = root.querySelector(".tile");
     const clip = { src: tile.querySelector(".clipv")?.getAttribute("src"), live: tile.querySelector("hc-camera-stream").stateObj };
+    // The live view is stopped on purpose: the header does not say it connects
+    const pill = () => root.querySelector(".head .stpill")?.textContent;
+    const pills_ = [pill()];
     tile.querySelector(".livebtn").click();
+    await new Promise((res) => setTimeout(res, 20));
+    pills_.push(pill());
     const back = { video: !!tile.querySelector(".clipv"), live: tile.querySelector("hc-camera-stream").stateObj?.entity_id };
     // Frigate's switches on the tile
     const pills = [...tile.querySelectorAll(".frs .btn")].map((b) => [b.dataset.action, b.classList.contains("off")]);
     tile.querySelector(".frs .fdetect").click();
-    return { folded, rows, chips, clip, back, pills, got };
+    return { folded, rows, chips, clip, back, pills, got, said: pills_.map((p) => p || "") };
   });
+  assert.deepEqual(r.said, ["", "Connecting…"]);
   assert.deepEqual(r.folded, { title: "Events · 2 today", thumbs: 2 });
   assert.deepEqual(r.rows, ["Person", "Cat"]);
   assert.deepEqual(r.chips, ["All", "Person", "Animal"]);
