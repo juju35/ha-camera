@@ -3235,8 +3235,10 @@ export class HomeCameraCard extends HTMLElement {
       '@container (max-width: 119px) { .thumb .age { padding: 1px 6px; max-width: calc(100% - 36px); } .thumb .age ha-icon { display: none; }' +
       ' .tcell > .cap { width: 24px; height: 24px; --mdc-icon-size: 14px; } }' +
       // Preset positions, with the arrows (top left of the tile)
-      '.presetsel { display: none; position: absolute; top: 8px; left: 8px; z-index: 2; max-width: calc(100% - 60px); height: 30px; padding: 0 10px;' +
-      ' border-radius: 15px; border: 1px solid var(--hc-glass-line); background: var(--hc-glass); color: #fff; font: inherit; font-size: 13px;' +
+      '.presetsel { display: none; position: absolute; top: 8px; left: 8px; z-index: 2; max-width: calc(100% - 60px); height: 30px; padding: 0 28px 0 12px;' +
+      // Its own look and chevron: WebKit may paint its native light control under the white text
+      ' -webkit-appearance: none; appearance: none; text-overflow: ellipsis;' +
+      ' border-radius: 15px; border: 1px solid var(--hc-glass-line); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px var(--hc-glass); color: #fff; font: inherit; font-size: 13px;' +
       ' -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }' +
       '.presetsel option { color: #000; }' +
       '.tile.ptz-open .presetsel, :is(.tile:fullscreen, .tile.pseudo).has-ptz .presetsel { display: block; }' +
