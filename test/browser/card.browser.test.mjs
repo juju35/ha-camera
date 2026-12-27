@@ -2590,6 +2590,14 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
     // Reported at last, then moved from elsewhere
     const at = (v) => { el.hass = { ...hass, states: { ...states, "number.n_zoom": { ...states["number.n_zoom"], state: v } } }; return input.value; };
     out.reported = [at("25"), at("3")];
+    // Dragged and let go where it started: no change event, the slider follows the camera again
+    input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
+    window.dispatchEvent(new PointerEvent("pointerup"));
+    await new Promise((done) => setTimeout(done, 5));
+    out.back = at("7");
+    n.classList.add("clip");
+    out.clip = shown(n.querySelector(".lens"));
+    n.classList.remove("clip");
     press(o.querySelector('.lz[data-dir="out"]'));
     out.got = got;
     return out;
@@ -2605,6 +2613,8 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
   assert.deepEqual(r.dragged, ["25", 4]);
   assert.equal(r.still, true);
   assert.deepEqual(r.reported, ["25", "3"]);
+  assert.equal(r.back, "7");
+  assert.equal(r.clip, false);
   assert.deepEqual(r.got, [
     ["button", "press", { entity_id: "button.g_ptz_zoom_in" }],
     ["button", "press", { entity_id: "button.g_ptz_stop" }],

@@ -1789,7 +1789,7 @@ export class HomeCameraCard extends HTMLElement {
     });
     tile._idle = new HcTileIdle(tile, {
       after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
-      busy: () => !!tile._clip || tile.classList.contains('asking') || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+      busy: () => !!tile._clip || tile.classList.contains('asking') || !!tile._lensDrag || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -2083,6 +2083,7 @@ export class HomeCameraCard extends HTMLElement {
   _renderLens(tile, lens) {
     const bar = tile.querySelector('.lens');
     tile._lensWant = null;
+    tile._lensDrag = false;
     if (!lens) {
       bar.innerHTML = '';
       return;
@@ -2133,8 +2134,9 @@ export class HomeCameraCard extends HTMLElement {
   _setLens(tile, entity, value) {
     tile._lensWant = value;
     clearTimeout(tile._lensTimer);
-    // Never reported: back to what the camera says
+    // Refused or never reported: back to what the camera says, unless another value was asked for since
     const drop = () => {
+      if (tile._lensWant !== value) return;
       tile._lensWant = null;
       this._syncLens(tile);
     };
@@ -3259,7 +3261,8 @@ export class HomeCameraCard extends HTMLElement {
       '.lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
       '.lens:not(:has(input)) { width: auto; }' +
       '.tile.has-lens.ptz-open .lens, :is(.tile:fullscreen, .tile.pseudo).has-lens .lens { display: flex; }' +
-      '.tile.has-lens.ptz-open .label, .tile.off .lens, .tile.clip .lens { display: none; }' +
+      '.tile.has-lens.ptz-open .label { display: none; }' +
+      '.tile:is(.off, .clip) .lens { display: none !important; }' +
       '.tile.ptz-open:not(.has-ptz) .lens { width: min(220px, calc(100% - 16px)); }' +
       '.tile.ptz-open:not(.has-ptz) .lens:not(:has(input)) { width: auto; }' +
       '.tile.ptz-open:not(.has-ptz) .frs { bottom: 46px; }' +
@@ -3344,8 +3347,21 @@ export class HomeCameraCard extends HTMLElement {
     const tile = input?.closest('.tile');
     if (!tile) return false;
     tile._lensDrag = ev.type === 'input';
-    if (tile._lensDrag) this._fillLens(input);
-    else this._setLens(tile, input.dataset.lens, Number(input.value));
+    if (tile._lensDrag) {
+      this._fillLens(input);
+      // Let go where it started, there is no change event
+      tile._lensAbort?.abort();
+      tile._lensAbort = new AbortController();
+      const release = () => {
+        tile._lensAbort.abort();
+        setTimeout(() => {
+          if (!tile._lensDrag) return;
+          tile._lensDrag = false;
+          this._syncLens(tile);
+        });
+      };
+      for (const type of ['pointerup', 'pointercancel']) window.addEventListener(type, release, { signal: tile._lensAbort.signal, capture: true });
+    } else this._setLens(tile, input.dataset.lens, Number(input.value));
     return true;
   }
 
