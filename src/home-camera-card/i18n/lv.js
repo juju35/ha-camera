@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Noteikšanas un ierakstīšanas pogas',
   ptz_preset: 'Saglabāta pozīcija',
   cf_preset: 'Saglabāta pozīcija',
+  hold_talk: 'Turiet, lai runātu',
   cf_optical_zoom: 'Optiskā tālummaiņa',
   lens: 'Optiskā tālummaiņa',
   lens_in: 'Tuvināt',

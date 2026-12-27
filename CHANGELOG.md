@@ -5,6 +5,7 @@
 ### Features
 - **Optical zoom**: with the pan & tilt arrows, a bar moves the camera's own lens: − and + (hold to keep zooming), with a slider between them when the camera tells its zoom. In fullscreen it is at the bottom, or above the arrows on a phone. Found by itself on the camera's device: a zoom `number` (Reolink, UniFi Protect), else the zoom buttons (Reolink's *PTZ zoom in* and *PTZ zoom out*, to enable in Home Assistant). A camera that zooms without turning gets the bar alone.
 - `optical_zoom` on a camera sets it, `onvif` and `frigate` included, or `false` leaves it out; `hide_overlay` takes `optical_zoom` too, and `ptz` leaves out both the arrows and the zoom.
+- **Hold to talk** (as on ha-doorbell-card), on the cards, the Cameras panel, in fullscreen and in the mini card's live player: a microphone button speaks through the camera while it is held, red once the camera hears you; the camera's sound comes on for the answer. It is Home Assistant's own two-way audio: the button shows on the cameras whose integration supports it (Reolink, Ring), over WebRTC, when Home Assistant is opened over HTTPS. `hide_overlay: [talk]` leaves it out.
 
 ### Fixes
 - **Preset positions**: the list keeps its dark look in Safari and other WebKit browsers, whatever the system draws.

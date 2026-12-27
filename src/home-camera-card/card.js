@@ -17,6 +17,7 @@ import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneKind } from "./scene-kind.js";
 import { hcSceneSvg } from "./scenes.js";
 import { HcTileIdle } from "./tile-idle.js";
+import { HcTalk } from "./talk.js";
 import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./tile-zoom.js";
 
 export let hcUid = 0;
@@ -335,6 +336,7 @@ export class HcCameraStream extends HTMLElement {
     this._muted = false;
     this._caps = new Map(); // entity → true (WebRTC), false, or the pending request
     this._hls = new Set(); // entities that offer HLS too
+    this._twoWay = new Set(); // entities that take a microphone
     this._failed = new Set(); // entities whose WebRTC session brought no video
     this._hlsFailed = new Set(); // entities whose HLS brought none either: Home Assistant's player
     this._alone = new Set(); // entities whose HLS stopped during a trial: one session at a time
@@ -426,6 +428,20 @@ export class HcCameraStream extends HTMLElement {
     return this._player?.updateComplete ?? Promise.resolve(true);
   }
 
+  // Two-way audio (talk.js): Home Assistant's WebRTC player has the microphone, which browsers give to HTTPS pages only
+  get canTalk() {
+    const p = this._player;
+    return !!window.isSecureContext && p?.localName === 'ha-web-rtc-player' && typeof p.toggleMicrophone === 'function' && this._twoWay.has(p.entityid);
+  }
+
+  get micState() {
+    return this._player?.microphoneState || 'off';
+  }
+
+  toggleMicrophone() {
+    return this.canTalk ? Promise.resolve(this._player.toggleMicrophone()) : Promise.reject(new Error('no microphone'));
+  }
+
   _pass(key, v) {
     const p = this._player;
     if (!p || (key === 'hass' && !p.constructor.elementProperties?.has?.('hass'))) return;
@@ -510,6 +526,7 @@ export class HcCameraStream extends HTMLElement {
     this._dress(trial);
     trial.style.cssText = '';
     this.dispatchEvent(new Event('load', { bubbles: true, composed: true }));
+    this.dispatchEvent(new Event('hc-player'));
   }
 
   // WebRTC alone when the camera offers it; asked once per camera.
@@ -524,6 +541,7 @@ export class HcCameraStream extends HTMLElement {
         (caps) => {
           this._caps.set(id, !!caps?.frontend_stream_types?.includes('web_rtc'));
           if (caps?.frontend_stream_types?.includes('hls')) this._hls.add(id);
+          if (caps?.two_way_audio === true) this._twoWay.add(id);
           // As Home Assistant's player does: the card shows the sound button from it.
           this.dispatchEvent(
             new CustomEvent('camera-capabilities-changed', { detail: { capabilities: caps }, bubbles: true, composed: true }),
@@ -605,10 +623,12 @@ export class HcCameraStream extends HTMLElement {
     this._stopTrial();
     this._player?.remove();
     this._player = player;
-    if (!player) return;
-    this._dress(player);
-    this.append(player);
-    this.dispatchEvent(new Event('player-changed'));
+    if (player) {
+      this._dress(player);
+      this.append(player);
+      this.dispatchEvent(new Event('player-changed'));
+    }
+    this.dispatchEvent(new Event('hc-player'));
   }
 
   _dress(player) {
@@ -679,6 +699,10 @@ export class HomeCameraCard extends HTMLElement {
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
+      // A finger held on the talk button is not a long press
+      this.shadowRoot.addEventListener('contextmenu', (ev) => {
+        if (ev.composedPath().some((n) => ['talk', 'ptalk'].includes(n.dataset?.action))) ev.preventDefault();
+      });
       this.shadowRoot.addEventListener('change', (ev) => this._onChange(ev));
       this.shadowRoot.addEventListener('input', (ev) => this._onLensInput(ev));
     }
@@ -842,6 +866,7 @@ export class HomeCameraCard extends HTMLElement {
     for (const cap of this._captures?.values() || []) clearTimeout(cap.timer);
     this._captures?.clear();
     this._stopRepeat();
+    for (const tile of this._tiles?.values() || []) tile._talk.stop();
     // Privacy badges waiting for their switch: drop their timers so none fires on the detached card.
     for (const p of this._pending?.values() || []) clearTimeout(p.timer);
     this._pending?.clear();
@@ -1787,9 +1812,15 @@ export class HomeCameraCard extends HTMLElement {
         tile._tap = null;
       },
     });
+    tile._talk = new HcTalk(stream, {
+      button: () => tile.querySelector('.btn.talk'),
+      hear: () => this._hear(tile),
+    });
+    // The button comes and goes with the player that can take the microphone
+    stream.addEventListener('hc-player', () => this._renderTools(tile));
     tile._idle = new HcTileIdle(tile, {
       after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
-      busy: () => !!tile._clip || tile.classList.contains('asking') || !!tile._lensDrag || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+      busy: () => !!tile._clip || tile.classList.contains('asking') || !!tile._lensDrag || tile._talk.held || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1952,7 +1983,8 @@ export class HomeCameraCard extends HTMLElement {
     const full = this._fullscreen(tile);
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
-    const sig = JSON.stringify([this._lang(), [...this._bare], cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets, !!(cam.sd || cam.sdStream || cam.quality)]);
+    const talk = tile._stream.canTalk && !this._bare.has('talk');
+    const sig = JSON.stringify([this._lang(), [...this._bare], talk, cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets, !!(cam.sd || cam.sdStream || cam.quality)]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
     this._renderFullQuality(tile, full);
@@ -1997,12 +2029,14 @@ export class HomeCameraCard extends HTMLElement {
     const switches = [...cam.switches, ['light', cam.light], ['track', cam.track], ['siren', cam.siren]].filter(([, e]) => e);
     const icon = (action, entity) =>
       action === 'light' ? HC_LIGHT_ICONS[hcLightKind(this._hass, entity)] : HC_SWITCH_ICONS[action];
-    frs.innerHTML = switches
-      .map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), ''))
-      .join('');
-    tile.classList.toggle('has-frs', switches.length > 0);
+    frs.innerHTML =
+      (talk ? btn('talk', 'data-action="talk" aria-pressed="false"', 'mdi:microphone', this._t('hold_talk')) : '') +
+      switches.map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), '')).join('');
+    tile._talk.sync();
+    const corner = switches.length + (talk ? 1 : 0);
+    tile.classList.toggle('has-frs', corner > 0);
     // The name stops before as many buttons as there are
-    tile.style.setProperty('--frs-n', String(switches.length));
+    tile.style.setProperty('--frs-n', String(corner));
     if (!cam.siren) this._sirenAsk(tile, null);
     // Preset positions with the arrows (Reolink's PTZ preset select)
     let sel = tile.querySelector('.presetsel');
@@ -2434,6 +2468,19 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // Sound on one camera at a time: unmuting a tile mutes the others.
+  // Talking to a camera, its answer is heard: its sound on, the others' off. The microphone starts a session of its own
+  // (or has one already), so the stream is not played again for it.
+  _hear(tile) {
+    if (!tile._stream.muted) return;
+    for (const t of this._tiles?.values() || []) {
+      if (t === tile || t._stream.muted) continue;
+      t._stream.muted = true;
+      this._soundIcon(t);
+    }
+    tile._stream.muted = false;
+    this._soundIcon(tile);
+  }
+
   _toggleSound(tile) {
     const on = tile._stream.muted;
     for (const t of this._tiles?.values() || []) {
@@ -2735,7 +2782,7 @@ export class HomeCameraCard extends HTMLElement {
   // The switch buttons of a tile (Frigate's detection and recording, the lamp, auto tracking, the alarm): lit while on,
   // dimmed while off, greyed while unavailable.
   _syncFrigate(tile) {
-    for (const b of tile.querySelectorAll('.frs .btn')) {
+    for (const b of tile.querySelectorAll('.frs .btn:not(.talk)')) {
       const state = this._state(b.dataset.entity);
       const on = state === 'on';
       b.classList.toggle('off', !on);
@@ -2786,7 +2833,18 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
+  // The talk button pressed, or Enter / Space held down on it: true when it was one
+  _onTalk(ev) {
+    const b = ev.composedPath().find((n) => n.dataset?.action === 'talk' || n.dataset?.action === 'ptalk');
+    if (!b) return false;
+    if (ev.button > 0) return true;
+    ev.preventDefault();
+    if (!ev.repeat) (b.dataset.action === 'ptalk' ? this._pop?.talk : b.closest('.tile')?._talk)?.start();
+    return true;
+  }
+
   _onPointerDown(ev) {
+    if (this._onTalk(ev)) return;
     const b = ev.composedPath().find((n) => n.dataset?.action === 'move' || n.dataset?.action === 'lens');
     if (!b || ev.button > 0) return;
     this._stopRepeat();
@@ -2844,6 +2902,7 @@ export class HomeCameraCard extends HTMLElement {
       return;
     }
     if (ev.key !== 'Enter' && ev.key !== ' ') return;
+    if (this._onTalk(ev)) return;
     // Only the card's own controls: keys bubbling up from elsewhere keep their behaviour.
     if (!hcOwnControl(path)) return;
     ev.preventDefault();
@@ -3249,6 +3308,16 @@ export class HomeCameraCard extends HTMLElement {
       '.frs .btn:not(.off) { color: #fff; } .frs .btn.frec:not(.off) ha-icon { color: #ff5a52; }' +
       '.frs .btn.off { color: rgba(255,255,255,0.55); } .frs .btn.dis { opacity: 0.45; cursor: default; }' +
       '.tile.clip .frs { display: none; }' +
+      // Hold to talk: red once the camera hears, pulsing until then
+      '.btn.talk, .pbtn[data-action="ptalk"] { touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }' +
+      ':is(.btn.talk, .pbtn[data-action="ptalk"]):is(.held, .on) { color: #ff5a52; box-shadow: inset 0 0 0 1px rgba(255, 90, 82, 0.8); }' +
+      '.frs .btn.talk:is(.held, .on) { color: #ff5a52; }' +
+      ':is(.btn.talk, .pbtn[data-action="ptalk"]).held:not(.on) ha-icon { animation: hc-motion 0.8s ease-in-out infinite; }' +
+      '@media (prefers-reduced-motion: reduce) { :is(.btn.talk, .pbtn[data-action="ptalk"]) ha-icon { animation: none !important; } }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .frs { align-items: center; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .btn.talk:not(.move) { width: 56px; height: 56px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .btn.talk:not(.move) ha-icon { --mdc-icon-size: 26px; }' +
+      '.pbtn[data-action="ptalk"][hidden], .pop:not(.live) .ptools [data-action="ptalk"]:not(.held) { display: none; }' +
       // Kept with the arrows shown and in fullscreen (a baby camera's night light, auto tracking while steering):
       // stacked above the pad, or in the fullscreen corner
       '.tile { --frs-b: 30px; } @media (pointer: coarse) { .tile { --frs-b: 36px; } } :is(.tile:fullscreen, .tile.pseudo) { --frs-b: 40px; }' +
@@ -3274,7 +3343,7 @@ export class HomeCameraCard extends HTMLElement {
       // light lit) stays, so it can be seen and turned off.
       '@container (max-width: 279px) or (max-height: 157px) {' +
       ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .btn.talk:not(.held)), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
       ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }' +
       // Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
       // in fullscreen, above the pad on a phone.
@@ -3453,6 +3522,8 @@ export class HomeCameraCard extends HTMLElement {
     if (revealed && action !== 'open') return;
     // Between the optical zoom's buttons, or on its slider: not a tap on the image
     if (!btn && path.some((n) => n.classList?.contains?.('lens'))) return;
+    // Held, not tapped (_onTalk)
+    if (action === 'talk') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);

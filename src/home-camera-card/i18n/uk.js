@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Кнопки виявлення й запису',
   ptz_preset: 'Збережена позиція',
   cf_preset: 'Збережена позиція',
+  hold_talk: 'Утримуйте, щоб говорити',
   cf_optical_zoom: 'Оптичний зум',
   lens: 'Оптичний зум',
   lens_in: 'Наблизити',

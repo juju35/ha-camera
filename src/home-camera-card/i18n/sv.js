@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Knappar för detektering och inspelning',
   ptz_preset: 'Sparad position',
   cf_preset: 'Sparad position',
+  hold_talk: 'Håll för att prata',
   cf_optical_zoom: 'Optisk zoom',
   lens: 'Optisk zoom',
   lens_in: 'Zooma in',

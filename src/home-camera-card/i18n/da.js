@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Knapper til registrering og optagelse',
   ptz_preset: 'Gemt position',
   cf_preset: 'Gemt position',
+  hold_talk: 'Hold for at tale',
   cf_optical_zoom: 'Optisk zoom',
   lens: 'Optisk zoom',
   lens_in: 'Zoom ind',

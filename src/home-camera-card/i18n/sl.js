@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Gumba za zaznavanje in snemanje',
   ptz_preset: 'Shranjen položaj',
   cf_preset: 'Shranjen položaj',
+  hold_talk: 'Držite za govor',
   cf_optical_zoom: 'Optični zoom',
   lens: 'Optični zoom',
   lens_in: 'Približaj',

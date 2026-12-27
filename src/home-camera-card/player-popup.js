@@ -6,6 +6,7 @@
 // Unavailable, with a Retry button and no attempt of its own, so a camera on battery is not woken again and again.
 import { hcWatchPlay } from "./play-watch.js";
 import { hcEsc } from "./i18n-helpers.js";
+import { HcTalk } from "./talk.js";
 import { hcFindMedia } from "./card.js";
 
 export const HC_CONNECT_MS = 20000;
@@ -43,7 +44,7 @@ export const HcPlayerPopup = (Base) =>
         `<div class="phead"><span class="pname">${hcEsc(cam.name)}</span><span class="pstate"></span>` +
         `${btn('pclose', 'mdi:close', this._t('close'))}</div>` +
         `<div class="pvid">${thumb ? `<img class="ppost" alt="" src="${hcEsc(thumb)}">` : ''}<div class="pover"></div>` +
-        `<div class="ptools">${btn('psound', 'mdi:volume-off', this._t('sound_on'))}` +
+        `<div class="ptools">${this._bare?.has('talk') ? '' : btn('ptalk', 'mdi:microphone', this._t('hold_talk'), ' hidden')}${btn('psound', 'mdi:volume-off', this._t('sound_on'))}` +
         `${document.fullscreenEnabled ? btn('pfull', 'mdi:fullscreen', this._t('fullscreen')) : ''}` +
         `${btn('pdetails', 'mdi:information-outline', this._t('details'))}</div></div>`;
       const stream = document.createElement('hc-camera-stream');
@@ -52,6 +53,17 @@ export const HcPlayerPopup = (Base) =>
       el.querySelector('.pvid').prepend(stream);
       shell.appendChild(el);
       this._pop = { key, cam, entity: this._popEntity(cam), el, stream, state: '', since: 0, wait: null, tick: null, look: null, resize: null };
+      const ptalk = () => el.querySelector('[data-action="ptalk"]');
+      this._pop.talk = new HcTalk(stream, {
+        button: ptalk,
+        hear: () => {
+          stream.muted = false;
+          this._popSound();
+        },
+      });
+      stream.addEventListener('hc-player', () => {
+        if (ptalk()) ptalk().hidden = !stream.canTalk;
+      });
       hcWatchPlay(stream, () => stream.media(), (on) => (on ? this._popLive() : this._popLost()));
       this._popConnect();
       // The card grows to hold the popup when it is shorter than it (one row of small thumbnails), and follows its
@@ -163,6 +175,7 @@ export const HcPlayerPopup = (Base) =>
       const pop = this._pop;
       if (!pop) return;
       this._pop = null;
+      pop.talk?.stop();
       pop.resize?.disconnect();
       clearTimeout(pop.wait);
       clearInterval(pop.tick);
@@ -172,6 +185,15 @@ export const HcPlayerPopup = (Base) =>
       pop.el.remove();
       this._popFit();
       if (restore) this.shadowRoot.querySelector(`.thumb[data-key="${CSS.escape(pop.key)}"]`)?.focus({ preventScroll: true });
+    }
+
+    _popSound() {
+      const { el, stream } = this._pop;
+      const b = el.querySelector('[data-action="psound"]');
+      b.firstElementChild.setAttribute('icon', stream.muted ? 'mdi:volume-off' : 'mdi:volume-high');
+      const label = this._t(stream.muted ? 'sound_on' : 'sound_off');
+      b.title = label;
+      b.setAttribute('aria-label', label);
     }
 
     // Its buttons; true when the click was the popup's
@@ -184,12 +206,8 @@ export const HcPlayerPopup = (Base) =>
       else if (action === 'pretry') this._popConnect();
       else if (action === 'pdetails') this._moreInfo(this._pop.cam.camera);
       else if (action === 'psound') {
-        const stream = this._pop.stream;
-        stream.muted = !stream.muted;
-        b.firstElementChild.setAttribute('icon', stream.muted ? 'mdi:volume-off' : 'mdi:volume-high');
-        const label = this._t(stream.muted ? 'sound_on' : 'sound_off');
-        b.title = label;
-        b.setAttribute('aria-label', label);
+        this._pop.stream.muted = !this._pop.stream.muted;
+        this._popSound();
       } else if (action === 'pfull') {
         const vid = this._pop.el.querySelector('.pvid');
         if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {});

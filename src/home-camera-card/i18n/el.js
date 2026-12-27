@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Κουμπιά ανίχνευσης και εγγραφής',
   ptz_preset: 'Αποθηκευμένη θέση',
   cf_preset: 'Αποθηκευμένη θέση',
+  hold_talk: 'Κρατήστε για ομιλία',
   cf_optical_zoom: 'Οπτικό ζουμ',
   lens: 'Οπτικό ζουμ',
   lens_in: 'Μεγέθυνση',

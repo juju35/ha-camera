@@ -117,6 +117,22 @@ customElements.define("ha-camera-stream", class extends HTMLElement {
 });
 `;
 
+// Two-way audio: a WebRTC player with a microphone (around the still scene), on a page the browser would trust with it.
+const talkMock = `
+Object.defineProperty(window, "isSecureContext", { value: true });
+customElements.define("ha-web-rtc-player", class extends HTMLElement {
+  microphoneState = "off";
+  connectedCallback() {
+    const scene = document.createElement("ha-camera-stream");
+    this.append(scene);
+    scene.stateObj = { entity_id: this.entityid };
+  }
+  async toggleMicrophone() {
+    this.microphoneState = this.microphoneState === "on" ? "off" : "on";
+    this.dispatchEvent(new CustomEvent("microphone-changed", { bubbles: true, composed: true }));
+  }
+});`;
+
 // The card on the theme background, with a 16 px frame around it (the captured area).
 const pageHtml = (theme, width) => `<!doctype html><html><head><meta charset="utf-8">
 <style>
@@ -289,6 +305,9 @@ const SHOTS = [
   // The optical zoom's bar beside the arrows: a camera that tells its zoom (a number), wide enough for the slider.
   { file: "card-optical-zoom", theme: "light", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
   { file: "card-optical-zoom-dark", theme: "dark", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
+  // Two-way audio: the talk button held, the camera heard.
+  { file: "card-talk", theme: "light", lang: "en", talk: true, config: { cameras: ["camera.driveway"] } },
+  { file: "card-talk-dark", theme: "dark", lang: "en", talk: true, config: { cameras: ["camera.driveway"] } },
   // A single camera: its name as the title, its notifications bell and privacy toggle on the right.
   { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
   { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
@@ -339,11 +358,12 @@ async function openCard(browser, s) {
   await page.setContent(pageHtml(s.theme, width));
   await page.addScriptTag({ content: haElements });
   if (s.frigate) await page.addScriptTag({ content: frigateMock });
+  if (s.talk) await page.addScriptTag({ content: talkMock });
   await page.addScriptTag({ content: cardJs });
   const shotStates = s.hidden
     ? Object.fromEntries(Object.entries(states).map(([k, v]) => [k, k.endsWith("_privacy") ? { ...v, state: "on" } : k.endsWith("_plug") ? { ...v, state: "off" } : v]))
     : states;
-  await page.evaluate(({ config, hass, type, events, snaps }) => {
+  await page.evaluate(({ config, hass, type, events, snaps, talk }) => {
     // Snapshots for the mini card's thumbnails.
     window.withSnapshots(hass.states);
     // Pictures of battery cameras: image entities whose state is when they were taken
@@ -356,10 +376,11 @@ async function openCard(browser, s) {
       ...hass,
       panels: { cameras: {} },
       callService: async () => {},
+      ...(talk ? { callWS: async () => ({ frontend_stream_types: ["web_rtc"], two_way_audio: true }) } : {}),
       ...(events ? { callWS: window.frigateWS(events), hassUrl: (p) => p, panels: { cameras: {}, "ccab4aaf_frigate-proxy": {} } } : {}),
     };
     document.getElementById("root").appendChild(el);
-  }, { snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
+  }, { talk: !!s.talk, snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
   return page;
 }
 
@@ -376,6 +397,10 @@ for (const s of SHOTS.filter(mine)) {
   const page = await openCard(browser, s);
   await page.waitForTimeout(100);
   const tile = (i) => page.locator("home-camera-card .tile").nth(i);
+  if (s.talk) {
+    await tile(0).locator(".btn.talk").hover();
+    await page.mouse.down();
+  }
   if (s.ptz) await tile(0).locator(".btn.ptz").click();
   // Frigate: the events arrive (WebSocket mock), then the list is unfolded
   if (s.frigate) await page.waitForTimeout(300);

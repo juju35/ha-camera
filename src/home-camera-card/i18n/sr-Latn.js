@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Dugmad za detekciju i snimanje',
   ptz_preset: 'Sačuvana pozicija',
   cf_preset: 'Sačuvana pozicija',
+  hold_talk: 'Drži za govor',
   cf_optical_zoom: 'Optički zum',
   lens: 'Optički zum',
   lens_in: 'Uvećaj',

@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Botões de deteção e gravação',
   ptz_preset: 'Posição guardada',
   cf_preset: 'Posição guardada',
+  hold_talk: 'Manter para falar',
   cf_optical_zoom: 'Zoom ótico',
   lens: 'Zoom ótico',
   lens_in: 'Aproximar',

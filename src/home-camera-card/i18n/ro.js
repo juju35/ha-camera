@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Butoane de detecție și înregistrare',
   ptz_preset: 'Poziție salvată',
   cf_preset: 'Poziție salvată',
+  hold_talk: 'Ține apăsat pentru a vorbi',
   cf_optical_zoom: 'Zoom optic',
   lens: 'Zoom optic',
   lens_in: 'Mărește',

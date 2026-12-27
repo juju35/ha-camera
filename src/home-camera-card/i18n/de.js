@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Tasten für Erkennung und Aufnahme',
   ptz_preset: 'Gespeicherte Position',
   cf_preset: 'Gespeicherte Position',
+  hold_talk: 'Halten zum Sprechen',
   cf_optical_zoom: 'Optischer Zoom',
   lens: 'Optischer Zoom',
   lens_in: 'Vergrößern',

@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Észlelés és felvétel gombok',
   ptz_preset: 'Mentett pozíció',
   cf_preset: 'Mentett pozíció',
+  hold_talk: 'Tartsa nyomva a beszédhez',
   cf_optical_zoom: 'Optikai zoom',
   lens: 'Optikai zoom',
   lens_in: 'Nagyítás',

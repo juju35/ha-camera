@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Tlačidlá detekcie a nahrávania',
   ptz_preset: 'Uložená poloha',
   cf_preset: 'Uložená poloha',
+  hold_talk: 'Podržte a hovorte',
   cf_optical_zoom: 'Optický zoom',
   lens: 'Optický zoom',
   lens_in: 'Priblížiť',

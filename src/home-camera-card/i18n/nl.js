@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Knoppen voor detectie en opname',
   ptz_preset: 'Opgeslagen positie',
   cf_preset: 'Opgeslagen positie',
+  hold_talk: 'Ingedrukt houden om te praten',
   cf_optical_zoom: 'Optische zoom',
   lens: 'Optische zoom',
   lens_in: 'Inzoomen',

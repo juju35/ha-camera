@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Pulsanti rilevamento e registrazione',
   ptz_preset: 'Posizione salvata',
   cf_preset: 'Posizione salvata',
+  hold_talk: 'Tieni premuto per parlare',
   cf_optical_zoom: 'Zoom ottico',
   lens: 'Zoom ottico',
   lens_in: 'Ingrandisci',

@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Przyciski wykrywania i nagrywania',
   ptz_preset: 'Zapisana pozycja',
   cf_preset: 'Zapisana pozycja',
+  hold_talk: 'Przytrzymaj, aby mówić',
   cf_optical_zoom: 'Zoom optyczny',
   lens: 'Zoom optyczny',
   lens_in: 'Przybliż',

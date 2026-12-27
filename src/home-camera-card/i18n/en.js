@@ -183,6 +183,7 @@ export default {
   ed_badges: 'Detection and recording buttons',
   ptz_preset: 'Preset position',
   cf_preset: 'Preset position',
+  hold_talk: 'Hold to talk',
   cf_optical_zoom: 'Optical zoom',
   lens: 'Optical zoom',
   lens_in: 'Zoom in',
