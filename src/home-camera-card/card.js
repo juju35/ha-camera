@@ -7,7 +7,7 @@
 // mode: their still) and a WebRTC session that brings no video.
 import { hcWatchPlay } from "./play-watch.js";
 import { pickerDefine } from "./card-picker.js";
-import { HC_DEFAULTS, HC_OVERLAY, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
+import { HC_DEFAULTS, HC_OVERLAY, HC_LENS_READ_MS, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
@@ -2145,8 +2145,17 @@ export class HomeCameraCard extends HTMLElement {
       tile._lensWant = null;
       this._syncLens(tile);
     };
+    // Still not there: a slow lens was read on its way, and its integration may not look again before a minute. Asked for
+    // once, then shown as it is.
+    const ask = () => {
+      if (tile._lensWant !== value) return;
+      const later = () => {
+        if (tile._lensWant === value) tile._lensTimer = setTimeout(drop, HC_LENS_READ_MS);
+      };
+      this._call('homeassistant', 'update_entity', { entity_id: entity }).then(later, drop);
+    };
     const send = () => {
-      tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
+      tile._lensTimer = setTimeout(ask, HC_LENS_WAIT_MS);
       this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
     };
     if (rest) tile._lensSend = setTimeout(send, rest);
@@ -3290,6 +3299,9 @@ export class HomeCameraCard extends HTMLElement {
       '.lens input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }' +
       '.lens input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }' +
       '@media (pointer: coarse) { .lens { height: 36px; } .tile.has-lens.ptz-open :is(.label, .fdown) { bottom: 50px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }' +
+      '@container (max-height: 119px) { .tile.has-lens.ptz-open:has(.presetsel) .label { top: 8px; bottom: auto; height: 30px; padding: 0 8px; }' +
+      ' .tile.has-lens.ptz-open:is(.motion, .sound) .presetsel { left: 44px; max-width: calc(100% - 96px); }' +
+      ' .tile.has-lens.ptz-open.motion.sound .presetsel { left: 64px; max-width: calc(100% - 116px); } }' +
       '@container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }' +

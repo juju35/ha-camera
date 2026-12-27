@@ -2643,6 +2643,51 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
   ]);
 });
 
+test("optical zoom: a slow lens read on its way is read again once, the value asked for shown meanwhile", async () => {
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const real = window.setTimeout;
+    // 20 times faster
+    window.setTimeout = (fn, ms = 0, ...a) => real(fn, ms / 20, ...a);
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.n"] });
+    document.body.appendChild(el);
+    const got = [];
+    let after = "30";
+    const at = (v) => {
+      const states = { "camera.n": { entity_id: "camera.n", state: "idle", attributes: { supported_features: 2 } }, "number.n_zoom": { entity_id: "number.n_zoom", state: v, attributes: { min: 0, max: 30, step: 1 } } };
+      const entities = Object.fromEntries(Object.keys(states).map((id) => [id, { entity_id: id, device_id: "n" }]));
+      const callService = async (domain, service, data) => {
+        got.push([service, data.value]);
+        // Read 3 seconds after: the lens is halfway
+        if (service === "set_value") real(() => at("15"), 20);
+        else at(after);
+      };
+      el.hass = { states, entities, language: "en", callService };
+    };
+    at("0");
+    const input = el.shadowRoot.querySelector(".lens input");
+    const go = async () => {
+      input.value = 30;
+      input.dispatchEvent(new Event("change", { bubbles: true, composed: true }));
+      await new Promise((done) => real(done, 200));
+      const half = input.value;
+      await new Promise((done) => real(done, 450));
+      return [half, input.value];
+    };
+    const there = await go();
+    // Stopped on its way for good: shown where it is
+    at("0");
+    after = "20";
+    const stuck = await go();
+    window.setTimeout = real;
+    return { there, stuck, got };
+  });
+  assert.deepEqual(r.there, ["30", "30"]);
+  assert.deepEqual(r.stuck, ["30", "20"]);
+  assert.deepEqual(r.got.map(([s]) => s), ["set_value", "update_entity", "set_value", "update_entity"]);
+});
+
 test("optical zoom with frigate.ptz: zoom from the press, stop at the release; hide_overlay leaves it out", async () => {
   const r = await page.evaluate(() => {
     document.body.replaceChildren();
