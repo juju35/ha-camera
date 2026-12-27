@@ -149,3 +149,36 @@ test("Tapo C225: its preset select, alarm and auto-tracking switch are found on 
   assert.equal(none.siren, null);
   assert.equal(none.track, null);
 });
+
+test("optical zoom: the number that tells the zoom first, else the zoom buttons with their stop, never a digital zoom", () => {
+  const with_ = (...ids) => {
+    const hass = reolink();
+    for (const id of ids) {
+      hass.entities[id] = { entity_id: id, device_id: "r" };
+      hass.states[id] = { state: "0", attributes: {} };
+    }
+    return hass;
+  };
+  const buttons = ["button.garden_ptz_zoom_in", "button.garden_ptz_zoom_out"];
+  const lens = (hass, conf = {}) => plain(hcCamera(hass, { camera: "camera.garden_clear", ...conf }, 0).lens);
+  assert.equal(lens(reolink()), null);
+  assert.deepEqual(lens(with_(...buttons)), { in: buttons[0], out: buttons[1], stop: "button.garden_ptz_stop" });
+  assert.equal(lens(with_(buttons[0])), null);
+  assert.deepEqual(lens(with_(...buttons, "number.garden_zoom")), { level: "number.garden_zoom" });
+  assert.deepEqual(lens(with_("number.garden_zoom_level")), { level: "number.garden_zoom_level" });
+  assert.equal(lens(with_("number.garden_digital_zoom")), null);
+  // Named in the user's language: found by the translation key
+  const fr = with_("button.garden_zoom_avant", "button.garden_zoom_arriere");
+  fr.entities["button.garden_zoom_avant"].translation_key = "ptz_zoom_in";
+  fr.entities["button.garden_zoom_arriere"].translation_key = "ptz_zoom_out";
+  assert.equal(lens(fr).in, "button.garden_zoom_avant");
+  // ptz: false leaves the zoom out too, unless it is set; optical_zoom: false drops it alone
+  const all = with_("number.garden_zoom");
+  assert.equal(lens(all, { ptz: false }), null);
+  assert.deepEqual(lens(all, { ptz: false, optical_zoom: "number.garden_zoom" }), { level: "number.garden_zoom" });
+  assert.equal(lens(all, { optical_zoom: false }), null);
+  assert.deepEqual(lens(all, { optical_zoom: "onvif" }), { service: "onvif", entity: "camera.garden_clear" });
+  assert.deepEqual(lens(all, { optical_zoom: "button.g_zoom" }), { in: "button.g_zoom_in", out: "button.g_zoom_out" });
+  // Not a Frigate camera
+  assert.equal(lens(all, { optical_zoom: "frigate" }), null);
+});

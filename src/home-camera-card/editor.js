@@ -3,7 +3,7 @@ import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_SCENES } from "./scene-kind.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'preset', 'controls_from', 'player', 'recordings'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'optical_zoom', 'preset', 'controls_from', 'player', 'recordings'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {
@@ -43,6 +43,7 @@ export class HomeCameraCardEditor extends HTMLElement {
       power: { selector: sw },
       notify: { selector: sw },
       ptz: { selector: { text: {} } },
+      optical_zoom: { selector: { text: {} } },
       motion: { selector: { entity: { domain: 'binary_sensor' } } },
       sound: { selector: { entity: { domain: 'binary_sensor' } } },
       light: { selector: { entity: { domain: 'light' } } },

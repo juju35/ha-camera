@@ -1,5 +1,11 @@
 # Changelog
 
+## 4.34.0 - 2026-12-27
+
+### Features
+- **Optical zoom**: with the pan & tilt arrows, a bar moves the camera's own lens: − and + (hold to keep zooming), with a slider between them when the camera tells its zoom. In fullscreen it is at the bottom, or above the arrows on a phone. Found by itself on the camera's device: a zoom `number` (Reolink, UniFi Protect), else the zoom buttons (Reolink's *PTZ zoom in* and *PTZ zoom out*, to enable in Home Assistant). A camera that zooms without turning gets the bar alone.
+- `optical_zoom` on a camera sets it, `onvif` and `frigate` included, or `false` leaves it out; `hide_overlay` takes `optical_zoom` too, and `ptz` leaves out both the arrows and the zoom.
+
 ## 4.33.4 - 2026-12-26
 
 ### Fixes

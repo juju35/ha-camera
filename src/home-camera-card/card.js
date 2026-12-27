@@ -7,7 +7,7 @@
 // mode: their still) and a WebRTC session that brings no video.
 import { hcWatchPlay } from "./play-watch.js";
 import { pickerDefine } from "./card-picker.js";
-import { HC_DEFAULTS, HC_OVERLAY, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
+import { HC_DEFAULTS, HC_OVERLAY, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
@@ -680,6 +680,7 @@ export class HomeCameraCard extends HTMLElement {
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
       this.shadowRoot.addEventListener('change', (ev) => this._onChange(ev));
+      this.shadowRoot.addEventListener('input', (ev) => this._onLensInput(ev));
     }
     this._headSig = null;
     this._viewSig = null;
@@ -1000,6 +1001,7 @@ export class HomeCameraCard extends HTMLElement {
         if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;
         seen.add(cam.key);
         for (const k of ['ptz', 'preset', 'light', 'track', 'siren']) if (this._bare?.has(k)) cam[k] = null;
+        if (this._bare?.has('ptz') || this._bare?.has('optical_zoom')) cam.lens = null;
         return cam;
       });
     this._camsMemo = { hass: this._hass, config: this._config, cams };
@@ -1084,7 +1086,7 @@ export class HomeCameraCard extends HTMLElement {
           this._config.columns,
           this._config.aspect_ratio,
           cams.length,
-          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.motion, cam.sound]),
+          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.lens, cam.motion, cam.sound]),
         ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -1764,7 +1766,7 @@ export class HomeCameraCard extends HTMLElement {
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
       '<div class="fdown" hidden><ha-icon icon="mdi:alert"></ha-icon><span></span></div>' +
-      '<div class="tools"></div><div class="pad"></div>' +
+      '<div class="tools"></div><div class="pad"></div><div class="lens" role="group"></div>' +
       '<span class="btn unzoom" data-action="unzoom" role="button" tabindex="0" hidden></span>';
     const stream = document.createElement('hc-camera-stream');
     stream.muted = true;
@@ -1950,7 +1952,7 @@ export class HomeCameraCard extends HTMLElement {
     const full = this._fullscreen(tile);
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
-    const sig = JSON.stringify([this._lang(), [...this._bare], cam.ptz, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets, !!(cam.sd || cam.sdStream || cam.quality)]);
+    const sig = JSON.stringify([this._lang(), [...this._bare], cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.light, cam.track, cam.siren, cam.preset, presets, !!(cam.sd || cam.sdStream || cam.quality)]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
     this._renderFullQuality(tile, full);
@@ -1961,6 +1963,7 @@ export class HomeCameraCard extends HTMLElement {
       `<ha-icon icon="${icon}"></ha-icon></span>`;
     let tools = '';
     if (cam.ptz && !full) tools += btn('ptz', 'data-action="ptz"', 'mdi:arrow-all', this._t('ptz'));
+    else if (cam.lens && !full) tools += btn('ptz', 'data-action="ptz"', 'mdi:magnify-plus-outline', this._t('lens'));
     if (tile._audio && !this._bare.has('sound')) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
     if (hcPipSupported() && !this._bare.has('pip')) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
     if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
@@ -1982,6 +1985,7 @@ export class HomeCameraCard extends HTMLElement {
           )
           .join('')
       : '';
+    this._renderLens(tile, cam.lens);
     let frs = tile.querySelector('.frs');
     if (!frs) {
       frs = document.createElement('div');
@@ -2015,7 +2019,8 @@ export class HomeCameraCard extends HTMLElement {
         presets.map((o) => `<option value="${hcEsc(o)}">${hcEsc(o)}</option>`).join('');
     } else sel?.remove();
     tile.classList.toggle('has-ptz', !!cam.ptz);
-    if (!cam.ptz) tile.classList.remove('ptz-open');
+    tile.classList.toggle('has-lens', !!cam.lens);
+    if (!cam.ptz && !cam.lens) tile.classList.remove('ptz-open');
     this._soundIcon(tile);
     this._syncPtz(tile);
     this._syncFrigate(tile);
@@ -2067,10 +2072,92 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   _syncPtz(tile) {
-    if (!tile._cam?.ptz) return;
-    for (const b of tile.querySelectorAll('.move')) {
+    if (!tile._cam?.ptz && !tile._cam?.lens) return;
+    for (const b of tile.querySelectorAll('.move, .lz')) {
       b.classList.toggle('dis', this._state(b.dataset.entity) === 'unavailable');
     }
+    this._syncLens(tile);
+  }
+
+  // The optical zoom's bar: − and +, with a slider between them when the camera tells its zoom (a number)
+  _renderLens(tile, lens) {
+    const bar = tile.querySelector('.lens');
+    tile._lensWant = null;
+    if (!lens) {
+      bar.innerHTML = '';
+      return;
+    }
+    bar.setAttribute('aria-label', this._t('lens'));
+    const btn = (dir, icon) => {
+      const entity = lens.level || lens.entity || lens[dir];
+      if (!entity) return '';
+      const label = hcEsc(this._t(`lens_${dir}`));
+      return (
+        `<span class="lz" data-action="lens" data-dir="${dir}" data-entity="${hcEsc(entity)}"` +
+        (lens.service ? ` data-service="${hcEsc(lens.service)}"` : '') +
+        (lens.level ? ' data-level="1"' : '') +
+        (lens.stop ? ` data-stop="${hcEsc(lens.stop)}"` : '') +
+        (lens.service === 'frigate' || lens.stop ? ' data-cont="1"' : '') +
+        ` role="button" tabindex="0" title="${label}" aria-label="${label}"><ha-icon icon="${icon}"></ha-icon></span>`
+      );
+    };
+    const level = lens.level ? `<input type="range" data-lens="${hcEsc(lens.level)}" aria-label="${hcEsc(this._t('lens_level'))}">` : '';
+    bar.innerHTML = btn('out', 'mdi:minus') + level + btn('in', 'mdi:plus');
+  }
+
+  // The number's range and value; the value asked for stays until the camera reports it (its integration may be slow)
+  _lensRange(entity) {
+    const st = this._hass?.states?.[entity];
+    const { min = 0, max = 100, step = 1 } = st?.attributes || {};
+    return { min: Number(min), max: Number(max), step: Number(step) || 1, value: Number(st?.state) };
+  }
+
+  _syncLens(tile) {
+    const input = tile.querySelector('.lens input');
+    if (!input) return;
+    const { min, max, step, value } = this._lensRange(input.dataset.lens);
+    const known = Number.isFinite(value);
+    input.disabled = !known;
+    if (tile._lensDrag) return;
+    if (tile._lensWant !== null && Math.abs(value - tile._lensWant) < step) tile._lensWant = null;
+    Object.assign(input, { min, max, step });
+    input.value = tile._lensWant ?? (known ? value : min);
+    this._fillLens(input);
+  }
+
+  _fillLens(input) {
+    const span = input.max - input.min;
+    input.style.setProperty('--v', `${span > 0 ? Math.round(((input.value - input.min) / span) * 100) : 0}%`);
+  }
+
+  _setLens(tile, entity, value) {
+    tile._lensWant = value;
+    clearTimeout(tile._lensTimer);
+    // Never reported: back to what the camera says
+    const drop = () => {
+      tile._lensWant = null;
+      this._syncLens(tile);
+    };
+    tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
+    this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
+    this._syncLens(tile);
+  }
+
+  // − or +: a tenth of the range, a button, or the integration's own action
+  _moveLens(b) {
+    const { entity, dir, service } = b.dataset;
+    if (service === 'frigate') this._call('frigate', 'ptz', { entity_id: entity, action: 'zoom', argument: dir }).catch(() => {});
+    // Relative: the stop Home Assistant sends after a continuous move leaves the zoom running
+    else if (service === 'onvif') this._call('onvif', 'ptz', { entity_id: entity, zoom: `ZOOM_${dir.toUpperCase()}`, move_mode: 'RelativeMove', distance: 0.1, speed: 0.5 }).catch(() => {});
+    else if (b.dataset.level) {
+      const tile = b.closest('.tile');
+      const { min, max, step, value } = this._lensRange(entity);
+      const from = tile?._lensWant ?? value;
+      if (!tile || !Number.isFinite(from)) return;
+      const by = Math.max(step, Math.round((max - min) / 10 / step) * step);
+      const to = Number(Math.max(min, Math.min(max, from + (dir === 'in' ? by : -by))).toFixed(4));
+      if (to !== from) this._setLens(tile, entity, to);
+    } else this._call('button', 'press', { entity_id: entity }).catch(() => {});
   }
 
   // Every camera at once on the whole screen (the button of the Cameras panel). Where the browser has no fullscreen
@@ -2379,6 +2466,10 @@ export class HomeCameraCard extends HTMLElement {
   // PTZ: one press per tap, repeated while the arrow is held down.
   _move(b) {
     if (b.classList.contains('dis')) return;
+    if (b.dataset.action === 'lens') {
+      this._moveLens(b);
+      return;
+    }
     // Frigate and ONVIF: the camera moves until it is told to stop (_ptzStop)
     if (b.dataset.service === 'frigate') {
       this._call('frigate', 'ptz', { entity_id: b.dataset.entity, action: 'move', argument: b.dataset.dir }).catch(() => {});
@@ -2676,7 +2767,7 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   _onPointerDown(ev) {
-    const b = ev.composedPath().find((n) => n.dataset?.action === 'move');
+    const b = ev.composedPath().find((n) => n.dataset?.action === 'move' || n.dataset?.action === 'lens');
     if (!b || ev.button > 0) return;
     this._stopRepeat();
     this._move(b);
@@ -2720,8 +2811,9 @@ export class HomeCameraCard extends HTMLElement {
       if ((other?.dataset.quality === 'hd') !== this._hd()) this._toggleQuality();
       return;
     }
-    // Arrow keys move the camera whose pan & tilt arrows are shown (always, in fullscreen); not in the preset list.
-    if (ev.key?.startsWith('Arrow') && !path.some((n) => n.localName === 'select')) {
+    // Arrow keys move the camera whose pan & tilt arrows are shown (always, in fullscreen); not in the preset list nor on
+    // the optical zoom's slider.
+    if (ev.key?.startsWith('Arrow') && !path.some((n) => n.localName === 'select' || n.localName === 'input')) {
       const tile = path.find((n) => n.dataset?.cam);
       const shown = tile && (tile.classList.contains('ptz-open') || this._fullscreen(tile));
       const b = shown && tile.querySelector(`.move.${ev.key.slice(5).toLowerCase()}`);
@@ -2953,9 +3045,9 @@ export class HomeCameraCard extends HTMLElement {
       '.tile.no-name:not(.motion):not(.sound) .label:not(:has(.fullq)):not(:has(.kind:not([hidden]))) { display: none; }' +
       '.tile.no-name .label { padding: 3px 8px; }' +
       // overlay_timeout: everything over the image fades out, except a motion or a sound heard and an unavailable camera
-      '.fullq, .tile > :is(.label, .pad, .frs, .presetsel) { transition: opacity 0.3s; }' +
-      '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle .fullq, .tile.idle > :is(.tools, .pad, .frs, .presetsel, .unzoom) { opacity: 0; }' +
-      '.tile.locked > :is(.tools, .pad, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }' +
+      '.fullq, .tile > :is(.label, .pad, .lens, .frs, .presetsel) { transition: opacity 0.3s; }' +
+      '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle .fullq, .tile.idle > :is(.tools, .pad, .lens, .frs, .presetsel, .unzoom) { opacity: 0; }' +
+      '.tile.locked > :is(.tools, .pad, .lens, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }' +
       '.tile.off .tools .btn.pip { display: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }' +
@@ -2991,7 +3083,7 @@ export class HomeCameraCard extends HTMLElement {
       '.tile { --pad: min(120px, 58cqh); }' +
       '.pad { display: none; position: absolute; width: var(--pad); height: var(--pad); border-radius: 50%;' +
       ' right: 8px; bottom: 8px; background: rgba(14, 16, 20, 0.26); border: 1px solid rgba(255, 255, 255, 0.2); }' +
-      '.tile.ptz-open .pad, :is(.tile:fullscreen, .tile.pseudo).has-ptz .pad { display: block; }' +
+      '.tile.ptz-open.has-ptz .pad, :is(.tile:fullscreen, .tile.pseudo).has-ptz .pad { display: block; }' +
       '.pad::after { content: ""; position: absolute; inset: 0; margin: auto; width: calc(var(--pad) * 0.07); height: calc(var(--pad) * 0.07); border-radius: 50%;' +
       ' background: rgba(255,255,255,0.22); pointer-events: none; }' +
       '.move { --s: calc(var(--pad) * 0.32); position: absolute; width: var(--s); height: var(--s); touch-action: none;' +
@@ -3162,6 +3254,37 @@ export class HomeCameraCard extends HTMLElement {
       ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
       ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }' +
+      // Optical zoom: a bar at the bottom of the image, in the place of the name while the pan & tilt pad is open; bottom centre
+      // in fullscreen, above the pad on a phone.
+      '.lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
+      '.lens:not(:has(input)) { width: auto; }' +
+      '.tile.has-lens.ptz-open .lens, :is(.tile:fullscreen, .tile.pseudo).has-lens .lens { display: flex; }' +
+      '.tile.has-lens.ptz-open .label, .tile.off .lens, .tile.clip .lens { display: none; }' +
+      '.tile.ptz-open:not(.has-ptz) .lens { width: min(220px, calc(100% - 16px)); }' +
+      '.tile.ptz-open:not(.has-ptz) .lens:not(:has(input)) { width: auto; }' +
+      '.tile.ptz-open:not(.has-ptz) .frs { bottom: 46px; }' +
+      '.lz { flex: none; width: 32px; height: 100%; display: grid; place-items: center; border-radius: 999px; cursor: pointer; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }' +
+      '.lz ha-icon { --mdc-icon-size: 18px; }' +
+      '.lz:hover { background: rgba(255,255,255,0.12); }' +
+      '.lz:active { color: var(--primary-color, #03a9f4); }' +
+      '.lz:focus-visible, .lens input:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: -2px; border-radius: 999px; }' +
+      '.lz.dis, .lens input:disabled { opacity: 0.35; cursor: default; }' +
+      '.lens input { -webkit-appearance: none; appearance: none; flex: 1; min-width: 0; width: 0; height: 100%; margin: 0; padding: 0; background: none; cursor: pointer; touch-action: none; }' +
+      '.lens input::-webkit-slider-runnable-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, #fff var(--v, 0%), rgba(255,255,255,0.35) var(--v, 0%)); }' +
+      '.lens input::-moz-range-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, #fff var(--v, 0%), rgba(255,255,255,0.35) var(--v, 0%)); }' +
+      '.lens input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }' +
+      '.lens input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }' +
+      '@media (pointer: coarse) { .lens { height: 36px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }' +
+      '@container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo).has-lens .label { max-width: calc(50% - 236px); }' +
+      '@media (max-width: 767px) {' +
+      ' :is(.tile:fullscreen, .tile.pseudo) .lens { left: auto; right: max(24px, env(safe-area-inset-right)); bottom: calc(max(24px, env(safe-area-inset-bottom)) + 48px); width: 200px; transform: none; }' +
+      ' :is(.tile:fullscreen, .tile.pseudo).has-ptz .lens { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 12px); }' +
+      ' :is(.tile:fullscreen, .tile.pseudo).has-ptz.has-lens .frs { bottom: calc(max(24px, env(safe-area-inset-bottom)) + var(--pad) + 64px); }' +
+      ' :is(.tile:fullscreen, .tile.pseudo).has-lens .label { max-width: calc(100% - 32px); }' +
+      '}' +
       // The alarm's confirmation, at the top of the tile
       '.sirenask { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); z-index: 3; max-width: calc(100% - 16px); box-sizing: border-box;' +
       ' display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 10px; border-radius: 18px; border: 1px solid var(--hc-glass-line);' +
@@ -3215,7 +3338,19 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // A preset chosen: the camera goes there; the list shows its placeholder again
+  // The optical zoom's slider: followed while it is dragged, sent once let go (each value is a move of the lens)
+  _onLensInput(ev) {
+    const input = ev.composedPath().find((n) => n.dataset?.lens);
+    const tile = input?.closest('.tile');
+    if (!tile) return false;
+    tile._lensDrag = ev.type === 'input';
+    if (tile._lensDrag) this._fillLens(input);
+    else this._setLens(tile, input.dataset.lens, Number(input.value));
+    return true;
+  }
+
   _onChange(ev) {
+    if (this._onLensInput(ev)) return;
     const sel = ev.composedPath().find((n) => n.dataset?.preset);
     if (!sel || !sel.value) return;
     this._call('select', 'select_option', { entity_id: sel.dataset.preset, option: sel.value }).catch(() => {});
@@ -3274,6 +3409,8 @@ export class HomeCameraCard extends HTMLElement {
     const btn = path.find((n) => n.dataset?.action);
     const action = btn?.dataset.action;
     if (revealed && action !== 'open') return;
+    // Between the optical zoom's buttons, or on its slider: not a tap on the image
+    if (!btn && path.some((n) => n.classList?.contains?.('lens'))) return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
@@ -3302,7 +3439,7 @@ export class HomeCameraCard extends HTMLElement {
       const url = this._frigateUrl(tile._cam);
       if (url) this._openFrigate(url);
     }
-    else if (action === 'move') {
+    else if (action === 'move' || action === 'lens') {
       // A pointer press already moved the camera (pointerdown); a click without a pointer did not.
       if (ev.type !== 'click' || !ev.detail) {
         this._move(btn);

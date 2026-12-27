@@ -83,11 +83,13 @@ export const HC_DEFAULTS = {
 };
 
 // What `hide_overlay` may leave out of the images
-export const HC_OVERLAY = ['name', 'stream', 'quality', 'sound', 'pip', 'details', 'ptz', 'preset', 'light', 'track', 'siren'];
+export const HC_OVERLAY = ['name', 'stream', 'quality', 'sound', 'pip', 'details', 'ptz', 'optical_zoom', 'preset', 'light', 'track', 'siren'];
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
 // PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
 export const HC_PTZ_HOLD_MS = 500;
 export const HC_PTZ_REPEAT_MS = 350;
+// Optical zoom: how long the level asked for shows before the camera reports it.
+export const HC_LENS_WAIT_MS = 8000;
 // How long a privacy badge waits for its switch to answer before giving up.
 export const HC_PENDING_MS = 15000;
 // Mini card: how often the camera snapshots of its compact view are refreshed.

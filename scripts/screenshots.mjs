@@ -89,7 +89,7 @@ const SCENES = [
     '<rect width="160" height="90" fill="url(#v)"/>'),
 ];
 // Each mock camera shows the room it is named after.
-const SCENE_OF = { living_room: 0, kids_room: 1, office: 2, terrace: 4 };
+const SCENE_OF = { living_room: 0, kids_room: 1, office: 2, terrace: 4, driveway: 4 };
 // The same scene as a still snapshot (the mini card's entity_picture). The card appends "?_t=…": after the
 // "#", it stays out of the SVG.
 window.snapshot = (id) => SCENES[SCENE_OF[id.replace(/^camera[.]/, "").replace(/_(hd|sd)_stream$/, "")] ?? 3].slice(5, -2) + "#snap";
@@ -158,6 +158,11 @@ add("light.nursery_night_light", "on", "nursery", { brightness: 128 });
 entities["binary_sensor.nursery_baby_cry"].translation_key = "baby_cry";
 entities["light.nursery_night_light"].translation_key = "night_light";
 add("camera.terrace", "streaming", "terrace", { friendly_name: "Terrace", supported_features: 2 });
+// A camera with an optical zoom (Reolink): its number, its pan & tilt buttons and its preset positions.
+add("camera.driveway", "streaming", "driveway", { friendly_name: "Driveway", supported_features: 2 });
+add("number.driveway_zoom", "12", "driveway", { min: 0, max: 32, step: 1 });
+add("select.driveway_ptz_preset", "Gate", "driveway", { options: ["Gate", "Garage"] });
+for (const d of ["left", "right", "up", "down", "stop"]) add(`button.driveway_ptz_${d}`, "unknown", "driveway");
 add("switch.terrace_camera_plug", "on", "plug");
 add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
 
@@ -281,6 +286,9 @@ const SHOTS = [
   // The pan & tilt arrows open on the first camera.
   { file: "card-ptz", theme: "light", lang: "en", ptz: true },
   { file: "card-ptz-dark", theme: "dark", lang: "en", ptz: true },
+  // The optical zoom's bar beside the arrows: a camera that tells its zoom (a number), wide enough for the slider.
+  { file: "card-optical-zoom", theme: "light", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
+  { file: "card-optical-zoom-dark", theme: "dark", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
   // A single camera: its name as the title, its notifications bell and privacy toggle on the right.
   { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
   { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
