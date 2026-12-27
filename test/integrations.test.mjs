@@ -168,6 +168,8 @@ test("optical zoom: the number that tells the zoom first, else the zoom buttons 
   assert.deepEqual(lens(with_("number.garden_zoom_level")), { level: "number.garden_zoom_level" });
   assert.equal(lens(with_("number.garden_digital_zoom")), null);
   assert.deepEqual(lens(with_("number.garden_digital_zoom", "number.garden_zoom")), { level: "number.garden_zoom" });
+  // A device whose own name says digital
+  assert.deepEqual(lens(with_("number.digital_gate_zoom")), { level: "number.digital_gate_zoom" });
   // A prefix takes the stop of the buttons' own device
   assert.equal(lens(with_(...buttons), { optical_zoom: "button.garden_ptz_zoom" }).stop, "button.garden_ptz_stop");
   // Named in the user's language: found by the translation key

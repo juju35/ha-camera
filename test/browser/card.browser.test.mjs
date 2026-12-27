@@ -2574,11 +2574,19 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
     // A zoom without pan & tilt: its own button, no pad
     n.querySelector(".btn.ptz").click();
     out.alone = [shown(n.querySelector(".lens")), shown(n.querySelector(".pad"))];
-    const input = n.querySelector(".lens input");
+    let input = n.querySelector(".lens input");
     out.range = [input.min, input.max, input.value];
     press(n.querySelector('.lz[data-dir="in"]'));
     press(n.querySelector('.lz[data-dir="in"]')); // from the value asked for, not the one still reported
     out.asked = input.value;
+    out.early = got.length;
+    // Drawn again meanwhile (fullscreen, in and out): the value asked for holds
+    el._setPseudo(n, true);
+    el._setPseudo(n, false);
+    n.querySelector(".btn.ptz").click();
+    out.kept = n.querySelector(".lens input").value;
+    await new Promise((done) => setTimeout(done, 450));
+    input = n.querySelector(".lens input");
     input.value = 25;
     input.dispatchEvent(new Event("input", { bubbles: true, composed: true }));
     el.hass = { ...hass, states: { ...states } };
@@ -2598,6 +2606,13 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
     n.classList.add("clip");
     out.clip = shown(n.querySelector(".lens"));
     n.classList.remove("clip");
+    // A motion stays said, above the bar
+    out.mark = [shown(n.querySelector(".label"))];
+    n.classList.add("motion");
+    out.mark.push(shown(n.querySelector(".label")), shown(n.querySelector(".label .text")), shown(n.querySelector(".label .mot")));
+    n.classList.remove("motion");
+    at("unknown");
+    out.unknown = n.querySelectorAll(".lz.dis").length;
     press(o.querySelector('.lz[data-dir="out"]'));
     out.got = got;
     return out;
@@ -2610,7 +2625,11 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
   assert.deepEqual(r.alone, [true, false]);
   assert.deepEqual(r.range, ["0", "30", "10"]);
   assert.equal(r.asked, "16");
-  assert.deepEqual(r.dragged, ["25", 4]);
+  assert.equal(r.early, 2);
+  assert.equal(r.kept, "16");
+  assert.deepEqual(r.dragged, ["25", 3]);
+  assert.deepEqual(r.mark, [false, true, false, true]);
+  assert.equal(r.unknown, 2);
   assert.equal(r.still, true);
   assert.deepEqual(r.reported, ["25", "3"]);
   assert.equal(r.back, "7");
@@ -2618,7 +2637,6 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
   assert.deepEqual(r.got, [
     ["button", "press", { entity_id: "button.g_ptz_zoom_in" }],
     ["button", "press", { entity_id: "button.g_ptz_stop" }],
-    ["number", "set_value", { entity_id: "number.n_zoom", value: 13 }],
     ["number", "set_value", { entity_id: "number.n_zoom", value: 16 }],
     ["number", "set_value", { entity_id: "number.n_zoom", value: 25 }],
     ["onvif", "ptz", { entity_id: "camera.o", zoom: "ZOOM_OUT", move_mode: "RelativeMove", distance: 0.1, speed: 0.5 }],

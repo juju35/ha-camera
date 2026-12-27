@@ -7,7 +7,7 @@
 // mode: their still) and a WebRTC session that brings no video.
 import { hcWatchPlay } from "./play-watch.js";
 import { pickerDefine } from "./card-picker.js";
-import { HC_DEFAULTS, HC_OVERLAY, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
+import { HC_DEFAULTS, HC_OVERLAY, HC_LENS_SEND_MS, HC_LENS_WAIT_MS, HC_PENDING_MS, HC_PTZ_DIRS, HC_PTZ_HOLD_MS, HC_PTZ_ICONS, HC_PTZ_REPEAT_MS, HC_SNAPSHOT_MS, hcEsc, hcLang, hcMorph, hcT, hcTextWidth, hcWallColumns } from "./i18n-helpers.js";
 import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hcOwnControl, hcRatio, hcSoundKind } from "./entity-discovery.js";
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
@@ -2074,7 +2074,9 @@ export class HomeCameraCard extends HTMLElement {
   _syncPtz(tile) {
     if (!tile._cam?.ptz && !tile._cam?.lens) return;
     for (const b of tile.querySelectorAll('.move, .lz')) {
-      b.classList.toggle('dis', this._state(b.dataset.entity) === 'unavailable');
+      const state = this._state(b.dataset.entity);
+      // A button never pressed is unknown too, but a number that is unknown cannot be stepped
+      b.classList.toggle('dis', state === 'unavailable' || (!!b.dataset.level && !Number.isFinite(Number.parseFloat(state))));
     }
     this._syncLens(tile);
   }
@@ -2082,7 +2084,8 @@ export class HomeCameraCard extends HTMLElement {
   // The optical zoom's bar: − and +, with a slider between them when the camera tells its zoom (a number)
   _renderLens(tile, lens) {
     const bar = tile.querySelector('.lens');
-    tile._lensWant = null;
+    // The same lens drawn again (fullscreen): the value asked for still holds
+    if (!lens?.level || bar.querySelector('input')?.dataset.lens !== lens.level) tile._lensWant = null;
     tile._lensDrag = false;
     if (!lens) {
       bar.innerHTML = '';
@@ -2131,17 +2134,23 @@ export class HomeCameraCard extends HTMLElement {
     input.style.setProperty('--v', `${span > 0 ? Math.round(((input.value - input.min) / span) * 100) : 0}%`);
   }
 
-  _setLens(tile, entity, value) {
+  // `rest`: sent once no other value comes for that long
+  _setLens(tile, entity, value, rest = 0) {
     tile._lensWant = value;
     clearTimeout(tile._lensTimer);
+    clearTimeout(tile._lensSend);
     // Refused or never reported: back to what the camera says, unless another value was asked for since
     const drop = () => {
       if (tile._lensWant !== value) return;
       tile._lensWant = null;
       this._syncLens(tile);
     };
-    tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
-    this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
+    const send = () => {
+      tile._lensTimer = setTimeout(drop, HC_LENS_WAIT_MS);
+      this._call(entity.split('.')[0], 'set_value', { entity_id: entity, value }).catch(drop);
+    };
+    if (rest) tile._lensSend = setTimeout(send, rest);
+    else send();
     this._syncLens(tile);
   }
 
@@ -2158,7 +2167,7 @@ export class HomeCameraCard extends HTMLElement {
       if (!tile || !Number.isFinite(from)) return;
       const by = Math.max(step, Math.round((max - min) / 10 / step) * step);
       const to = Number(Math.max(min, Math.min(max, from + (dir === 'in' ? by : -by))).toFixed(4));
-      if (to !== from) this._setLens(tile, entity, to);
+      if (to !== from) this._setLens(tile, entity, to, HC_LENS_SEND_MS);
     } else this._call('button', 'press', { entity_id: entity }).catch(() => {});
   }
 
@@ -3256,12 +3265,15 @@ export class HomeCameraCard extends HTMLElement {
       ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .frs .btn.off, .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
       ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }' +
-      // Optical zoom: a bar at the bottom of the image, in the place of the name while the pan & tilt pad is open; bottom centre
+      // Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
       // in fullscreen, above the pad on a phone.
       '.lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
       '.lens:not(:has(input)) { width: auto; }' +
       '.tile.has-lens.ptz-open .lens, :is(.tile:fullscreen, .tile.pseudo).has-lens .lens { display: flex; }' +
-      '.tile.has-lens.ptz-open .label { display: none; }' +
+      '.tile.has-lens.ptz-open:not(.motion):not(.sound) .label { display: none; }' +
+      '.tile.has-lens.ptz-open .label { bottom: 44px; }' +
+      '.tile.has-lens.ptz-open .label :is(.dot, .text, .kind) { display: none; }' +
+      '.tile.has-lens.ptz-open:is(.motion, .sound) .fdown { bottom: 76px; }' +
       '.tile:is(.off, .clip) .lens { display: none !important; }' +
       '.tile.ptz-open:not(.has-ptz) .lens { width: min(220px, calc(100% - 16px)); }' +
       '.tile.ptz-open:not(.has-ptz) .lens:not(:has(input)) { width: auto; }' +
@@ -3277,7 +3289,7 @@ export class HomeCameraCard extends HTMLElement {
       '.lens input::-moz-range-track { height: 2px; border-radius: 2px; background: linear-gradient(to right, #fff var(--v, 0%), rgba(255,255,255,0.35) var(--v, 0%)); }' +
       '.lens input::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; margin-top: -5px; border: 0; border-radius: 50%; background: #fff; }' +
       '.lens input::-moz-range-thumb { width: 12px; height: 12px; border: 0; border-radius: 50%; background: #fff; }' +
-      '@media (pointer: coarse) { .lens { height: 36px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }' +
+      '@media (pointer: coarse) { .lens { height: 36px; } .tile.has-lens.ptz-open :is(.label, .fdown) { bottom: 50px; } .tile.ptz-open:not(.has-ptz) .frs { bottom: 52px; } }' +
       '@container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }' +
