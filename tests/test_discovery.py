@@ -364,15 +364,11 @@ async def test_a_lens_takes_the_controls_and_the_area_of_its_camera(hass, monkey
     # Home Assistant 2026.12: a child device per lens; the rest stays on the camera's own device
     _device(hass, "reolink", "gate", "Gate", [], [("switch", "privacy_mode", "privacy_mode")])
     _device(hass, "reolink", "wide", "Wide lens", [("clear", 2)], [("button", "ptz_left", "ptz_left")])
-    devices = dr.async_get(hass)
-    gate = next(d for d in devices.devices.values() if d.name == "Gate")
-    devices.async_update_device(gate.id, area_id=ar.async_get(hass).async_get_or_create("Garden").id)
-    monkeypatch.setattr(
-        dr.DeviceEntry, "parent_device_id", property(lambda d: None if d.name == "Gate" else gate.id), raising=False
-    )
+    gate = er.async_get(hass).async_get("switch.gate_privacy_mode").device_id
+    area = ar.async_get(hass).async_get_or_create("Garden")
+    dr.async_get(hass).async_update_device(gate, area_id=area.id)
+    parent = property(lambda device: None if device.id == gate else gate)
+    monkeypatch.setattr(dr.DeviceEntry, "parent_device_id", parent, raising=False)
     (cam,) = discover(hass)
-    assert (cam["area"], cam["privacy"], cam["ptz"]) == (
-        "Garden",
-        "switch.gate_privacy_mode",
-        {"left": "button.wide_ptz_left"},
-    )
+    assert (cam["area"], cam["privacy"]) == ("Garden", "switch.gate_privacy_mode")
+    assert cam["ptz"] == {"left": "button.wide_ptz_left"}
