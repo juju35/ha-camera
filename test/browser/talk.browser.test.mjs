@@ -251,3 +251,25 @@ test("the panel's wall and the mini card's live player talk too", async () => {
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("a dual lens camera talks too, through the lens shown large; swapped while held, the microphone closes", async () => {
+  const page = await open({ cameras: [{ camera: "camera.gate", second_lens: "camera.yard" }] });
+  const swap = () => page.evaluate(async () => {
+    $(".inset").click();
+    await new Promise((r) => setTimeout(r, 50));
+  });
+  const hold = () => page.evaluate(async () => {
+    down(talk("gate"));
+    await new Promise((r) => setTimeout(r, 20));
+  });
+  await hold();
+  await swap();
+  assert.equal(await page.evaluate(() => tile("gate")._talk.held), false);
+  assert.equal(await page.evaluate(() => talk("gate").classList.contains("on")), false);
+  await page.evaluate(() => mic.splice(0));
+  await hold();
+  await page.evaluate(() => up());
+  assert.deepEqual(await page.evaluate(() => mic), ["yard:connecting:heard", "yard:on", "yard:off"]);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
