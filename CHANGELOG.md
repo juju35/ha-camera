@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.34.1 - 2026-12-27
+
+### Fixes
+- **Dual lens cameras** of Tapo Cameras (Tapo C840): the telephoto lens is found by itself, on the same tile as the wide one, as with Reolink. Swapping the lenses in fullscreen keeps its quality, and their recordings, on one memory card, are listed once.
+
 ## 4.34.0 - 2026-12-27
 
 ### Features

@@ -179,3 +179,30 @@ test("the mini card keeps a picture per camera listed, and pairs the lenses once
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("Tapo C840: its telephoto camera, on the same device, is the second lens; the quality select of both stays put", async () => {
+  const page = await open({ cameras: [{ camera: "camera.nursery", name: "Nursery" }], fullscreen_quality: "hd" });
+  await page.evaluate(() => {
+    const cam = (id) => [id, { entity_id: id, state: "idle", attributes: { supported_features: 3, friendly_name: id, stream_quality: "sd", entity_picture: `data:image/svg+xml,<title>${id}</title>#` } }];
+    const entity = (id, translation_key) => [id, { entity_id: id, device_id: "c840", platform: "tapo_cameras", translation_key }];
+    const [wide, tele, quality] = ["camera.nursery", "camera.nursery_telephoto", "select.nursery_stream_quality"];
+    window.at = (state) => ({
+      ...hass,
+      entities: Object.fromEntries([entity(wide), entity(tele, "telephoto"), entity(quality, "stream_quality")]),
+      states: Object.fromEntries([cam(wide), cam(tele), [quality, { entity_id: quality, state, attributes: {} }]]),
+      callService: async (d, s, data) => calls.push(`${data.entity_id} ${data.option}`),
+    });
+    el.hass = at("sd");
+  });
+  const seen = { tiles: 1, large: "camera.nursery", name: "Nursery", inset: "camera.nursery_telephoto", pill: null };
+  assert.deepEqual(await look(page), seen);
+  await page.evaluate(() => el._setPseudo($(".tile"), true));
+  await page.evaluate(() => (el.hass = at("hd")));
+  await page.locator(".inset").click();
+  assert.deepEqual(await look(page), { ...seen, large: "camera.nursery_telephoto", inset: "camera.nursery" });
+  assert.deepEqual(await page.evaluate(() => calls), ["select.nursery_stream_quality hd"]);
+  await page.evaluate(() => el._setPseudo($(".tile"), false));
+  assert.deepEqual(await page.evaluate(() => calls.slice(1)), ["select.nursery_stream_quality sd"]);
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});

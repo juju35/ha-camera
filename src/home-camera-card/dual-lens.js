@@ -1,5 +1,5 @@
 // ── Dual lens cameras ────────────────────────────────────────────────────────
-// Two lenses of one camera (Reolink's Duo, TrackMix…), each with its camera entities: one tile, one lens large and
+// Two lenses of one camera (Reolink's Duo, TrackMix, Tapo's C840…), each with its camera entities: one tile, one lens large and
 // live, the other one a small still picture over it. Home Assistant 2026.12 gives each lens a child device; before, the
 // lenses share the camera's device and their entity ids tell them apart.
 import { hcT } from "./i18n-helpers.js";
@@ -24,9 +24,9 @@ export function hcLensOf(hass, id) {
   }
   const own = /_lens_(\d+)(_|$)/.exec(id);
   if (own) return { group: device, n: Number(own[1]), kind: null, name: '' };
-  // Reolink's telephoto streams beside the camera's own (Autotrack, before)
-  if (entry.platform !== 'reolink') return null;
-  const tele = (e) => /^(telephoto|autotrack)_/.test(hass.entities[e]?.translation_key || '');
+  // A telephoto camera beside the camera's own: Tapo Cameras (telephoto), Reolink's streams (telephoto_*, autotrack_* before)
+  if (!['reolink', 'tapo_cameras'].includes(entry.platform)) return null;
+  const tele = (e) => /^(telephoto|autotrack)(_|$)/.test(hass.entities[e]?.translation_key || '');
   if (tele(id)) return { group: device, n: 1, kind: 'tele', name: '' };
   return hcDeviceEntities(hass.entities, device).some((e) => e.startsWith('camera.') && tele(e)) ? { group: device, n: 0, kind: 'wide', name: '' } : null;
 }

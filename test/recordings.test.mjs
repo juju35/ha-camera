@@ -96,6 +96,7 @@ test("Tapo Cameras: a camera's own recordings are found once its media source li
   await new Promise((r) => setTimeout(r, 0));
   assert.equal(told, 1);
   assert.deepEqual(plain(hcRecSources(hass, cams, () => told++)), [{ key: "living", title: "Living room", path: "media-source://tapo_cameras/ENTRY", dayFormat: "", fileFormat: "" }]);
+  assert.equal(hcRecSources(hass, [...cams, { ...cams[0], key: "telephoto" }], () => told++).length, 1, "one memory card for both lenses");
   assert.equal(hcCamera(hass, { camera: "camera.living", recordings: false }, 0).recordings, null);
   assert.equal(hcCamera(hass, { camera: "camera.living", recordings: "/media/x" }, 0).recordings.path, "media-source://media_source/local/x");
 });

@@ -1927,15 +1927,16 @@ export class HomeCameraCard extends HTMLElement {
     if (tile === this._pipTile) await this._togglePip(tile);
     const cam = tile._cam;
     if (!cam?.lenses) return;
-    const full = this._fullscreen(tile);
+    // Each lens its own quality select: the fullscreen quality moves to the other one's. A select for both stays as it is
+    const other = this._fullscreen(tile) && cam.lenses[1 - cam.big].quality !== cam.quality;
     this._stopRepeat();
-    this._fullQuality(tile, false);
+    if (other) this._fullQuality(tile, false);
     tile._zoom.reset();
     tile._keepSound = true;
     hcLensView(cam.lenses[0].asked, { swap: !cam.big });
     this._camsMemo = null;
     this._update();
-    if (full) this._fullQuality(tile, true);
+    if (other) this._fullQuality(tile, true);
   }
 
   // ── The stream of a tile (#148) ──
@@ -3679,9 +3680,8 @@ export class HomeCameraCard extends HTMLElement {
   // The stream quality selects of the cameras that switch their stream themselves (Tapo Cameras)
   _qualitySelects() {
     if (!this._hass || !this._config) return [];
-    return hcEachLens(this._cameras())
-      .map((cam) => cam.quality)
-      .filter(Boolean);
+    // One select for both lenses of a camera
+    return [...new Set(hcEachLens(this._cameras()).map((cam) => cam.quality))].filter(Boolean);
   }
 
   _toggleQuality() {
