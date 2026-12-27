@@ -2468,26 +2468,27 @@ export class HomeCameraCard extends HTMLElement {
   }
 
   // Sound on one camera at a time: unmuting a tile mutes the others.
-  // Talking to a camera, its answer is heard: its sound on, the others' off. The microphone starts a session of its own
-  // (or has one already), so the stream is not played again for it.
-  _hear(tile) {
-    if (!tile._stream.muted) return;
+  // One camera is heard at a time
+  _hushOthers(tile) {
     for (const t of this._tiles?.values() || []) {
       if (t === tile || t._stream.muted) continue;
       t._stream.muted = true;
       this._soundIcon(t);
     }
+  }
+
+  // Talking to a camera, its answer is heard: its sound on, the others' off. The microphone starts a session of its own
+  // (or has one already), so the stream is not played again for it.
+  _hear(tile) {
+    if (!tile._stream.muted) return;
+    this._hushOthers(tile);
     tile._stream.muted = false;
     this._soundIcon(tile);
   }
 
   _toggleSound(tile) {
     const on = tile._stream.muted;
-    for (const t of this._tiles?.values() || []) {
-      if (t === tile || t._stream.muted) continue;
-      t._stream.muted = true;
-      this._soundIcon(t);
-    }
+    this._hushOthers(tile);
     tile._stream.muted = !on;
     this._soundIcon(tile);
     // A WebRTC session started muted has no sound at all: a new one, unmuted, has.
