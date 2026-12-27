@@ -348,3 +348,31 @@ async def test_nvr_channels_with_stream_words_stay_apart(hass):
     # "main" and "low" in their names, but not the same camera
     _device(hass, "synology_dsm", "nvr", "NVR", [("main_gate", 2), ("back_low_wall", 2)])
     assert sorted(cam["camera"] for cam in discover(hass)) == ["camera.nvr_back_low_wall", "camera.nvr_main_gate"]
+
+
+async def test_lenses_of_one_camera_stay_apart_each_with_its_streams(hass):
+    # Reolink's dual lens cameras before Home Assistant 2026.12: both lenses on the camera's device
+    _device(hass, "reolink", "gate", "Gate", [(f"{s}_lens_{n}", 2) for n in (0, 1) for s in ("clear", "fluent")])
+    cams = {cam["camera"]: cam["sd"] for cam in discover(hass)}
+    assert cams == {
+        "camera.gate_clear_lens_0": "camera.gate_fluent_lens_0",
+        "camera.gate_clear_lens_1": "camera.gate_fluent_lens_1",
+    }
+
+
+async def test_a_lens_takes_the_controls_and_the_area_of_its_camera(hass, monkeypatch):
+    # Home Assistant 2026.12: a child device per lens; the rest stays on the camera's own device
+    _device(hass, "reolink", "gate", "Gate", [], [("switch", "privacy_mode", "privacy_mode")])
+    _device(hass, "reolink", "wide", "Wide lens", [("clear", 2)], [("button", "ptz_left", "ptz_left")])
+    devices = dr.async_get(hass)
+    gate = next(d for d in devices.devices.values() if d.name == "Gate")
+    devices.async_update_device(gate.id, area_id=ar.async_get(hass).async_get_or_create("Garden").id)
+    monkeypatch.setattr(
+        dr.DeviceEntry, "parent_device_id", property(lambda d: None if d.name == "Gate" else gate.id), raising=False
+    )
+    (cam,) = discover(hass)
+    assert (cam["area"], cam["privacy"], cam["ptz"]) == (
+        "Garden",
+        "switch.gate_privacy_mode",
+        {"left": "button.wide_ptz_left"},
+    )

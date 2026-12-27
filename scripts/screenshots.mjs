@@ -71,6 +71,12 @@ const room = (wall, floor, win, extra) =>
   '<rect width="160" height="90" fill="' + wall + '"/><path d="M0 58 L160 50 L160 90 L0 90Z" fill="' + floor + '"/>' +
   '<rect x="18" y="12" width="34" height="30" rx="1" fill="' + win + '"/><path d="M18 42 L52 42 L96 72 L40 76Z" fill="url(#l)"/>' + extra +
   '<rect width="160" height="90" fill="url(#v)"/>';
+const yard = (box) => 'url("data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="' + box + '" preserveAspectRatio="xMidYMid slice">' +
+  '<rect width="640" height="360" fill="#a9cbe2"/><path d="M0 170Q120 110 260 160T640 140V360H0Z" fill="#6d9455"/><path d="M0 235H640V360H0Z" fill="#8d9196"/><path d="M250 360L330 235H430L520 360Z" fill="#a4a8ad"/>' +
+  '<path d="M60 105H270V240H60Z" fill="#e8dfcf"/><path d="M40 110L165 45L290 110Z" fill="#87503f"/><path d="M85 150H170V240H85Z" fill="#cbc0ae"/><path d="M85 172H170M85 194H170M85 216H170" stroke="#aca08d" stroke-width="2"/><path d="M200 140H240V240H200Z" fill="#4a6272"/>' +
+  '<path d="M430 150V244M470 150V244M510 150V244M550 150V244M590 150V244M630 150V244M410 170H640M410 215H640" stroke="#f3f1ea" stroke-width="6"/>' +
+  '<circle cx="372" cy="180" r="9" fill="#e2b08f"/><path d="M362 178Q372 162 382 178L380 172Q372 164 364 172Z" fill="#3a2b22"/><path d="M360 192Q372 186 384 192L386 226H358Z" fill="#d9622b"/><path d="M361 226H371V258H362ZM374 226H384V258H375Z" fill="#2f3b4c"/><path d="M384 200H402V218H384Z" fill="#c79a63" stroke="#8f6a3d"/>' +
+  '<path d="M60 300Q62 278 86 276L104 256H156L178 276Q200 278 200 300Z" fill="#2f6fb0"/><path d="M108 261H128V276H95ZM133 261H154L167 276H133Z" fill="#cfe3f1"/><circle cx="95" cy="302" r="13" fill="#222"/><circle cx="168" cy="302" r="13" fill="#222"/></svg>') + '")';
 const SCENES = [
   // Living room: sofa and low table.
   svg(room('#b9a48f', '#7d6450', '#f3eadb', '<rect x="92" y="40" width="54" height="20" rx="4" fill="#5b6b78"/><rect x="88" y="36" width="62" height="10" rx="4" fill="#4d5c68"/><rect x="70" y="62" width="34" height="5" rx="1" fill="#3f3027"/>')),
@@ -87,9 +93,12 @@ const SCENES = [
     '<path d="M0 58 L160 54 L160 90 L0 90Z" fill="#a9825c"/><g stroke="#8c6a48" stroke-width=".6"><path d="M0 64 L160 60"/><path d="M0 72 L160 68"/><path d="M0 81 L160 77"/></g>' +
     '<rect x="58" y="52" width="14" height="12" rx="1" fill="#e9e4da"/><rect x="88" y="52" width="14" height="12" rx="1" fill="#e9e4da"/><rect x="70" y="60" width="20" height="3" fill="#5c4a3a"/>' +
     '<rect width="160" height="90" fill="url(#v)"/>'),
+  // A dual lens camera: its wide lens, then its telephoto one on the parcel being delivered.
+  yard("0 0 640 360"),
+  yard("292 145 160 90"),
 ];
 // Each mock camera shows the room it is named after.
-const SCENE_OF = { living_room: 0, kids_room: 1, office: 2, terrace: 4, driveway: 4 };
+const SCENE_OF = { living_room: 0, kids_room: 1, office: 2, terrace: 4, driveway: 4, yard_wide_lens: 5, yard_telephoto_lens: 6 };
 // The same scene as a still snapshot (the mini card's entity_picture). The card appends "?_t=…": after the
 // "#", it stays out of the SVG.
 window.snapshot = (id) => SCENES[SCENE_OF[id.replace(/^camera[.]/, "").replace(/_(hd|sd)_stream$/, "")] ?? 3].slice(5, -2) + "#snap";
@@ -179,6 +188,16 @@ add("camera.driveway", "streaming", "driveway", { friendly_name: "Driveway", sup
 add("number.driveway_zoom", "12", "driveway", { min: 0, max: 32, step: 1 });
 add("select.driveway_ptz_preset", "Gate", "driveway", { options: ["Gate", "Garage"] });
 for (const d of ["left", "right", "up", "down", "stop"]) add(`button.driveway_ptz_${d}`, "unknown", "driveway");
+// A dual lens camera (Reolink): a child device per lens, the lamp on the camera's own.
+const devices = { yard: { id: "yard", name: "Front yard" } };
+for (const [n, key, name] of [[0, "wide", "Wide lens"], [1, "telephoto", "Telephoto lens"]]) {
+  const id = `yard_${key}`;
+  devices[id] = { id, name, parent_device_id: "yard", identifiers: [["reolink", `yard_lens${n}`]] };
+  add(`camera.${id}_lens`, "streaming", id, { friendly_name: name, supported_features: 2 });
+}
+for (const d of ["left", "right", "up", "down", "stop"]) add(`button.yard_telephoto_ptz_${d}`, "unknown", "yard_telephoto");
+add("number.yard_telephoto_zoom", "12", "yard_telephoto", { min: 0, max: 32, step: 1 });
+add("light.yard_floodlight", "off", "yard");
 add("switch.terrace_camera_plug", "on", "plug");
 add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
 
@@ -305,6 +324,11 @@ const SHOTS = [
   // The optical zoom's bar beside the arrows: a camera that tells its zoom (a number), wide enough for the slider.
   { file: "card-optical-zoom", theme: "light", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
   { file: "card-optical-zoom-dark", theme: "dark", lang: "en", ptz: true, config: { cameras: ["camera.driveway"] } },
+  // A dual lens camera: the telephoto lens' picture over the wide one, then folded.
+  { file: "card-dual-lens", theme: "light", lang: "en", config: { cameras: ["camera.yard_wide_lens"] } },
+  { file: "card-dual-lens-dark", theme: "dark", lang: "en", config: { cameras: ["camera.yard_wide_lens"] } },
+  { file: "card-dual-lens-folded", theme: "light", lang: "en", fold: true, config: { cameras: ["camera.yard_wide_lens"] } },
+  { file: "card-dual-lens-folded-dark", theme: "dark", lang: "en", fold: true, config: { cameras: ["camera.yard_wide_lens"] } },
   // Two-way audio: the talk button held, the camera heard.
   { file: "card-talk", theme: "light", lang: "en", talk: true, config: { cameras: ["camera.driveway"] } },
   { file: "card-talk-dark", theme: "dark", lang: "en", talk: true, config: { cameras: ["camera.driveway"] } },
@@ -380,7 +404,7 @@ async function openCard(browser, s) {
       ...(events ? { callWS: window.frigateWS(events), hassUrl: (p) => p, panels: { cameras: {}, "ccab4aaf_frigate-proxy": {} } } : {}),
     };
     document.getElementById("root").appendChild(el);
-  }, { talk: !!s.talk, snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
+  }, { talk: !!s.talk, snaps: s.snaps || null, events: s.frigate ? FRIGATE_EVENTS : null, config: s.config || config, type: s.mini ? "home-camera-mini-card" : "home-camera-card", hass: { states: shotStates, entities, devices, language: s.lang, locale: { language: s.lang }, themes: { darkMode: s.theme === "dark" } } });
   return page;
 }
 
@@ -401,6 +425,7 @@ for (const s of SHOTS.filter(mine)) {
     await tile(0).locator(".btn.talk").hover();
     await page.mouse.down();
   }
+  if (s.fold) await tile(0).locator(".lfold").click();
   if (s.ptz) await tile(0).locator(".btn.ptz").click();
   // Frigate: the events arrive (WebSocket mock), then the list is unfolded
   if (s.frigate) await page.waitForTimeout(300);
@@ -502,7 +527,7 @@ async function openPanel(theme, { config, route = "", events = null, phone = nul
         : async (msg) =>
             msg.type === "home_camera/discover" ? { cameras: [{ camera: "camera.garage", name: "Garage", area: "Garage", sd: "camera.garage_sd" }] } : []),
     };
-  }, { config, route, events, phone, hass: { states, entities, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
+  }, { config, route, events, phone, hass: { states, entities, devices, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
   return page;
 }
 for (const theme of ["light", "dark"].filter(mine)) {

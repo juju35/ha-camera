@@ -7,6 +7,7 @@ import "./i18n-helpers.js";
 import "./entity-discovery.js";
 import "./snapshot-helpers.js";
 import "./frigate.js";
+import "./dual-lens.js";
 import "./frigate-events.js";
 import "./recordings-source.js";
 import "./recordings.js";

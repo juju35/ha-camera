@@ -5,9 +5,11 @@
 ### Features
 - **Optical zoom**: with the pan & tilt arrows, a bar moves the camera's own lens: − and + (hold to keep zooming), with a slider between them when the camera tells its zoom. In fullscreen it is at the bottom, or above the arrows on a phone. Found by itself on the camera's device: a zoom `number` (Reolink, UniFi Protect), else the zoom buttons (Reolink's *PTZ zoom in* and *PTZ zoom out*, to enable in Home Assistant). A camera that zooms without turning gets the bar alone.
 - `optical_zoom` on a camera sets it, `onvif` and `frigate` included, or `false` leaves it out; `hide_overlay` takes `optical_zoom` too, and `ptz` leaves out both the arrows and the zoom.
+- **Dual lens cameras**, on the cards, the Cameras panel and in fullscreen: both lenses share one tile, one large and live, the other a small still picture over it (one stream only). A tap on it swaps the lenses, its − button folds it. The arrows, the zoom and the preset positions follow the large lens. Found by itself with Reolink, even when only one lens is listed; `second_lens` sets it for other cameras, or `false` keeps two tiles.
 - **Hold to talk** (as on ha-doorbell-card), on the cards, the Cameras panel, in fullscreen and in the mini card's live player: a microphone button speaks through the camera while it is held, red once the camera hears you; the camera's sound comes on for the answer. It is Home Assistant's own two-way audio: the button shows on the cameras whose integration supports it (Reolink, Ring), over WebRTC, when Home Assistant is opened over HTTPS. `hide_overlay: [talk]` leaves it out.
 
 ### Fixes
+- **Dual lens cameras** (Reolink): the lamp, the siren and the privacy switch, which Home Assistant 2026.12 keeps on the camera's own device, are found from each lens; one lens' stream is no longer taken for the other's SD stream.
 - **Preset positions**: the list keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
 - On a phone, the light, tracking and siren buttons no longer fall on the pan & tilt arrows.
 

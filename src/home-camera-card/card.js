@@ -12,6 +12,7 @@ import { HC_LIGHT_ICONS, HC_SOUND_ICONS, hcHidden, hcLightKind, hcLoadStream, hc
 import { HC_AGE_TICK_MS, HC_CAPTURE_WAIT_MS, hcAgo, hcSnapTime } from "./snapshot-helpers.js";
 import { hcRecAllowed, hcRecSources } from "./recordings-source.js";
 import { HC_FRIGATE_DEFAULTS, hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
+import { HcLensInset, hcEachLens, hcLensView, hcPairLenses, hcSwapLens } from "./dual-lens.js";
 import { HC_EVENTS_LIMIT, HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, HC_QUALITY_KEY, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcWhen } from "./frigate-events.js";
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneKind } from "./scene-kind.js";
@@ -699,9 +700,9 @@ export class HomeCameraCard extends HTMLElement {
       this.shadowRoot.addEventListener('click', (ev) => this._onClick(ev));
       this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
       this.shadowRoot.addEventListener('pointerdown', (ev) => this._onPointerDown(ev));
-      // A finger held on the talk button is not a long press
+      // A finger held on the talk button, or on the second lens' pill, opens no menu
       this.shadowRoot.addEventListener('contextmenu', (ev) => {
-        if (ev.composedPath().some((n) => ['talk', 'ptalk'].includes(n.dataset?.action))) ev.preventDefault();
+        if (ev.composedPath().some((n) => ['talk', 'ptalk', 'lens_open'].includes(n.dataset?.action))) ev.preventDefault();
       });
       this.shadowRoot.addEventListener('change', (ev) => this._onChange(ev));
       this.shadowRoot.addEventListener('input', (ev) => this._onLensInput(ev));
@@ -797,7 +798,11 @@ export class HomeCameraCard extends HTMLElement {
         if (w === this._fitWidth) return;
         this._fitWidth = w;
         cancelAnimationFrame(this._fitFrame);
-        this._fitFrame = requestAnimationFrame(() => this._fitPill());
+        this._fitFrame = requestAnimationFrame(() => {
+          this._fitPill();
+          // Room for the second lens' picture, or no longer
+          for (const tile of this._tiles?.values() || []) tile._lens2.sync(!this._paused(tile) && !tile._clip);
+        });
       });
       this._resize.observe(this);
     }
@@ -880,6 +885,7 @@ export class HomeCameraCard extends HTMLElement {
       tile._tap = null;
       tile._zoom.reset();
       tile._idle.stop();
+      tile._lens2.stop();
       clearTimeout(tile._leave);
       this._fullQuality(tile, false);
     }
@@ -1016,20 +1022,27 @@ export class HomeCameraCard extends HTMLElement {
   // Each camera gets a unique key (the same camera listed twice gets two tiles, not one shared tile).
   // Computed once per hass and config objects: an update asks for them several times (header, view, events)
   _cameras() {
-    if (this._camsMemo?.hass === this._hass && this._camsMemo.config === this._config) return this._camsMemo.cams;
+    const compact = this._compact();
+    if (this._camsMemo?.hass === this._hass && this._camsMemo.config === this._config && this._camsMemo.compact === compact) return this._camsMemo.cams;
     const seen = new Set();
     const listed = new Set((this._config.cameras || []).map((raw) => (typeof raw === 'string' ? raw : raw?.camera || raw?.entity)));
-    const cams = (this._config.cameras || [])
-      .map((raw, i) => hcCamera(this._hass, raw, i, hcFrigateConf(this._config), listed))
+    const make = (raw, i = 0) => {
+      const cam = hcCamera(this._hass, raw, i, hcFrigateConf(this._config), listed);
+      for (const k of ['ptz', 'preset', 'light', 'track', 'siren']) if (this._bare?.has(k)) cam[k] = null;
+      if (this._bare?.has('ptz') || this._bare?.has('optical_zoom')) cam.lens = null;
+      return cam;
+    };
+    let cams = (this._config.cameras || [])
+      .map(make)
       .filter((cam) => cam.camera)
       .map((cam, i) => {
         if (seen.has(cam.key)) cam.key = `${cam.key}_${i}`;
         seen.add(cam.key);
-        for (const k of ['ptz', 'preset', 'light', 'track', 'siren']) if (this._bare?.has(k)) cam[k] = null;
-        if (this._bare?.has('ptz') || this._bare?.has('optical_zoom')) cam.lens = null;
         return cam;
       });
-    this._camsMemo = { hass: this._hass, config: this._config, cams };
+    // The two lenses of a camera on one tile (the compact view keeps a still picture of each)
+    if (!compact) cams = hcPairLenses(this._hass, cams, make).map((cam) => (cam.lenses && hcLensView(cam.lenses[0].asked).swap ? hcSwapLens(cam) : cam));
+    this._camsMemo = { hass: this._hass, config: this._config, compact, cams };
     return cams;
   }
 
@@ -1111,7 +1124,7 @@ export class HomeCameraCard extends HTMLElement {
           this._config.columns,
           this._config.aspect_ratio,
           cams.length,
-          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.lens, cam.motion, cam.sound]),
+          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.lens, cam.motion, cam.sound, cam.big, cam.lensNames]),
         ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -1129,7 +1142,7 @@ export class HomeCameraCard extends HTMLElement {
   _syncRecordings() {
     const shell = this._shellEl();
     this._recAgain ??= () => this.isConnected && this._syncRecordings();
-    const sources = this._wall || this._compact() || !hcRecAllowed(this._hass, this._recAgain, this._config.recordings_admin_only) ? [] : hcRecSources(this._hass, this._cameras(), this._recAgain);
+    const sources = this._wall || this._compact() || !hcRecAllowed(this._hass, this._recAgain, this._config.recordings_admin_only) ? [] : hcRecSources(this._hass, hcEachLens(this._cameras()), this._recAgain);
     if (!sources.length || !shell) {
       this._recEl?.remove();
       return;
@@ -1139,7 +1152,8 @@ export class HomeCameraCard extends HTMLElement {
       this._recEl.className = 'recs';
       this._recEl.addEventListener('hc-recordings-live', (ev) => {
         this._openRecordings(false);
-        this._tiles?.get(ev.detail.key)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        const cam = this._cameras().find((c) => hcEachLens([c]).some((l) => l.key === ev.detail.key));
+        this._tiles?.get(cam?.key)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
       });
     }
     if (this._recEl.parentNode !== shell) shell.appendChild(this._recEl);
@@ -1776,6 +1790,7 @@ export class HomeCameraCard extends HTMLElement {
     if (tile === this._pseudo) this._setPseudo(tile, false);
     this._fullQuality(tile, false);
     tile._idle.stop();
+    tile._lens2.stop();
     this._tileObserver?.unobserve(tile);
     clearTimeout(tile._leave);
     if (this._repeatBtn && tile.contains(this._repeatBtn)) this._stopRepeat();
@@ -1816,6 +1831,13 @@ export class HomeCameraCard extends HTMLElement {
       button: () => tile.querySelector('.btn.talk'),
       hear: () => this._hear(tile),
     });
+    tile._lens2 = new HcLensInset(tile, {
+      swap: () => this._swapLens(tile),
+      fold: (fold) => this._foldLens(tile, fold),
+      every: () => this._snapEvery(),
+      url: (cam, at) => this._stillUrl(this._snapEntity(cam), at),
+    });
+    tile.querySelector('.tools').before(tile._lens2.el);
     // The button comes and goes with the player that can take the microphone
     stream.addEventListener('hc-player', () => this._renderTools(tile));
     tile._idle = new HcTileIdle(tile, {
@@ -1879,7 +1901,41 @@ export class HomeCameraCard extends HTMLElement {
     if (!this._fullscreen(tile)) tile._stream.aspectRatio = hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
     this._renderKind(tile);
+    tile._lens2.render(this._lang(), cam.lenses && hcLensView(cam.lenses[0].asked).fold);
     tile._idle.wake();
+  }
+
+  // ── The second lens of a tile (dual-lens.js) ──
+  // A camera's still picture, `at` a time; null while it is unavailable
+  _stillUrl(entity, at) {
+    const st = this._hass?.states?.[entity];
+    if (!st || st.state === 'unavailable') return null;
+    const pic = st.attributes?.entity_picture || `/api/camera_proxy/${entity}`;
+    return `${pic}${pic.includes('?') ? '&' : '?'}_t=${at}`;
+  }
+
+  _foldLens(tile, fold) {
+    hcLensView(tile._cam.lenses[0].asked, { fold });
+    tile._lens2.render(this._lang(), fold);
+    this._syncTiles();
+    // The button pressed is gone: the focus goes to the one in its place
+    tile._lens2.el.querySelector(fold ? '.lpill' : '.inset').focus({ preventScroll: true });
+  }
+
+  // The other lens large and live, in the same player; the sound stays on
+  async _swapLens(tile) {
+    if (tile === this._pipTile) await this._togglePip(tile);
+    const cam = tile._cam;
+    if (!cam?.lenses) return;
+    const full = this._fullscreen(tile);
+    this._stopRepeat();
+    this._fullQuality(tile, false);
+    tile._zoom.reset();
+    tile._keepSound = true;
+    hcLensView(cam.lenses[0].asked, { swap: !cam.big });
+    this._camsMemo = null;
+    this._update();
+    if (full) this._fullQuality(tile, true);
   }
 
   // ── The stream of a tile (#148) ──
@@ -2103,6 +2159,7 @@ export class HomeCameraCard extends HTMLElement {
       this._syncPtz(tile);
       this._syncFrigate(tile);
       this._syncFullQuality(tile);
+      tile._lens2.sync(this.isConnected && !paused && !tile._clip);
     }
   }
 
@@ -2568,9 +2625,11 @@ export class HomeCameraCard extends HTMLElement {
   // ── Frigate events (frigate.events) ──
   // The Frigate cameras of the card, as frigate/events/get takes them.
   _eventCams() {
-    return this._cameras()
-      .filter((cam) => cam.frigate)
-      .map((cam) => ({ name: cam.frigate.name, instance: cam.frigate.instance, key: cam.key, title: cam.name }));
+    return this._cameras().flatMap((tile) =>
+      hcEachLens([tile])
+        .filter((cam) => cam.frigate)
+        .map((cam) => ({ name: cam.frigate.name, instance: cam.frigate.instance, key: tile.key, title: cam.name })),
+    );
   }
 
   // Asked again at most every HC_EVENTS_MS, soon after a motion of a Frigate camera ends, never while the card is
@@ -2583,7 +2642,7 @@ export class HomeCameraCard extends HTMLElement {
       this._evEl?.remove();
       return;
     }
-    const motion = this._cameras()
+    const motion = hcEachLens(this._cameras())
       .filter((cam) => cam.frigate)
       .map((cam) => cam.motion.some((id) => this._state(id) === 'on'))
       .join();
@@ -2847,6 +2906,8 @@ export class HomeCameraCard extends HTMLElement {
 
   _onPointerDown(ev) {
     if (this._onTalk(ev)) return;
+    const pill = ev.composedPath().find((n) => n.dataset?.action === 'lens_open');
+    if (pill && !(ev.button > 0)) pill.closest('.tile')._lens2.press();
     const b = ev.composedPath().find((n) => n.dataset?.action === 'move' || n.dataset?.action === 'lens');
     if (!b || ev.button > 0) return;
     this._stopRepeat();
@@ -3126,9 +3187,9 @@ export class HomeCameraCard extends HTMLElement {
       '.tile.no-name:not(.motion):not(.sound) .label:not(:has(.fullq)):not(:has(.kind:not([hidden]))) { display: none; }' +
       '.tile.no-name .label { padding: 3px 8px; }' +
       // overlay_timeout: everything over the image fades out, except a motion or a sound heard and an unavailable camera
-      '.fullq, .tile > :is(.label, .pad, .lens, .frs, .presetsel) { transition: opacity 0.3s; }' +
-      '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle .fullq, .tile.idle > :is(.tools, .pad, .lens, .frs, .presetsel, .unzoom) { opacity: 0; }' +
-      '.tile.locked > :is(.tools, .pad, .lens, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }' +
+      '.fullq, .lfold, .lpill, .tile > :is(.label, .pad, .lens, .frs, .presetsel) { transition: opacity 0.3s; }' +
+      '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle :is(.fullq, .lfold, .lpill), .tile.idle > :is(.tools, .pad, .lens, .frs, .presetsel, .unzoom) { opacity: 0; }' +
+      '.tile.locked > :is(.lens2, .tools, .pad, .lens, .frs, .presetsel, .unzoom), .tile.locked .fullq { pointer-events: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }' +
       '.tile.off .tools .btn.pip { display: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo) .label .kind { font-size: 12px; }' +
@@ -3152,6 +3213,33 @@ export class HomeCameraCard extends HTMLElement {
       // Under the list of the preset positions, when it shows
       '.tile.ptz-open:has(.presetsel) .btn.unzoom:not(.move) { top: 44px; }' +
       ':is(.tile:fullscreen, .tile.pseudo).has-ptz:has(.presetsel) .btn.unzoom:not(.move) { top: calc(max(16px, env(safe-area-inset-top)) + 50px); }' +
+      // The second lens of a dual lens camera, top left: a still picture, the button that folds it, and the pill left then
+      // (alone too on a tile without room for the picture: HC_LENS_ROOM)
+      '.lens2 { --l2: min(190px, 36cqw); position: absolute; top: 8px; left: 8px; z-index: 1; }' +
+      '.lens2[hidden], .tile.clip .lens2, .tile.zoomed.ptz-open .lens2 { display: none; }' +
+      '.inset { position: relative; display: block; width: var(--l2); box-sizing: border-box; aspect-ratio: 16 / 9; overflow: hidden; border-radius: 9px; cursor: pointer; color: rgba(255,255,255,0.7);' +
+      ' background: #1b1e23; border: 2px solid rgba(255,255,255,0.9); box-shadow: 0 2px 10px rgba(0,0,0,0.35); -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }' +
+      '.inset img { display: block; width: 100%; height: 100%; object-fit: cover; -webkit-touch-callout: none; pointer-events: none; }' +
+      '.inset ha-icon { visibility: hidden; position: absolute; inset: 0; margin: auto; width: 20px; height: 20px; --mdc-icon-size: 20px; }' +
+      '.lens2:is(.off, .ko) .inset img { visibility: hidden; } .lens2:is(.off, .ko) .inset ha-icon { visibility: visible; }' +
+      '.lname { position: absolute; left: 4px; bottom: 4px; max-width: calc(100% - 8px); box-sizing: border-box; padding: 0 8px; border-radius: 999px; font-size: 11px; font-weight: 500; line-height: 17px; color: #fff;' +
+      ' background: rgba(14, 16, 20, 0.6); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }' +
+      '.lens2 .lfold { position: absolute; top: 4px; left: calc(var(--l2) - 34px); }' +
+      '.lpill { display: none; align-items: center; gap: 6px; height: 30px; max-width: 45cqw; box-sizing: border-box; padding: 0 12px 0 9px; border-radius: 999px; font-size: 12px; font-weight: 500; color: #fff; cursor: pointer;' +
+      ' background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); touch-action: manipulation;' +
+      ' -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }' +
+      '.lpill ha-icon { --mdc-icon-size: 17px; flex: none; } .lpill span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
+      ':is(.inset, .lpill):focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
+      '.lens2.folded :is(.inset, .lfold) { display: none; } .lens2.folded .lpill { display: inline-flex; }' +
+      '@container (max-width: 339px) { .lens2 :is(.inset, .lfold) { display: none; } .lens2 .lpill { display: inline-flex; } }' +
+      '@media (pointer: coarse) { .lens2 .lfold { left: calc(var(--l2) - 40px); } .lpill { height: 36px; } }' +
+      '.tile.ptz-open:has(.presetsel) .lens2 { top: 44px; }' +
+      '.tile.zoomed .lens2 { margin-top: 44px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lens2 { --l2: clamp(140px, 26cqw, 320px); top: max(16px, env(safe-area-inset-top)); left: max(16px, env(safe-area-inset-left)); }' +
+      ':is(.tile:fullscreen, .tile.pseudo).has-ptz:has(.presetsel) .lens2 { top: calc(max(16px, env(safe-area-inset-top)) + 50px); }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lens2 .lfold { left: calc(var(--l2) - 44px); }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lpill { height: 40px; font-size: 14px; padding: 0 16px 0 12px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo) .lname { font-size: 13px; line-height: 20px; }' +
       // On: the same glass, the icon in the accent colour (no fill, like the other ha-* cards), and a faint
       // accent ring that keeps the state readable where light scenes turn the glass grey.
       '.tile.ptz-open .btn.ptz, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4);' +
@@ -3532,6 +3620,9 @@ export class HomeCameraCard extends HTMLElement {
     else if (action === 'fullscreen') this._toggleFullscreen(tile);
     else if (action === 'fullq') this._pickQuality(tile, btn.dataset.q);
     else if (action === 'unzoom') tile._zoom.reset();
+    else if (action === 'lens_swap') this._swapLens(tile);
+    else if (action === 'lens_fold') this._foldLens(tile, true);
+    else if (action === 'lens_open') tile._lens2.open();
     else if (action === 'details') this._moreInfo(tile._cam?.camera || tile._entity);
     else if (action === 'live') this._stopClip(tile);
     else if (action === 'sirenask') {
@@ -3588,7 +3679,7 @@ export class HomeCameraCard extends HTMLElement {
   // The stream quality selects of the cameras that switch their stream themselves (Tapo Cameras)
   _qualitySelects() {
     if (!this._hass || !this._config) return [];
-    return this._cameras()
+    return hcEachLens(this._cameras())
       .map((cam) => cam.quality)
       .filter(Boolean);
   }

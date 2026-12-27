@@ -177,6 +177,8 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
     // Mini card (#127): the entities its thumbnail shows instead of its stream, and the action that takes a picture
     snapshot: hcSnapshots(cam.snapshot),
     capture: hcCaptureAction(cam.capture_action),
+    // The other lens of a dual lens camera (dual-lens.js): an entity, false to leave it apart, undefined: found
+    secondLens: cam.second_lens === false || cam.second_lens === 'none' ? false : cam.second_lens && cam.second_lens !== 'auto' ? String(cam.second_lens) : undefined,
     // Its recordings (#151): the folder set, else Tapo Cameras' own (a Frigate camera: its native camera's)
     recordings: cam.recordings === false ? null : hcRecConf(cam.recordings) || hcRecTapo(hass, id) || hcRecTapo(hass, ctl),
     // Frigate: its camera name and instance (the integration's proxy), and its SD stream when there is no SD entity

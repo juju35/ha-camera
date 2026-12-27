@@ -135,7 +135,7 @@ test("the same camera listed twice gets two distinct tile keys", () => {
   card.setConfig({ cameras: ["camera.salon_hd_stream", "camera.garage", "camera.salon_hd_stream"] });
   card._hass = { states: {}, entities: {} };
   assert.deepEqual(
-    card._cameras().map((c) => c.key),
+    Array.from(card._cameras(), (c) => c.key),
     ["salon_hd_stream", "garage", "salon_hd_stream_2"],
   );
 });

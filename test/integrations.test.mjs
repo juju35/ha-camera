@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCard } from "./load.mjs";
 
-const { hcStreamRank, hcCamera, hcHidden, hcSoundKind, hcLightKind } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden", "hcSoundKind", "hcLightKind"]);
+const { hcStreamRank, hcCamera, hcHidden, hcSoundKind, hcLightKind, hcPairLenses } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden", "hcSoundKind", "hcLightKind", "hcPairLenses"]);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test("stream cameras ranked from their entity id, as the server's discovery does", () => {
@@ -186,4 +186,16 @@ test("optical zoom: the number that tells the zoom first, else the zoom buttons 
   assert.deepEqual(lens(all, { optical_zoom: "button.g_zoom" }), { in: "button.g_zoom_in", out: "button.g_zoom_out" });
   // Not a Frigate camera
   assert.equal(lens(all, { optical_zoom: "frigate" }), null);
+});
+
+test("lenses of one device told apart by their ids: each with its own SD stream", () => {
+  const ids = ["clear", "fluent"].flatMap((s) => [0, 1].map((n) => `camera.gate_${s}_lens_${n}`));
+  const hass = {
+    entities: Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: "gate", platform: "reolink" }])),
+    states: Object.fromEntries(ids.map((id) => [id, { entity_id: id, state: "idle", attributes: { supported_features: 2 } }])),
+  };
+  assert.equal(hcCamera(hass, "camera.gate_clear_lens_1", 0).sd, "camera.gate_fluent_lens_1");
+  const [cam, ...others] = hcPairLenses(hass, [hcCamera(hass, "camera.gate_clear_lens_1", 0), hcCamera(hass, "camera.gate_clear_lens_0", 1)]);
+  assert.equal(others.length, 0);
+  assert.deepEqual(plain(cam.lenses.map((c) => c.camera)), ["camera.gate_clear_lens_0", "camera.gate_clear_lens_1"]);
 });

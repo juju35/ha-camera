@@ -10,6 +10,7 @@ import { hcHidden, hcLoadStream, hcSoundKind } from "./entity-discovery.js";
 import { hcCamera, hcFrigateConf, hcFrigateSource } from "./frigate.js";
 import { HC_EVENTS_MS, HC_EVENT_GROUPS, HC_QUALITY_EVENT, hcClipPath, hcDuration, hcFetchEvents, hcLabelGroup, hcLabelIcon, hcLabelName, hcLazyThumbs, hcScore, hcSigned, hcStartOfDay, hcThumbPath, hcTime } from "./frigate-events.js";
 import { hcRecSources } from "./recordings-source.js";
+import { hcPairLenses } from "./dual-lens.js";
 import { HC_BANNER_STYLE, hcIsNight } from "./illustrated-header.js";
 import { hcSceneSvg } from "./scenes.js";
 import { HC_SCENES } from "./scene-kind.js";
@@ -415,6 +416,7 @@ if (!customElements.get('home-camera-card')) {
     scenes: HC_SCENES,
     isNight: hcIsNight,
     camera: hcCamera,
+    pair: hcPairLenses,
     recordings: hcRecSources,
     text: hcT,
     hidden: hcHidden,

@@ -610,10 +610,10 @@ export class HomeCameraPanel extends HTMLElement {
     if (!kit || !hass) return null;
     var st = (id) => hass.states?.[id]?.state;
     var showMotion = this._data?.card?.show_motion !== false;
-    return raws
-      .map((raw, i) => ({ raw, cam: kit.camera(hass, raw, i) }))
-      .filter((x) => x.cam.camera)
-      .map(({ raw, cam }) => {
+    var cams = raws.map((raw, i) => kit.camera(hass, raw, i)).filter((cam) => cam.camera);
+    // The two lenses of a camera are one tile of the wall
+    return (kit.pair ? kit.pair(hass, cams) : cams)
+      .map((cam) => {
         // The card's own rule (a camera as its own privacy control is hidden while off)
         var hidden = kit.hidden ? kit.hidden(hass, cam) : (cam.privacy && st(cam.privacy) === 'on') || (cam.power && st(cam.power) === 'off');
         var up = !['unavailable', 'unknown', undefined].includes(st(cam.camera));
@@ -623,7 +623,7 @@ export class HomeCameraPanel extends HTMLElement {
         // What it hears (baby_cry, bark…), for the top bar's pill, as the card's header says it
         var on = heard ? cam.sound.find((id) => st(id) === 'on') : null;
         var sound = on ? (kit.soundKind ? kit.soundKind(hass, on) : 'sound') : null;
-        return { raw, cam, hidden: !!hidden, up, motion, sound };
+        return { cam, hidden: !!hidden, up, motion, sound };
       });
   }
 
