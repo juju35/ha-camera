@@ -8,6 +8,7 @@
 
 ### Fixes
 - **Preset positions**: the list keeps its dark look in Safari and other WebKit browsers, whatever the system draws.
+- On a phone, the light, tracking and siren buttons no longer fall on the pan & tilt arrows.
 
 ## 4.33.4 - 2026-12-26
 

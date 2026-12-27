@@ -3264,7 +3264,7 @@ export class HomeCameraCard extends HTMLElement {
       ' .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; }' +
       ' .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .frs { right: 6px; bottom: 6px; }' +
+      ' .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; }' +

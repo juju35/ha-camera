@@ -2688,6 +2688,30 @@ test("optical zoom: a slow lens read on its way is read again once, the value as
   assert.deepEqual(r.got.map(([s]) => s), ["set_value", "update_entity", "set_value", "update_entity"]);
 });
 
+test("on a phone's tile, the light and siren buttons stay above the open pad", async () => {
+  const r = await page.evaluate(() => {
+    document.body.replaceChildren();
+    const box = document.createElement("div");
+    box.style.width = "340px";
+    document.body.append(box);
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.n"] });
+    box.append(el);
+    const ids = ["camera.n", "button.n_ptz_left", "light.n_spotlight", "siren.n_siren"];
+    el.hass = {
+      states: Object.fromEntries(ids.map((id) => [id, { entity_id: id, state: "off", attributes: { supported_features: 2 } }])),
+      entities: Object.fromEntries(ids.map((id) => [id, { entity_id: id, device_id: "n" }])),
+      language: "en",
+      callService: async () => {},
+    };
+    const $ = (s) => el.shadowRoot.querySelector(s);
+    $(".btn.ptz").click();
+    return { buttons: $(".frs").getBoundingClientRect().bottom, pad: $(".pad").getBoundingClientRect().top, width: $(".tile").clientWidth };
+  });
+  assert.ok(r.width > 279 && r.width < 400);
+  assert.ok(r.buttons <= r.pad, `${r.buttons} <= ${r.pad}`);
+});
+
 test("optical zoom with frigate.ptz: zoom from the press, stop at the release; hide_overlay leaves it out", async () => {
   const r = await page.evaluate(() => {
     document.body.replaceChildren();
