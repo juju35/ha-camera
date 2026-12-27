@@ -16,9 +16,10 @@ export class HcTalk {
       if (!this.held && this._open()) this._toggle();
       this.sync();
     });
-    // Another player, that may not take the microphone (HLS, Frigate's own stream)
+    // Another player (HLS, HD in place of SD…): the microphone went with the one before, to be held again
     stream.addEventListener('hc-player', () => {
-      if (this.held && !stream.canTalk) this.stop();
+      this.stop();
+      this.sync();
     });
   }
 
@@ -30,14 +31,20 @@ export class HcTalk {
     this._stream.toggleMicrophone().catch(() => this.stop());
   }
 
-  start() {
+  // `ev`: the press; only its own finger or key ends it (another one may steer the camera meanwhile)
+  start(ev) {
     if (this.held || !this._stream.canTalk || this._stream.micState === 'denied') return;
     this.held = true;
     this._abort = new AbortController();
     const opts = { signal: this._abort.signal, capture: true };
     const stop = () => this.stop();
+    const own = ev.type === 'keydown' ? 'key' : 'pointerId';
+    const release = (up) => {
+      if (up[own] === ev[own]) this.stop();
+    };
     // On the window: the release still arrives if the button is drawn again meanwhile
-    for (const type of ['pointerup', 'pointercancel', 'blur', 'keyup']) window.addEventListener(type, stop, opts);
+    for (const type of ev.type === 'keydown' ? ['keyup'] : ['pointerup', 'pointercancel']) window.addEventListener(type, release, opts);
+    window.addEventListener('blur', stop, opts);
     document.addEventListener('visibilitychange', stop, opts);
     // Before the microphone: the session it starts has the camera's sound only if it is not muted
     this._hear();

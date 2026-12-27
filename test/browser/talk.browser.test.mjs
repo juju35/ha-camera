@@ -169,6 +169,49 @@ test("the microphone closes with the window left, the page hidden, the card gone
   await page.close();
 });
 
+test("only the finger or the key that holds the button ends it; another player in place of the first ends it too", async () => {
+  const page = await open();
+  const r = await page.evaluate(() => {
+    const finger = (type, id, on = window) => on.dispatchEvent(new PointerEvent(type, { bubbles: true, composed: true, cancelable: true, button: 0, pointerId: id }));
+    const key = (type, k, on = window) => on.dispatchEvent(new KeyboardEvent(type, { key: k, bubbles: true, composed: true, cancelable: true }));
+    const out = {};
+    // A second finger on the arrows
+    finger("pointerdown", 1, talk("gate"));
+    finger("pointerup", 2);
+    out.other = mic.at(-1);
+    finger("pointerup", 1);
+    out.own = mic.at(-1);
+    key("keydown", " ", talk("gate"));
+    key("keyup", "ArrowLeft");
+    out.otherKey = mic.at(-1);
+    key("keyup", " ");
+    out.ownKey = mic.at(-1);
+    const stream = tile("gate")._stream;
+    const swap = () => stream._use(stream._single("ha-web-rtc-player", stream.stateObj));
+    down(talk("gate"));
+    swap();
+    out.swapped = [tile("gate")._talk.held, talk("gate").className, talk("gate").getAttribute("aria-pressed")];
+    up();
+    window.denied = true;
+    down(talk("gate"));
+    up();
+    // A new player asks the browser again
+    swap();
+    out.asked = [talk("gate").className, talk("gate").firstElementChild.getAttribute("icon")];
+    return out;
+  });
+  assert.deepEqual(r, {
+    other: "gate:on",
+    own: "gate:off",
+    otherKey: "gate:on",
+    ownKey: "gate:off",
+    swapped: [false, "btn talk", "false"],
+    asked: ["btn talk", "mdi:microphone"],
+  });
+  assert.deepEqual(page.errors, []);
+  await page.close();
+});
+
 test("a microphone refused by the browser: struck through, and not asked for again", async () => {
   const page = await open();
   const r = await page.evaluate(() => {

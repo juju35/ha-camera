@@ -2033,7 +2033,8 @@ export class HomeCameraCard extends HTMLElement {
       (talk ? btn('talk', 'data-action="talk" aria-pressed="false"', 'mdi:microphone', this._t('hold_talk')) : '') +
       switches.map(([action, entity]) => btn(action, `data-action="${action}" data-entity="${hcEsc(entity)}"`, icon(action, entity), '')).join('');
     tile._talk.sync();
-    const corner = switches.length + (talk ? 1 : 0);
+    // In fullscreen, the talk button is larger
+    const corner = switches.length + (talk ? (full ? 1.4 : 1) : 0);
     tile.classList.toggle('has-frs', corner > 0);
     // The name stops before as many buttons as there are
     tile.style.setProperty('--frs-n', String(corner));
@@ -2840,7 +2841,7 @@ export class HomeCameraCard extends HTMLElement {
     if (!b) return false;
     if (ev.button > 0) return true;
     ev.preventDefault();
-    if (!ev.repeat) (b.dataset.action === 'ptalk' ? this._pop?.talk : b.closest('.tile')?._talk)?.start();
+    if (!ev.repeat) (b.dataset.action === 'ptalk' ? this._pop?.talk : b.closest('.tile')?._talk)?.start(ev);
     return true;
   }
 
