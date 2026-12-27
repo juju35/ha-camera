@@ -206,3 +206,64 @@ test("Tapo C840: its telephoto camera, on the same device, is the second lens; t
   assert.deepEqual(page.errors, []);
   await page.close();
 });
+
+test("out of fullscreen, the page is where it was: a camera, the whole wall, a recording", async () => {
+  for (const native of [true, false]) {
+    const page = await open({ cameras: ["camera.door"], columns: 1, layout: "wall" });
+    await page.evaluate((native) => {
+      if (!native) Element.prototype.requestFullscreen = undefined;
+      // Safari puts nothing back by itself
+      document.scrollingElement.style.overflowAnchor = "none";
+      document.body.insertAdjacentHTML("beforeend", '<div style="height:2000px"></div>');
+      document.body.append(el);
+      window.tile = el.shadowRoot.querySelector(".tile");
+      scrollTo(0, 1e6);
+    }, native);
+    const y = await page.evaluate(() => scrollY);
+    const steps = {
+      tile: [() => void el._toggleFullscreen(tile), (on) => el._fullscreen(tile) === on],
+      wall: [() => void el.toggleWall(), (on) => el._wallFull() === on],
+    };
+    for (const [what, [turn, full]] of Object.entries(steps)) {
+      await page.evaluate(turn);
+      await page.waitForFunction(full, true);
+      assert.notEqual(await page.evaluate(() => scrollY), y, `${what}: the page closed up`);
+      await page.evaluate(turn);
+      await page.waitForFunction(full, false);
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => scrollY), y, `${what} ${native}`);
+    }
+    if (native) {
+      await page.evaluate(() => {
+        el.remove();
+        window.el = document.createElement("hc-recordings");
+        el.setup({ sources: [{ key: "a", title: "A" }], lang: "en", t: (k) => k });
+        document.body.append(el);
+        el._build();
+        scrollTo(0, 1e6);
+      });
+      const at = await page.evaluate(() => scrollY);
+      await page.evaluate(() => el._full());
+      await page.waitForFunction(() => document.fullscreenElement);
+      await page.evaluate(() => el._full());
+      await page.waitForFunction(() => !document.fullscreenElement);
+      await page.waitForTimeout(100);
+      assert.equal(await page.evaluate(() => scrollY), at, "recording");
+    }
+    await page.close();
+  }
+});
+
+test("drawn again with the same words, the second lens writes nothing", async () => {
+  const page = await open({ cameras: [WIDE] });
+  const writes = await page.evaluate(async () => {
+    let n = 0;
+    new MutationObserver((l) => (n += l.length)).observe($(".lens2"), { subtree: true, childList: true, characterData: true, attributeFilter: ["title"] });
+    const tile = $(".tile");
+    for (let i = 0; i < 3; i++) el._fillTile(tile, tile._cam, tile._hd);
+    await Promise.resolve();
+    return n;
+  });
+  assert.equal(writes, 0);
+  await page.close();
+});

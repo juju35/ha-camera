@@ -19,7 +19,7 @@ import { hcSceneKind } from "./scene-kind.js";
 import { hcSceneSvg } from "./scenes.js";
 import { HcTileIdle } from "./tile-idle.js";
 import { HcTalk } from "./talk.js";
-import { HC_DOUBLE_TAP_MS, HcTileZoom } from "./tile-zoom.js";
+import { HC_DOUBLE_TAP_MS, HcTileZoom, hcKeepScroll } from "./tile-zoom.js";
 
 export let hcUid = 0;
 
@@ -2279,6 +2279,7 @@ export class HomeCameraCard extends HTMLElement {
     if (this._wallPseudo) this._setWallPseudo(false);
     else if (this._wallFull()) (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
     else {
+      this._back = hcKeepScroll(this);
       const fallback = () => this._setWallPseudo(true);
       const request = this.requestFullscreen || this.webkitRequestFullscreen;
       if (!request) fallback();
@@ -2326,6 +2327,10 @@ export class HomeCameraCard extends HTMLElement {
       this._syncTiles();
     }
     this._fitWall();
+    if (!on) {
+      this._back?.();
+      this._back = null;
+    }
   }
 
   // As many columns as make the pictures the largest
@@ -2502,6 +2507,10 @@ export class HomeCameraCard extends HTMLElement {
     if (!on && tile !== this._pipTile) tile._pick = null;
     this._pickStream(tile, true);
     this._syncTiles();
+    if (!on) {
+      tile._back?.();
+      tile._back = null;
+    }
     tile._idle.wake();
   }
 
@@ -2513,6 +2522,7 @@ export class HomeCameraCard extends HTMLElement {
       else (document.exitFullscreen || document.webkitExitFullscreen)?.call(document);
       return;
     }
+    tile._back = hcKeepScroll(tile);
     const fallback = () => this._setPseudo(tile, true);
     const request = tile.requestFullscreen || tile.webkitRequestFullscreen;
     if (!request) {

@@ -1,5 +1,13 @@
 # Changelog
 
+## 4.34.2 - 2026-12-27
+
+### Fixes
+- Near the end of a page, leaving fullscreen no longer scrolls the page up: a camera, the whole wall and the recordings.
+
+### Performance
+- The texts of the second lens are written only when they change.
+
 ## 4.34.1 - 2026-12-27
 
 ### Fixes
