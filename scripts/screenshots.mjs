@@ -8,6 +8,7 @@ import { fileURLToPath } from "node:url";
 import * as mdi from "@mdi/js";
 import { chromium } from "playwright";
 import { saveIfChanged } from "./pixels.mjs";
+import { mine } from "./shard.mjs";
 
 const root = fileURLToPath(new URL("..", import.meta.url));
 
@@ -362,7 +363,7 @@ const browser = await chromium.launch({
   ...(process.env.CHROMIUM_PATH ? { executablePath: process.env.CHROMIUM_PATH } : {}),
 });
 // A fresh page per shot: re-running the scripts in the same realm would redeclare their globals.
-for (const s of SHOTS) {
+for (const s of SHOTS.filter(mine)) {
   const width = s.width || 460;
   const page = await openCard(browser, s);
   await page.waitForTimeout(100);
@@ -471,7 +472,7 @@ async function openPanel(theme, { config, route = "", events = null, phone = nul
   }, { config, route, events, phone, hass: { states, entities, language: "en", locale: { language: "en" }, themes: { darkMode: theme === "dark" } } });
   return page;
 }
-for (const theme of ["light", "dark"]) {
+for (const theme of ["light", "dark"].filter(mine)) {
   const page = await openPanel(theme, { config });
   await page.waitForTimeout(500);
   await page.locator("home-camera-panel hc-camera-wall .tile").first().hover();
@@ -493,7 +494,7 @@ for (const theme of ["light", "dark"]) {
 
 // On a phone, with the normal header and the tall one (Settings › Header on phones)
 for (const [file, phone] of [["phone", "normal"], ["phone-tall", "tall"]])
-  for (const theme of ["light", "dark"]) {
+  for (const theme of ["light", "dark"].filter(mine)) {
     const page = await openPanel(theme, { config, phone });
     await page.waitForTimeout(800);
     save(`${file}${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
@@ -502,7 +503,7 @@ for (const [file, phone] of [["phone", "normal"], ["phone-tall", "tall"]])
 
 // The Events tab of the panel, with Frigate cameras: the day's timeline by hour, the filters and the player of the
 // newest event (wide), then the same on a phone (the player on top).
-for (const theme of ["light", "dark"]) {
+for (const theme of ["light", "dark"].filter(mine)) {
   const page = await openPanel(theme, { config: frigateConfig, route: "/events", events: FRIGATE_EVENTS });
   await page.waitForTimeout(1500);
   save(`panel-events${theme === "dark" ? "-dark" : ""}.png`, await page.screenshot({ animations: "disabled" }));
@@ -514,7 +515,7 @@ for (const theme of ["light", "dark"]) {
 
 // The Recordings tab (#151): the day's timeline, the player on its latest recording, the recordings side by side.
 const recordingsConfig = { ...config, cameras: config.cameras.map((c) => ({ ...c, recordings: `/media/cameras/${c.camera.replace(/^camera[.]|_(hd|sd)_stream$/g, "")}` })) };
-for (const theme of ["light", "dark"]) {
+for (const theme of ["light", "dark"].filter(mine)) {
   const page = await openPanel(theme, { config: recordingsConfig, route: "/recordings", recordings: true });
   await page.setViewportSize({ width: 860, height: 860 });
   await page.waitForTimeout(1500);
@@ -534,6 +535,7 @@ for (const theme of ["light", "dark"]) {
 // the same GIF. With freezeClock a tile stays
 // loading, so hc-spin keeps spinning; without it the stream loads and hc-live breathes on it.
 async function makeGif(browser, gif, { fps = 20, seconds = 3, freezeClock = false } = {}) {
+  if (!mine()) return;
   const page = await openCard(browser, { ...gif, freezeClock });
   await page.waitForTimeout(300);
   const box = await page.locator("#root").boundingBox();
