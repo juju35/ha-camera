@@ -300,3 +300,8 @@ test("a translation key that names no stream, or a snapshot's, shared on the dev
   };
   assert.equal(hcCamera(hass, "camera.salon_net", 0).sd, "camera.salon_fluide");
 });
+
+test("featured camera option is passed through by hcCamera", () => {
+  assert.equal(hcCamera(reolink(), { camera: "camera.garden_clear", featured: true }, 0).featured, true);
+  assert.equal(hcCamera(reolink(), "camera.garden_clear", 0).featured, false);
+});

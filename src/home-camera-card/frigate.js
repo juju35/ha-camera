@@ -193,6 +193,7 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
           ].filter(([, e]) => e)
         : [],
     sdStream: frigate && !sd && player !== 'home_assistant' && fc.sd_stream ? String(fc.sd_stream).replace('{camera}', fname) : null,
+    featured: !!cam.featured,
   };
 }
 
