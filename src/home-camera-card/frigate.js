@@ -5,7 +5,7 @@
 // several; else the camera's own. url: Frigate's address for the "Open in Frigate" button, else the sidebar panel
 // of a Frigate app (Frigate, Frigate Proxy…) when there is one. duplicates: the panel's discovery only.
 import { hcCaptureAction, hcSnapshots } from "./snapshot-helpers.js";
-import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLens, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcStorage, hcTrack } from "./entity-discovery.js";
+import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLens, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcStorage, hcTrack, hcAutoReply, hcBattery, hcBatteryState, hcDayNight, hcDetect, hcDetectTypes, hcDoorbellChime, hcFloodlightMode, hcManualRecord, hcPreSiren, hcReply, hcSleep, hcWifiSignal } from "./entity-discovery.js";
 import { hcRecAuto, hcRecConf } from "./recordings-source.js";
 
 export const HC_FRIGATE_DEFAULTS = {
@@ -167,6 +167,19 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
           hcKeyed(hass, ctl, 'select', 'preset') ||
           null,
     motion: motion.length || ctl === id ? motion : hcMotion(hass, {}, ctl),
+    detect: hcDetect(hass, cam, ctl),
+    detectTypes: hcDetectTypes(hass, cam, ctl),
+    reply: hcReply(hass, cam, ctl),
+    battery: hcBattery(hass, cam, ctl),
+    batteryState: hcBatteryState(hass, cam, ctl),
+    sleep: hcSleep(hass, cam, ctl),
+    mrec: hcManualRecord(hass, cam, ctl),
+    dayNight: hcDayNight(hass, cam, ctl),
+    floodlightMode: hcFloodlightMode(hass, cam, ctl),
+    preSiren: hcPreSiren(hass, cam, ctl),
+    wifiSignal: hcWifiSignal(hass, cam, ctl),
+    autoReply: hcAutoReply(hass, cam, ctl),
+    chime: hcDoorbellChime(hass, cam, ctl),
     // Its sound detections (Tapo baby camera: crying) and its lamp (night light, spotlight, floodlight)
     sound: hcSound(hass, cam, ctl),
     light: hcLight(hass, cam, ctl),

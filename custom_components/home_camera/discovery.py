@@ -276,6 +276,10 @@ def _controls(hass: HomeAssistant, entities: er.EntityRegistry, device_id: str |
         if ptz:
             if stop := find("button", f"{prefix}_stop"):
                 ptz["stop"] = stop
+            if guard := find("button", "guard_go_to"):
+                ptz["guard"] = guard
+            if patrol := find("switch", "ptz_patrol"):
+                ptz["patrol"] = patrol
             break
     sensors = [e for e in siblings if e.domain == "binary_sensor"]
     motion = [e.entity_id for e in sensors if e.translation_key in MOTION_KEYS]
