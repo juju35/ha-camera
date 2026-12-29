@@ -5,8 +5,8 @@
 // several; else the camera's own. url: Frigate's address for the "Open in Frigate" button, else the sidebar panel
 // of a Frigate app (Frigate, Frigate Proxy…) when there is one. duplicates: the panel's discovery only.
 import { hcCaptureAction, hcSnapshots } from "./snapshot-helpers.js";
-import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLens, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcTrack } from "./entity-discovery.js";
-import { hcRecConf, hcRecTapo } from "./recordings-source.js";
+import { HC_CAMERA_ON_OFF, hcDeviceSd, hcLens, hcLight, hcMotion, hcPtz, hcKeyed, hcSibling, hcSiren, hcSound, hcStorage, hcTrack } from "./entity-discovery.js";
+import { hcRecAuto, hcRecConf } from "./recordings-source.js";
 
 export const HC_FRIGATE_DEFAULTS = {
   player: 'auto',
@@ -179,8 +179,9 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
     capture: hcCaptureAction(cam.capture_action),
     // The other lens of a dual lens camera (dual-lens.js): an entity, false to leave it apart, undefined: found
     secondLens: cam.second_lens === false || cam.second_lens === 'none' ? false : cam.second_lens && cam.second_lens !== 'auto' ? String(cam.second_lens) : undefined,
-    // Its recordings (#151): the folder set, else Tapo Cameras' own (a Frigate camera: its native camera's)
-    recordings: cam.recordings === false ? null : hcRecConf(cam.recordings) || hcRecTapo(hass, id) || hcRecTapo(hass, ctl),
+    // Its recordings (#151): the folder set, else Tapo Cameras' or Reolink's own (a Frigate camera: its native camera's)
+    recordings: cam.recordings === false ? null : hcRecConf(cam.recordings) || hcRecAuto(hass, id) || hcRecAuto(hass, ctl),
+    storage: hcStorage(hass, cam, ctl),
     // Frigate: its camera name and instance (the integration's proxy), and its SD stream when there is no SD entity
     // The thumbnail and clip proxies need the instance in their path: Frigate's default client id when unknown
     frigate: frigate ? { name: fname, instance: fc.instance || st?.attributes?.client_id || 'frigate' } : null,
