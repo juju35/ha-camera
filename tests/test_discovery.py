@@ -372,3 +372,70 @@ async def test_a_lens_takes_the_controls_and_the_area_of_its_camera(hass, monkey
     (cam,) = discover(hass)
     assert (cam["area"], cam["privacy"]) == ("Garden", "switch.gate_privacy_mode")
     assert cam["ptz"] == {"left": "button.wide_ptz_left"}
+
+
+async def test_reolink_localized_streams_paired_by_translation_key(hass):
+    # French Reolink E1 Zoom: Net / Fluide / Équilibré / Instantanés with English translation keys
+    entry = MockConfigEntry(domain="reolink")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("reolink", "salon")}, name="Salon"
+    )
+    reg = er.async_get(hass)
+    for object_id, key, features in (
+        ("salon_net", "main", 2),
+        ("salon_fluide", "sub", 2),
+        ("salon_equilibre", "ext", 2),
+        ("salon_instantanes_net", "snapshots_main", 0),
+    ):
+        ent = reg.async_get_or_create(
+            "camera",
+            "reolink",
+            object_id,
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=object_id,
+            translation_key=key,
+        )
+        hass.states.async_set(ent.entity_id, "idle", {"supported_features": features})
+    (cam,) = discover(hass)
+    assert cam["camera"] == "camera.salon_net"
+    assert cam["sd"] == "camera.salon_fluide"
+
+
+async def test_reolink_localized_dual_lens_streams_stay_apart(hass):
+    # French Reolink TrackFlex: both lenses share one device and carry lens_0 / lens_1 in translation_key
+    entry = MockConfigEntry(domain="reolink")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("reolink", "jardin")}, name="Jardin"
+    )
+    reg = er.async_get(hass)
+    for object_id, key in (
+        ("jardin_net", "main_lens_0"),
+        ("jardin_fluide", "sub_lens_0"),
+        ("jardin_net_2", "main_lens_1"),
+        ("jardin_fluide_2", "sub_lens_1"),
+        ("jardin_instantanes_net", "snapshots_main_lens_0"),
+    ):
+        ent = reg.async_get_or_create(
+            "camera",
+            "reolink",
+            object_id,
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=object_id,
+            translation_key=key,
+        )
+        hass.states.async_set(ent.entity_id, "idle", {"supported_features": 2})
+    cams = {cam["camera"]: cam["sd"] for cam in discover(hass)}
+    assert cams == {
+        "camera.jardin_net": "camera.jardin_fluide",
+        "camera.jardin_net_2": "camera.jardin_fluide_2",
+    }
+
+
+async def test_entity_id_ext_without_translation_key_is_not_a_stream_rank(hass):
+    # French "ext" (extérieur) in an entity_id must not be mistaken for Reolink's balanced "ext" stream
+    _device(hass, "synology_dsm", "nvr", "NVR", [("jardin_ext", 2), ("salon_main", 2)])
+    assert sorted(cam["camera"] for cam in discover(hass)) == ["camera.nvr_jardin_ext", "camera.nvr_salon_main"]
