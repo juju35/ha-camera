@@ -76,6 +76,8 @@ This builds on other Home Assistant integrations, so keep the `## Supported inte
 - The card and the panel are ES modules in `src/home-camera-card/` and `src/home-camera-panel/` (entry `src/<stem>/index.js`), assembled by `scripts/build-frontend.mjs` (`scripts/bundle.mjs`) into `custom_components/home_camera/frontend/<stem>.js`, the classic script the integration serves: modules concatenated in the order of the entry file, import lines removed, `export` dropped. `scripts/build.mjs` runs it first (`npm run build`, `check`, `test:browser`), `npm test` too (pretest). The assembled files are **not committed** (gitignored).
 - Modules share one scope, so top-level names stay unique across modules; a new module must be listed in its `index.js`.
 - Translations: one file per language in `src/<stem>/i18n/<lang>.js` (`export default { … };`), gathered by the table file next to them and rebuilt into a single object literal at build for `scripts/i18n-split.mjs`.
+- The release adds a `.gz` next to each JavaScript file: Home Assistant serves it in the file's place. Replacing a file of an
+  installed release by hand means removing its `.gz` too.
 
 ## Translations
 - English is the source. Keep every language in sync when a user-facing string changes.

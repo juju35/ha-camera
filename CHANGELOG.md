@@ -9,6 +9,7 @@
 - **Reolink** in any language: the HD and SD streams, the two lenses and the snapshot cameras are told by their translation keys, no longer by the English words of their entity ids.
 
 ### Performance
+- The card and the panel open faster the first time after an update, away from home above all: Home Assistant now sends the files of the integration compressed, 190 KB instead of 710 KB
 - Dual lens cameras: the cameras of the home are read once, no longer at every state change.
 - Optical zoom: the bounds of the slider are written only when they change, no longer at every state change.
 
