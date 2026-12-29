@@ -455,3 +455,48 @@ def test_streams_of_one_device_with_equal_ranks_or_shared_keys():
         "camera.gate_main": "camera.gate_sub",
         "camera.yard_main": "camera.yard_sub",
     }
+
+
+async def test_reolink_ptz_guard_button_discovered_including_localized_id(hass):
+    entry = MockConfigEntry(domain="reolink")
+    entry.add_to_hass(hass)
+    device = dr.async_get(hass).async_get_or_create(
+        config_entry_id=entry.entry_id, identifiers={("reolink", "gate")}, name="Gate"
+    )
+    reg = er.async_get(hass)
+    cam_ent = reg.async_get_or_create(
+        "camera", "reolink", "gate_net", config_entry=entry, device_id=device.id, translation_key="main"
+    )
+    hass.states.async_set(cam_ent.entity_id, "idle", {"supported_features": 2})
+    for object_id, key in (
+        ("gate_ptz_gauche", "ptz_left"),
+        ("gate_arret_ptz", "ptz_stop"),
+        ("gate_retour_veille", "guard_go_to"),
+    ):
+        ent = reg.async_get_or_create(
+            "button",
+            "reolink",
+            object_id,
+            config_entry=entry,
+            device_id=device.id,
+            suggested_object_id=object_id,
+            translation_key=key,
+        )
+        hass.states.async_set(ent.entity_id, "unknown")
+    patrol = reg.async_get_or_create(
+        "switch",
+        "reolink",
+        "gate_patrouille_ptz",
+        config_entry=entry,
+        device_id=device.id,
+        suggested_object_id="gate_patrouille_ptz",
+        translation_key="ptz_patrol",
+    )
+    hass.states.async_set(patrol.entity_id, "off")
+    (cam,) = discover(hass)
+    assert cam["ptz"] == {
+        "left": "button.gate_ptz_gauche",
+        "stop": "button.gate_arret_ptz",
+        "guard": "button.gate_retour_veille",
+        "patrol": "switch.gate_patrouille_ptz",
+    }

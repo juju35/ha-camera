@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { loadCard } from "./load.mjs";
 
-const { hcStreamRank, hcCamera, hcHidden, hcSoundKind, hcLightKind, hcPairLenses } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden", "hcSoundKind", "hcLightKind", "hcPairLenses"]);
+const { hcStreamRank, hcCamera, hcHidden, hcSoundKind, hcLightKind, hcPairLenses, hcDetect, hcDetectKind, hcDetectTypes, hcDetectSub, hcDayNight, hcFloodlightMode, hcPreSiren, hcWifiSignal, hcAutoReply, hcDoorbellChime, hcReply, hcBattery, hcBatteryState, hcManualRecord, hcSleep } = loadCard("home-camera-card.js", ["hcStreamRank", "hcCamera", "hcHidden", "hcSoundKind", "hcLightKind", "hcPairLenses", "hcDetect", "hcDetectKind", "hcDetectTypes", "hcDetectSub", "hcDayNight", "hcFloodlightMode", "hcPreSiren", "hcWifiSignal", "hcAutoReply", "hcDoorbellChime", "hcReply", "hcBattery", "hcBatteryState", "hcManualRecord", "hcSleep"]);
 const plain = (v) => JSON.parse(JSON.stringify(v));
 
 test("stream cameras ranked from their entity id, as the server's discovery does", () => {
@@ -299,4 +299,134 @@ test("a translation key that names no stream, or a snapshot's, shared on the dev
     states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "idle", attributes: {} }])),
   };
   assert.equal(hcCamera(hass, "camera.salon_net", 0).sd, "camera.salon_fluide");
+});
+
+test("Reolink Lot 3-4: guard, patrol, AI and multi-zone detections, visitor, quick reply, battery, charging, manual record and sleep", () => {
+  const reg = {
+    "camera.gate": { translation_key: "main" },
+    "button.gate_ptz_left": { translation_key: "ptz_left" },
+    "button.gate_ptz_stop": { translation_key: "ptz_stop" },
+    "button.gate_guard_go_to": { translation_key: "guard_go_to" },
+    "switch.gate_ptz_patrol": { translation_key: "ptz_patrol" },
+    "switch.gate_manual_record": { translation_key: "manual_record" },
+    "binary_sensor.gate_visitor": { translation_key: "visitor" },
+    "binary_sensor.gate_motion": { translation_key: "motion" },
+    "binary_sensor.gate_person": { translation_key: "person" },
+    "binary_sensor.gate_intrusion_person": { translation_key: "intrusion_person" },
+    "binary_sensor.gate_intrusion_person_2": { translation_key: "intrusion_person_2" },
+    "binary_sensor.gate_crossline_vehicle": { translation_key: "crossline_vehicle" },
+    "binary_sensor.gate_crossline_vehicle_3": { translation_key: "crossline_vehicle_3" },
+    "binary_sensor.gate_linger_person": { translation_key: "linger_person" },
+    "binary_sensor.gate_linger_dog_cat_1": { translation_key: "linger_dog_cat_1" },
+    "binary_sensor.gate_taken_item": { translation_key: "taken_item" },
+    "binary_sensor.gate_face": { translation_key: "face" },
+    "binary_sensor.gate_package": { translation_key: "package" },
+    "binary_sensor.gate_vehicle": { translation_key: "vehicle" },
+    "binary_sensor.gate_pet": { translation_key: "pet" },
+    "binary_sensor.gate_animal": { translation_key: "animal" },
+    "select.gate_play_quick_reply_message": { translation_key: "play_quick_reply_message" },
+    "sensor.gate_battery": { translation_key: "battery" },
+    "sensor.gate_battery_state": { translation_key: "battery_state" },
+    "binary_sensor.gate_sleep": { translation_key: "sleep" },
+  };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, e]) => [id, { entity_id: id, device_id: "g", platform: "reolink", ...e }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: id === "sensor.gate_battery" ? "15" : id === "sensor.gate_battery_state" ? "charging" : "off", attributes: id === "sensor.gate_battery" ? { device_class: "battery" } : id.startsWith("binary_sensor.") ? { device_class: "motion" } : {} }])),
+  };
+  const cam = hcCamera(hass, "camera.gate", 0);
+  assert.deepEqual(plain(cam.ptz), { left: "button.gate_ptz_left", stop: "button.gate_ptz_stop", guard: "button.gate_guard_go_to", patrol: "switch.gate_ptz_patrol" });
+  assert.deepEqual(plain(cam.motion), ["binary_sensor.gate_motion", "binary_sensor.gate_person"]);
+  assert.deepEqual(
+    plain(hcDetect(hass, {}, "camera.gate")),
+    [
+      "binary_sensor.gate_visitor",
+      "binary_sensor.gate_intrusion_person",
+      "binary_sensor.gate_intrusion_person_2",
+      "binary_sensor.gate_crossline_vehicle",
+      "binary_sensor.gate_crossline_vehicle_3",
+      "binary_sensor.gate_linger_person",
+      "binary_sensor.gate_linger_dog_cat_1",
+      "binary_sensor.gate_taken_item",
+      "binary_sensor.gate_face",
+      "binary_sensor.gate_person",
+      "binary_sensor.gate_package",
+      "binary_sensor.gate_vehicle",
+      "binary_sensor.gate_pet",
+      "binary_sensor.gate_animal",
+    ],
+  );
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_visitor"), "visitor");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_intrusion_person"), "intrusion");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_intrusion_person_2"), "intrusion");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_crossline_vehicle"), "crossline");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_crossline_vehicle_3"), "crossline");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_linger_person"), "linger");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_linger_dog_cat_1"), "linger");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_taken_item"), "taken_item");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_face"), "face");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_package"), "package");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_pet"), "pet");
+  assert.equal(hcDetectKind(hass, "binary_sensor.gate_animal"), "animal");
+  assert.equal(hcReply(hass, {}, "camera.gate"), "select.gate_play_quick_reply_message");
+  assert.equal(hcReply(hass, { reply: false }, "camera.gate"), null);
+  assert.equal(hcBattery(hass, {}, "camera.gate"), "sensor.gate_battery");
+  assert.equal(hcBattery(hass, { battery: false }, "camera.gate"), null);
+  assert.equal(hcBatteryState(hass, {}, "camera.gate"), "sensor.gate_battery_state");
+  assert.equal(hcBatteryState(hass, { battery_state: false }, "camera.gate"), null);
+  assert.equal(hcManualRecord(hass, {}, "camera.gate"), "switch.gate_manual_record");
+  assert.equal(hcManualRecord(hass, { manual_record: false }, "camera.gate"), null);
+  assert.equal(hcSleep(hass, {}, "camera.gate"), "binary_sensor.gate_sleep");
+  assert.equal(hcSleep(hass, { sleep: false }, "camera.gate"), null);
+  assert.equal(cam.reply, "select.gate_play_quick_reply_message");
+  assert.equal(cam.battery, "sensor.gate_battery");
+  assert.equal(cam.batteryState, "sensor.gate_battery_state");
+  assert.equal(cam.mrec, "switch.gate_manual_record");
+  assert.equal(cam.sleep, "binary_sensor.gate_sleep");
+  assert.equal(hcCamera(reolink(), "camera.garden_clear", 0).ptz.guard, undefined);
+});
+
+test("Reolink Lot 5-6: day/night, floodlight mode, AI sub-types, pre-siren, weak Wi-Fi, auto quick reply and doorbell chime", () => {
+  const reg = {
+    "camera.yard": { translation_key: "main" },
+    "select.yard_day_night_mode": { translation_key: "day_night_mode" },
+    "select.yard_floodlight_mode": { translation_key: "floodlight_mode" },
+    "select.yard_auto_quick_reply_message": { translation_key: "auto_quick_reply_message" },
+    "switch.yard_doorbell_button_sound": { translation_key: "doorbell_button_sound" },
+    "button.yard_pre_siren": { translation_key: "pre_siren" },
+    "sensor.yard_wifi_signal": { translation_key: "wifi_signal" },
+    "sensor.yard_animal_type": { translation_key: "animal_type" },
+    "sensor.yard_vehicle_type": { translation_key: "vehicle_type" },
+  };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, e]) => [id, { entity_id: id, device_id: "y", platform: "reolink", ...e }])),
+    states: {
+      "sensor.yard_animal_type": { state: "dog", attributes: {} },
+      "sensor.yard_vehicle_type": { state: "motorcycle", attributes: {} },
+      "sensor.yard_wifi_signal": { state: "-85", attributes: { unit_of_measurement: "dBm" } },
+    },
+  };
+  const cam = hcCamera(hass, "camera.yard", 0);
+  assert.equal(hcDayNight(hass, {}, "camera.yard"), "select.yard_day_night_mode");
+  assert.equal(hcDayNight(hass, { day_night: false }, "camera.yard"), null);
+  assert.equal(hcFloodlightMode(hass, {}, "camera.yard"), "select.yard_floodlight_mode");
+  assert.equal(hcFloodlightMode(hass, { floodlight_mode: false }, "camera.yard"), null);
+  assert.equal(hcPreSiren(hass, {}, "camera.yard"), "button.yard_pre_siren");
+  assert.equal(hcPreSiren(hass, { pre_siren: false }, "camera.yard"), null);
+  assert.equal(hcWifiSignal(hass, {}, "camera.yard"), "sensor.yard_wifi_signal");
+  assert.equal(hcWifiSignal(hass, { wifi_signal: false }, "camera.yard"), null);
+  assert.equal(hcAutoReply(hass, {}, "camera.yard"), "select.yard_auto_quick_reply_message");
+  assert.equal(hcAutoReply(hass, { auto_reply: false }, "camera.yard"), null);
+  assert.equal(hcDoorbellChime(hass, {}, "camera.yard"), "switch.yard_doorbell_button_sound");
+  assert.equal(hcDoorbellChime(hass, { chime: false }, "camera.yard"), null);
+  assert.deepEqual(plain(hcDetectTypes(hass, {}, "camera.yard")), { animal: "sensor.yard_animal_type", vehicle: "sensor.yard_vehicle_type" });
+  assert.deepEqual(plain(hcDetectSub(hass, cam.detectTypes, "pet")), { key: "dog", text: "dog", icon: "mdi:dog" });
+  assert.deepEqual(plain(hcDetectSub(hass, cam.detectTypes, "vehicle")), { key: "motorcycle", text: "motorcycle", icon: "mdi:motorbike" });
+  hass.states["sensor.yard_animal_type"].state = "unknown";
+  assert.equal(hcDetectSub(hass, cam.detectTypes, "animal"), null);
+  assert.equal(cam.dayNight, "select.yard_day_night_mode");
+  assert.equal(cam.floodlightMode, "select.yard_floodlight_mode");
+  assert.equal(cam.preSiren, "button.yard_pre_siren");
+  assert.equal(cam.wifiSignal, "sensor.yard_wifi_signal");
+  assert.equal(cam.autoReply, "select.yard_auto_quick_reply_message");
+  assert.equal(cam.chime, "switch.yard_doorbell_button_sound");
 });
