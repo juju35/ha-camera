@@ -2963,3 +2963,51 @@ test("recordings_admin_only: the recordings under the card for an administrator,
   });
   assert.deepEqual(r, [true, true, true, false]);
 });
+
+test("Reolink recordings: storage pill and trigger chip filtering", async () => {
+  const r = await page.evaluate(async () => {
+    const rec = document.createElement("hc-recordings");
+    rec.setup({
+      sources: [{ key: "door", title: "Door", path: "media-source://reolink/RES|e1|0|sub", storage: "sensor.door_sd_storage" }],
+      options: { autoplay: false },
+      lang: "en",
+      t: (k) => k,
+    });
+    document.body.appendChild(rec);
+    rec.hass = {
+      states: {
+        "sensor.door_sd_storage": { entity_id: "sensor.door_sd_storage", state: "78", attributes: { friendly_name: "SD card", unit_of_measurement: "%" } },
+      },
+      callWS: async (msg) => {
+        if (msg.type === "frontend/get_user_data") return { value: [] };
+        if (msg.type === "media_source/browse_media") {
+          if (msg.media_content_id === "media-source://reolink/RES|e1|0|sub") {
+            return { children: [{ media_content_id: "media-source://reolink/DAY|e1|0|sub|2026|12|23", title: "2026-12-23", can_expand: true, media_class: "directory" }] };
+          }
+          if (msg.media_content_id === "media-source://reolink/DAY|e1|0|sub|2026|12|23") {
+            return {
+              children: [
+                { media_content_id: "media-source://reolink/FILE|e1|0|sub|a.mp4|1|2", title: "10:00:00 0:00:15 Person Motion", can_play: true, media_content_type: "video/mp4" },
+                { media_content_id: "media-source://reolink/FILE|e1|0|sub|b.mp4|1|2", title: "11:00:00 0:00:20 Vehicle Motion", can_play: true, media_content_type: "video/mp4" },
+              ],
+            };
+          }
+          return { children: [] };
+        }
+        return {};
+      },
+    };
+    await new Promise((d) => setTimeout(d, 50));
+    const stor = rec.shadowRoot.querySelector(".stor");
+    const chips = [...rec.shadowRoot.querySelectorAll('.bar [data-act="trig"]')].map((b) => b.dataset.trig);
+    rec.shadowRoot.querySelector('.bar [data-act="trig"][data-trig="person"]')?.click();
+    await new Promise((d) => setTimeout(d, 10));
+    const filtered = rec.shadowRoot.querySelectorAll(".strip .clip").length;
+    rec.remove();
+    return { storText: stor?.textContent, storTitle: stor?.title, chips, filtered };
+  });
+  assert.equal(r.storText, "78%");
+  assert.equal(r.storTitle, "SD card: 78%");
+  assert.deepEqual(r.chips, ["", "person", "vehicle"]);
+  assert.equal(r.filtered, 1);
+});
