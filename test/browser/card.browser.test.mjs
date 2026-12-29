@@ -2603,6 +2603,11 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
     window.dispatchEvent(new PointerEvent("pointerup"));
     await new Promise((done) => setTimeout(done, 5));
     out.back = at("7");
+    // Home Assistant sends every state of the home: the slider's bounds are not written again
+    const written = new MutationObserver(() => {});
+    written.observe(input, { attributes: true, attributeFilter: ["min", "max", "step"] });
+    at("7");
+    out.written = written.takeRecords().length;
     n.classList.add("clip");
     out.clip = shown(n.querySelector(".lens"));
     n.classList.remove("clip");
@@ -2619,6 +2624,7 @@ test("optical zoom: − and + with the pad, a slider when the camera tells its z
   });
   assert.equal(r.before, false);
   assert.equal(r.none, 0);
+  assert.equal(r.written, 0);
   assert.equal(r.after, true);
   assert.equal(r.name, false);
   assert.equal(r.slider, false);

@@ -10,6 +10,7 @@
 
 ### Performance
 - Dual lens cameras: the cameras of the home are read once, no longer at every state change.
+- Optical zoom: the bounds of the slider are written only when they change, no longer at every state change.
 
 ## 4.34.2 - 2026-12-27
 
