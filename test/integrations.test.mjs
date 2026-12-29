@@ -200,7 +200,7 @@ test("lenses of one device told apart by their ids: each with its own SD stream"
   assert.deepEqual(plain(cam.lenses.map((c) => c.camera)), ["camera.gate_clear_lens_0", "camera.gate_clear_lens_1"]);
 });
 
-test("Reolink FR (E1 Zoom): streams, auto_tracking, cry, push_notifications and controls found by translation key", () => {
+test("Reolink FR (E1 Zoom): streams, auto_tracking, cry and controls found by translation key", () => {
   const reg = {
     "camera.salon_net": "main",
     "camera.salon_fluide": "sub",
@@ -228,7 +228,9 @@ test("Reolink FR (E1 Zoom): streams, auto_tracking, cry, push_notifications and 
   assert.equal(cam.track, "switch.salon_suivi_automatique");
   assert.deepEqual(plain(cam.sound), ["binary_sensor.salon_pleurs_de_bebe"]);
   assert.equal(hcSoundKind(hass, "binary_sensor.salon_pleurs_de_bebe"), "baby_cry");
-  assert.equal(cam.notify, "switch.salon_notifications_push");
+  // The switch of the Reolink app's own alerts: a bell only when `notify` names it
+  assert.equal(cam.notify, null);
+  assert.equal(hcCamera(hass, { camera: "camera.salon_net", notify: "switch.salon_notifications_push" }, 0).notify, "switch.salon_notifications_push");
   assert.equal(cam.privacy, "switch.salon_mode_prive");
   assert.deepEqual(plain(cam.lens), { level: "number.salon_zoom" });
   assert.equal(cam.siren, "siren.salon_sirene");
@@ -240,8 +242,6 @@ test("Reolink FR (E1 Zoom): streams, auto_tracking, cry, push_notifications and 
     down: "button.salon_ptz_bas",
     stop: "button.salon_arret_ptz",
   });
-  // notify: false opts out of auto-discovery
-  assert.equal(hcCamera(hass, { camera: "camera.salon_net", notify: false }, 0).notify, null);
   // entity_id containing _ext without translation_key is not ranked as balanced
   assert.equal(hcStreamRank("camera.jardin_ext"), null);
   assert.equal(hcStreamRank("camera.salon_equilibre", "ext"), 2);
@@ -275,9 +275,19 @@ test("Reolink FR (TrackFlex): dual-lens paired by translation key with per-lens 
   assert.equal(paired.light, "light.jardin_projecteur");
   assert.equal(paired.siren, "siren.jardin_sirene");
   assert.equal(paired.track, "switch.jardin_suivi_automatique");
-  assert.equal(paired.notify, "switch.jardin_notifications_push");
+  assert.equal(paired.notify, null);
   // Only one lens listed: the second lens is still discovered at the matching stream rank
   const [autoPaired] = hcPairLenses(hass, [l0]);
   assert.deepEqual(plain(autoPaired.lenses.map((c) => c.camera)), ["camera.jardin_net", "camera.jardin_net_2"]);
   assert.equal(autoPaired.lenses[1].sd, "camera.jardin_fluide_2");
+});
+
+test("two cameras of one device with the same translation keys: each keeps its own SD stream", () => {
+  const reg = { "camera.gate_main": "main", "camera.gate_sub": "sub", "camera.yard_main": "main", "camera.yard_sub": "sub" };
+  const hass = {
+    entities: Object.fromEntries(Object.entries(reg).map(([id, translation_key]) => [id, { entity_id: id, device_id: "nvr", translation_key }])),
+    states: Object.fromEntries(Object.keys(reg).map((id) => [id, { state: "idle", attributes: {} }])),
+  };
+  assert.equal(hcCamera(hass, "camera.gate_main", 0).sd, "camera.gate_sub");
+  assert.equal(hcCamera(hass, "camera.yard_main", 0).sd, "camera.yard_sub");
 });

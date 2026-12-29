@@ -1,5 +1,16 @@
 # Changelog
 
+## 4.35.0 - 2026-12-29
+
+### Features
+- **Reolink**: the auto tracking switch gets its button on the image, and the baby crying detection its mark and the header's alert, as with Tapo Cameras. `track: false` and `sound: false` leave them out.
+
+### Fixes
+- **Reolink** in any language: the HD and SD streams, the two lenses and the snapshot cameras are told by their translation keys, no longer by the English words of their entity ids.
+
+### Performance
+- Dual lens cameras: the cameras of the home are read once, no longer at every state change.
+
 ## 4.34.2 - 2026-12-27
 
 ### Fixes
