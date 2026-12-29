@@ -53,6 +53,7 @@ export const HC_REC_STYLE = `
   .day i.ai, .day i.sel { opacity: 1; }
   .day i.sel { background: var(--a); }
   .day b { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--warning-color, #ffa600); pointer-events: none; }
+  .scrub { position: absolute; top: 50%; transform: translate(-50%, -50%); padding: 2px 7px; border-radius: 999px; font-size: 11px; font-weight: 500; font-variant-numeric: tabular-nums; color: #fff; background: rgba(14,16,20,.72); backdrop-filter: blur(8px); pointer-events: none; white-space: nowrap; z-index: 2; }
   .hours { display: flex; justify-content: space-between; font-size: 11px; color: var(--secondary-text-color); margin: 3px 0 10px; font-variant-numeric: tabular-nums; }
   .strip { display: flex; gap: 8px; overflow-x: auto; padding: 2px 2px 8px; scrollbar-width: thin; overscroll-behavior-x: contain; }
   .clip { flex: none; width: 112px; border-radius: 9px; overflow: hidden; background: var(--secondary-background-color, rgba(127,127,127,.12)); }
@@ -91,7 +92,11 @@ export class HcRecordingsBase extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: 'open' });
+    this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
+    this.shadowRoot.addEventListener('keydown', (ev) => this._key(ev));
     this._urls = new Map();
+    this._sources = [];
+    this._speed = 1;
   }
 
   connectedCallback() {
@@ -198,15 +203,37 @@ export class HcRecordingsBase extends HTMLElement {
     const options = days.map((d) => `<option value="${d}"${d === day ? ' selected' : ''}>${hcEsc(this._dayName(d))}</option>`).join('');
     return `${step(1, 'mdi:chevron-left', 'rec_prev_day')}<select aria-label="${t('rec_day')}">${options}</select>${step(-1, 'mdi:chevron-right', 'rec_next_day')}`;
   }
+
+  _bindScrub(host, trackEl) {
+    if (!host) return;
+    const getTrack = typeof trackEl === 'function' ? trackEl : () => trackEl || host;
+    host.addEventListener('pointermove', (ev) => {
+      const tip = host.querySelector('.scrub');
+      const track = getTrack();
+      if (!tip || !track) return;
+      const r = track.getBoundingClientRect();
+      if (!r.width || ev.clientX < r.left || ev.clientX > r.right) {
+        if (!tip.hidden) tip.hidden = true;
+        return;
+      }
+      const frac = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width));
+      const txt = this._clock(frac * HC_REC_DAY);
+      if (tip.textContent !== txt) tip.textContent = txt;
+      const hr = host.getBoundingClientRect();
+      tip.style.left = `${(ev.clientX - hr.left).toFixed(1)}px`;
+      if (tip.hidden) tip.hidden = false;
+    });
+    host.addEventListener('pointerleave', () => {
+      const tip = host.querySelector('.scrub');
+      if (tip && !tip.hidden) tip.hidden = true;
+    });
+  }
 }
 
 export class HcRecordings extends HcRecordingsBase {
   constructor() {
     super();
-    this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-    this._sources = [];
     this._options = {};
-    this._speed = 1;
     this._zoom = { k: 1, x: 0, y: 0 };
     this._favs = [];
     this._trig = '';
@@ -578,7 +605,16 @@ export class HcRecordings extends HcRecordingsBase {
     };
     v.onwaiting = v.onloadstart = () => this._setBusy(true);
     v.onplaying = v.oncanplay = () => this._setBusy(false);
-    v.onplay = v.onpause = v.onended = v.onvolumechange = v.ontimeupdate = () => this._drawPlayer();
+    v.onplay = v.onpause = v.onvolumechange = v.ontimeupdate = () => this._drawPlayer();
+    v.onended = () => {
+      this._drawPlayer();
+      if (!this._clip || this._favsOn) return;
+      const list = this._list();
+      const idx = list.findIndex((x) => x.id === this._clip.id);
+      const next = idx >= 0 ? list[idx + 1] : null;
+      const end = this._clip.end ?? (Number.isFinite(v.duration) ? this._clip.start + v.duration : null);
+      if (next && end !== null && next.start - end <= 5 && next.day === this._clip.day) this._show(next, 0, true);
+    };
     v.onerror = () => {
       if (!this._loaded()) return;
       // Its address may have run out: a new one is asked for with the next try
@@ -594,9 +630,9 @@ export class HcRecordings extends HcRecordingsBase {
     const t = (k) => hcEsc(this._t(k));
     const btn = (act, icon, key, extra = '') => `<button data-act="${act}" title="${t(key)}" aria-label="${t(key)}"${extra}><ha-icon icon="${icon}"></ha-icon></button>`;
     this.shadowRoot.innerHTML = `<style>${HC_REC_STYLE}</style><div class="bar"></div>
-      <div class="stage"><div class="screen"><video playsinline preload="metadata"></video><div class="when"></div><div class="hint"></div><button class="big" data-act="play" title="${t('rec_play')}" aria-label="${t('rec_play')}"><ha-icon icon="mdi:play"></ha-icon></button></div>
+      <div class="stage" tabindex="0"><div class="screen"><video playsinline preload="metadata"></video><div class="when"></div><div class="hint"></div><button class="big" data-act="play" title="${t('rec_play')}" aria-label="${t('rec_play')}"><ha-icon icon="mdi:play"></ha-icon></button></div>
       <div class="seek"><span class="pos"></span><input type="range" min="0" max="1" step="0.1" value="0" aria-label="${t('rec_position')}"><span class="len"></span></div>
-      <div class="ctl">${btn('play', 'mdi:play', 'rec_play')}${btn('sound', 'mdi:volume-high', 'rec_sound')}<button data-act="speed" title="${t('rec_speed')}"></button><button data-act="recq" hidden></button><button data-act="zoom" title="${t('rec_zoom')}"></button><span class="gap"></span>
+      <div class="ctl">${btn('prev', 'mdi:skip-previous', 'rec_prev')}${btn('play', 'mdi:play', 'rec_play')}${btn('next', 'mdi:skip-next', 'rec_next')}${btn('sound', 'mdi:volume-high', 'rec_sound')}<button data-act="speed" title="${t('rec_speed')}"></button><button data-act="recq" hidden></button><button data-act="zoom" title="${t('rec_zoom')}"></button><span class="gap"></span>
       ${btn('fav', 'mdi:star-outline', 'rec_fav')}${btn('shot', 'mdi:camera-outline', 'rec_picture')}<a class="dl" title="${t('rec_download')}" aria-label="${t('rec_download')}"><ha-icon icon="mdi:download"></ha-icon></a>${btn('full', 'mdi:fullscreen', 'rec_fullscreen')}<button data-act="live" title="${t('rec_live')}" aria-label="${t('rec_live')}"><ha-icon icon="mdi:cctv"></ha-icon><span class="lbl">${t('rec_live')}</span></button></div></div>
       <div class="day" role="presentation"></div><div class="hours"></div><div class="strip"></div>`;
     this._video = this._q('video');
@@ -609,6 +645,7 @@ export class HcRecordings extends HcRecordingsBase {
       else this._show(this._clip, Number(seek.value));
     };
     this._bindPan(this._q('.screen'));
+    this._bindScrub(this._q('.day'));
   }
 
   _setBusy(on) {
@@ -679,7 +716,7 @@ export class HcRecordings extends HcRecordingsBase {
     this._q('.hours').hidden = !ribbon;
     if (ribbon) {
       const pct = (s) => ((s / HC_REC_DAY) * 100).toFixed(3);
-      this._set('.day', `${list.map((c) => `<i class="${[c.id === this._clip?.id ? 'sel' : '', c.triggers?.length ? 'ai' : ''].filter(Boolean).join(' ')}" style="left:${pct(c.start)}%;width:${pct(Math.min(HC_REC_DAY, c.end ?? c.start) - c.start)}%"></i>`).join('')}<b hidden></b>`);
+      this._set('.day', `${list.map((c) => `<i class="${[c.id === this._clip?.id ? 'sel' : '', c.triggers?.length ? 'ai' : ''].filter(Boolean).join(' ')}" style="left:${pct(c.start)}%;width:${pct(Math.min(HC_REC_DAY, c.end ?? c.start) - c.start)}%"></i>`).join('')}<b hidden></b><span class="scrub" hidden></span>`);
       this._set('.hours', this._hours());
     }
     const strip = none
@@ -792,6 +829,10 @@ export class HcRecordings extends HcRecordingsBase {
       qBtn.title = qLabel;
     }
     this._q('.dl').hidden = !loaded || !!this._hls;
+    const list = this._list();
+    const idx = list.findIndex((x) => x.id === c.id);
+    this._q('.ctl [data-act="prev"]').disabled = idx <= 0;
+    this._q('.ctl [data-act="next"]').disabled = idx < 0 || idx >= list.length - 1;
     const cursor = this._q('.day b');
     if (cursor) {
       cursor.hidden = c.day !== this._day;
@@ -836,6 +877,14 @@ export class HcRecordings extends HcRecordingsBase {
       case 'clip': {
         const clip = this._list().find((c) => c.id === el.dataset.id);
         if (clip) this._show(clip);
+        break;
+      }
+      case 'prev':
+      case 'next': {
+        const list = this._list();
+        const idx = list.findIndex((x) => x.id === this._clip?.id);
+        const to = list[idx + (el.dataset.act === 'next' ? 1 : -1)];
+        if (to) this._show(to);
         break;
       }
       case 'trig': {
@@ -894,6 +943,25 @@ export class HcRecordings extends HcRecordingsBase {
         break;
       default:
     }
+  }
+
+  _key(ev) {
+    const target = ev.composedPath()[0];
+    const tag = target?.localName || '';
+    if (/^(select|input|textarea)$/.test(tag) || !this._clip) return;
+    if (ev.key === ' ' && !/^(button|a)$/.test(tag)) this._click({ composedPath: () => [{ dataset: { act: 'play' } }] });
+    else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
+      const v = this._video;
+      const loaded = !!v?.getAttribute('src');
+      const delta = ev.key === 'ArrowLeft' ? -10 : 10;
+      const cur = loaded ? v.currentTime || 0 : this._from || 0;
+      const next = Math.max(0, Math.min(this._length() || Infinity, cur + delta));
+      if (loaded) v.currentTime = next;
+      else this._show(this._clip, next);
+    } else if (ev.key === 'm' || ev.key === 'M') this._click({ composedPath: () => [{ dataset: { act: 'sound' } }] });
+    else if (ev.key === 'f' || ev.key === 'F') this._full();
+    else return;
+    ev.preventDefault();
   }
 }
 if (!customElements.get('hc-recordings')) customElements.define('hc-recordings', HcRecordings);

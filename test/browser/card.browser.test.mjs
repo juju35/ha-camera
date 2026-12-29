@@ -3423,3 +3423,170 @@ test("Reolink Lot 6: fullscreen auto-reply and chime toggle with zero DOM mutati
     ["switch", "toggle", "switch.door_doorbell_button_sound", null],
   ]);
 });
+
+test("floodlight icon reflects color temperature and brightness, marks busy on click, and clears on state change", async () => {
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.yard"] });
+    document.body.appendChild(el);
+    const entities = {
+      "camera.yard": { entity_id: "camera.yard", device_id: "y", translation_key: null },
+      "light.yard_floodlight": { entity_id: "light.yard_floodlight", device_id: "y", translation_key: "floodlight" },
+    };
+    const make = (state, attrs = {}) => ({
+      states: {
+        "camera.yard": st("camera.yard", "idle"),
+        "light.yard_floodlight": { entity_id: "light.yard_floodlight", state, attributes: attrs },
+      },
+      entities,
+      language: "en",
+      callService: () => Promise.resolve(),
+    });
+    el.hass = make("on", { color_temp_kelvin: 5500, brightness: 128 });
+    await frames();
+    const btn = el.shadowRoot.querySelector('.btn.light[data-entity="light.yard_floodlight"]');
+    const icon = btn.querySelector("ha-icon");
+    const cool = { color: icon.style.color, opacity: icon.style.opacity };
+    let mutations = 0;
+    const mo = new MutationObserver((list) => {
+      mutations += list.length;
+    });
+    mo.observe(el.shadowRoot, { subtree: true, childList: true, attributes: true, characterData: true });
+    for (let i = 0; i < 10; i++) {
+      const s = make("on", { color_temp_kelvin: 5500, brightness: 128 });
+      s.states["sensor.power"] = { entity_id: "sensor.power", state: String(i), attributes: {} };
+      el.hass = s;
+      await frames();
+    }
+    mo.disconnect();
+    el.hass = make("on", { color_temp_kelvin: 3000, brightness: 255 });
+    const warm = { color: icon.style.color, opacity: icon.style.opacity };
+    btn.click();
+    const busyOnClick = btn.classList.contains("busy");
+    el.hass = make("off");
+    return { cool, mutations, warm, busyOnClick, busyAfterChange: btn.classList.contains("busy"), cleared: icon.style.color === "" && icon.style.opacity === "" };
+  });
+  assert.deepEqual(r.cool, { color: "rgb(227, 242, 253)", opacity: "0.78" });
+  assert.equal(r.mutations, 0);
+  assert.deepEqual(r.warm, { color: "rgb(255, 213, 79)", opacity: "1" });
+  assert.equal(r.busyOnClick, true);
+  assert.equal(r.busyAfterChange, false);
+  assert.equal(r.cleared, true);
+});
+
+test("pseudo-fullscreen ArrowRight advances focus and fullscreen across three non-PTZ cameras", async () => {
+  const r = await page.evaluate(async () => {
+    const el = mount(["camera.a_hd_stream", "camera.b_hd_stream", "camera.c"]);
+    await frames();
+    const list = tiles();
+    el._setPseudo(list[0], true);
+    list[0].querySelector(".open").focus();
+    const pressRight = () => el.shadowRoot.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "ArrowRight", bubbles: true, composed: true }));
+    const step = () => ({
+      pseudo: tiles().filter((t) => t.classList.contains("pseudo")).map((t) => t.dataset.cam),
+      focused: el.shadowRoot.activeElement?.closest(".tile")?.dataset.cam,
+    });
+    pressRight();
+    const first = step();
+    pressRight();
+    const second = step();
+    el._setPseudo(list[2], false);
+    return { first, second };
+  });
+  assert.deepEqual(r.first, { pseudo: ["b_hd_stream"], focused: "b_hd_stream" });
+  assert.deepEqual(r.second, { pseudo: ["c"], focused: "c" });
+});
+
+test("hc-recordings: bounds disable prev/next nav and scrub tooltip follows pointer", async () => {
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const el = document.createElement("hc-recordings");
+    el.style.display = "block";
+    el.style.width = "600px";
+    el.setup({
+      sources: [{ key: "cam1", title: "Front", path: "/media/cam1" }],
+      options: { autoplay: false },
+      lang: "en",
+      t: (k) => k,
+    });
+    const tree = {
+      "/media/cam1": {
+        children: [{ can_expand: true, title: "2026-12-29", media_content_id: "/media/cam1/2026-12-29" }],
+      },
+      "/media/cam1/2026-12-29": {
+        children: [
+          { can_expand: false, can_play: true, title: "08-00-00_08-00-30.mp4", media_content_id: "/media/cam1/2026-12-29/c1.mp4", media_content_type: "video/mp4" },
+          { can_expand: false, can_play: true, title: "09-00-00_09-00-25.mp4", media_content_id: "/media/cam1/2026-12-29/c2.mp4", media_content_type: "video/mp4" },
+          { can_expand: false, can_play: true, title: "10-00-00_10-00-20.mp4", media_content_id: "/media/cam1/2026-12-29/c3.mp4", media_content_type: "video/mp4" },
+        ],
+      },
+    };
+    document.body.appendChild(el);
+    el.hass = {
+      callWS: async (msg) => {
+        if (msg.type === "frontend/get_user_data") return { value: [] };
+        if (msg.type === "media_source/browse_media") return tree[msg.media_content_id] || { children: [] };
+        if (msg.type === "media_source/resolve_media") return { url: "data:video/mp4;base64,", mime_type: "video/mp4" };
+        return {};
+      },
+    };
+    await new Promise((d) => setTimeout(d, 50));
+    const q = (s) => el.shadowRoot.querySelector(s);
+    const navState = () => ({
+      clip: el._clip?.id,
+      prev: q('[data-act="prev"]').disabled,
+      next: q('[data-act="next"]').disabled,
+    });
+    const initial = navState();
+    q('[data-act="prev"]').click();
+    q('[data-act="prev"]').click();
+    const atStart = navState();
+    q('[data-act="next"]').click();
+    const middle = navState();
+    const day = q(".day");
+    const box = day.getBoundingClientRect();
+    day.dispatchEvent(new PointerEvent("pointermove", { clientX: box.left + box.width * 0.5, clientY: box.top + 4, bubbles: true }));
+    const tipShown = { hidden: q(".scrub").hidden, text: q(".scrub").textContent };
+    day.dispatchEvent(new PointerEvent("pointerleave", { bubbles: true }));
+    const tipHidden = q(".scrub").hidden;
+    return { initial, atStart, middle, tipShown, tipHidden };
+  });
+  assert.deepEqual(r.initial, { clip: "/media/cam1/2026-12-29/c3.mp4", prev: false, next: true });
+  assert.deepEqual(r.atStart, { clip: "/media/cam1/2026-12-29/c1.mp4", prev: true, next: false });
+  assert.deepEqual(r.middle, { clip: "/media/cam1/2026-12-29/c2.mp4", prev: false, next: false });
+  assert.equal(r.tipShown.hidden, false);
+  assert.match(r.tipShown.text, /12:00/);
+  assert.equal(r.tipHidden, true);
+});
+
+test("featured tile keeps 16:9 height in a 2-column grid and spans 2x2 in a 3-column grid", async () => {
+  const r = await page.evaluate(async () => {
+    const measure = async (width, extra, ids) => {
+      document.body.replaceChildren();
+      const el = document.createElement("home-camera-card");
+      el.style.display = "block";
+      el.style.width = `${width}px`;
+      el.setConfig({
+        ...extra,
+        cameras: ids.map((camera, i) => (i === 0 ? { camera, featured: true } : camera)),
+      });
+      document.body.appendChild(el);
+      const states = Object.fromEntries(ids.map((id) => [id, st(id, "idle")]));
+      el.hass = { states, entities: {}, language: "en", callService() {} };
+      await frames();
+      const tiles = [...el.shadowRoot.querySelectorAll(".tile")];
+      const f = tiles[0].getBoundingClientRect();
+      const s = tiles[1].getBoundingClientRect();
+      return { fw: f.width, fh: f.height, sw: s.width, sh: s.height };
+    };
+    const twoCol = await measure(680, {}, ["camera.f1", "camera.f2", "camera.f3", "camera.f4"]);
+    const threeCol = await measure(960, { columns: 3 }, ["camera.f1", "camera.f2", "camera.f3", "camera.f4", "camera.f5"]);
+    return { twoCol, threeCol };
+  });
+  assert.ok(r.twoCol.fw >= 600, `2-col featured width ${r.twoCol.fw} should span full card width`);
+  assert.ok(r.twoCol.fh >= 300, `2-col featured height ${r.twoCol.fh} should keep 16:9 hero height`);
+  assert.ok(r.twoCol.fw > r.twoCol.sw * 1.8, "2-col featured should span 2 columns");
+  assert.ok(r.threeCol.fw > r.threeCol.sw * 1.8, "3-col featured should span 2 columns");
+  assert.ok(r.threeCol.fh > r.threeCol.sh * 1.8, "3-col featured should span 2 rows");
+});

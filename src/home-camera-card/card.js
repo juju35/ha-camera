@@ -1125,7 +1125,7 @@ export class HomeCameraCard extends HTMLElement {
           this._config.columns,
           this._config.aspect_ratio,
           cams.length,
-          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.lens, cam.motion, cam.sound, cam.big, cam.lensNames]),
+          visible.map((cam) => [cam.key, cam.camera, cam.sd, cam.sdStream, cam.quality, cam.player, cam.frigate, cam.down, cam.name, cam.ptz, cam.lens, cam.motion, cam.sound, cam.big, cam.lensNames, cam.featured]),
         ]);
     if (viewSig !== this._viewSig) {
       this._viewSig = viewSig;
@@ -1770,6 +1770,8 @@ export class HomeCameraCard extends HTMLElement {
     grid.style.gridTemplateColumns = cols
       ? `repeat(${cols}, minmax(0, 1fr))`
       : 'repeat(auto-fit, minmax(min(100%, 360px), 1fr))';
+    grid.classList.toggle('has-2cols', cols >= 2);
+    grid.classList.toggle('has-3cols', cols >= 3);
     this._grid = { el: grid, columns: grid.style.gridTemplateColumns };
     grid.style.setProperty('--hc-ratio', String(hcRatio(this._config.aspect_ratio)));
 
@@ -1903,6 +1905,30 @@ export class HomeCameraCard extends HTMLElement {
       this._renderKind(tile);
     });
     tile.addEventListener('load', () => this._renderKind(tile));
+    let sw = null;
+    const openEl = tile.querySelector('.open');
+    openEl.addEventListener('pointerdown', (ev) => {
+      if (!this._fullscreen(tile) || tile._zoom.k !== 1 || ev.button > 0) {
+        sw = null;
+        return;
+      }
+      sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+    });
+    openEl.addEventListener('pointerup', (ev) => {
+      if (!sw || ev.pointerId !== sw.id) return;
+      const dx = ev.clientX - sw.x;
+      const dy = ev.clientY - sw.y;
+      sw = null;
+      if (!this._fullscreen(tile) || tile._zoom.k !== 1) return;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) {
+        clearTimeout(tile._tap);
+        tile._tap = null;
+        this._stepFullscreen(tile, dx < 0 ? 1 : -1);
+      }
+    });
+    openEl.addEventListener('pointercancel', () => {
+      sw = null;
+    });
     return tile;
   }
 
@@ -1912,6 +1938,7 @@ export class HomeCameraCard extends HTMLElement {
     tile._hd = hd;
     this._pickStream(tile);
     tile.classList.toggle('no-name', this._bare.has('name'));
+    tile.classList.toggle('featured', !!cam.featured && !single);
     tile.dataset.cam = cam.key;
     tile.setAttribute('aria-label', cam.name);
     tile.querySelector('.open').title = cam.name;
@@ -3039,6 +3066,35 @@ export class HomeCameraCard extends HTMLElement {
         const wantIcon = on ? 'mdi:bell-ring-outline' : 'mdi:bell-off-outline';
         if (ic && ic.getAttribute('icon') !== wantIcon) ic.setAttribute('icon', wantIcon);
       }
+      if (action === 'light') {
+        const icon = b.querySelector('ha-icon');
+        if (icon) {
+          if (on) {
+            const attrs = this._hass?.states?.[b.dataset.entity]?.attributes || {};
+            const k = Number(attrs.color_temp_kelvin);
+            const color = Number.isFinite(k) && k >= 5000 ? '#e3f2fd' : Number.isFinite(k) && k >= 3800 ? '#fff8e1' : '#ffd54f';
+            const br = Number(attrs.brightness);
+            const opacity = Number.isFinite(br) && br > 0 ? (0.55 + (Math.min(255, br) / 255) * 0.45).toFixed(2) : '';
+            if (icon._lc !== color) {
+              icon._lc = color;
+              icon.style.color = color;
+            }
+            if (icon._lo !== opacity) {
+              icon._lo = opacity;
+              icon.style.opacity = opacity;
+            }
+          } else {
+            if (icon._lc) {
+              icon._lc = '';
+              icon.style.color = '';
+            }
+            if (icon._lo) {
+              icon._lo = '';
+              icon.style.opacity = '';
+            }
+          }
+        }
+      }
       // A siren whose state the camera does not report (unknown) can still be started
       const usable = action === 'siren' ? !['unavailable', undefined].includes(state) : this._usable(b.dataset.entity);
       if (b.classList.contains('dis') !== !usable) b.classList.toggle('dis', !usable);
@@ -3075,6 +3131,33 @@ export class HomeCameraCard extends HTMLElement {
       btn._busyFrom = undefined;
       btn.classList.remove('busy');
     }, 4000);
+  }
+
+  _stepFullscreen(tile, dir) {
+    const tiles = [...(this._tiles?.values() || [])].filter((t) => t.isConnected);
+    if (tiles.length < 2) return;
+    const idx = tiles.indexOf(tile);
+    if (idx < 0) return;
+    const next = tiles[(idx + dir + tiles.length) % tiles.length];
+    if (!next || next === tile) return;
+    if (tile.classList.contains('pseudo')) {
+      this._setPseudo(tile, false);
+      this._setPseudo(next, true);
+      next.querySelector('.open')?.focus({ preventScroll: true });
+    } else if (this._fullscreen(tile)) {
+      const exit = document.exitFullscreen || document.webkitExitFullscreen;
+      const req = next.requestFullscreen || next.webkitRequestFullscreen;
+      Promise.resolve(exit?.call(document))
+        .catch(() => {})
+        .then(() => {
+          const done = () => next.querySelector('.open')?.focus({ preventScroll: true });
+          if (req) Promise.resolve(req.call(next)).catch(() => this._setPseudo(next, true)).then(done);
+          else {
+            this._setPseudo(next, true);
+            done();
+          }
+        });
+    }
   }
 
   _frigateSource(cam, hd) {
@@ -3172,6 +3255,11 @@ export class HomeCameraCard extends HTMLElement {
     // the optical zoom's slider.
     if (ev.key?.startsWith('Arrow') && !path.some((n) => n.localName === 'select' || n.localName === 'input')) {
       const tile = path.find((n) => n.dataset?.cam);
+      if (tile && this._fullscreen(tile) && !tile._cam?.ptz && (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight')) {
+        ev.preventDefault();
+        this._stepFullscreen(tile, ev.key === 'ArrowRight' ? 1 : -1);
+        return;
+      }
       const shown = tile && (tile.classList.contains('ptz-open') || this._fullscreen(tile));
       const b = shown && tile.querySelector(`.move.${ev.key.slice(5).toLowerCase()}`);
       if (!b) return;
@@ -3320,6 +3408,9 @@ export class HomeCameraCard extends HTMLElement {
       ':host([wall]) .tile { border-radius: 12px; }' +
       ':host([wall]) :is(.tile.motion, .tile.sound) { outline: 2px solid var(--warning-color, #ffa600); outline-offset: -2px; }' +
       '.grid { display: grid; gap: 8px; }' +
+      '@media (min-width: 560px) { :host(:not([full])) .grid.has-2cols .tile.featured { grid-column: span 2; } :host(:not([full])) .grid.has-3cols:has(> :nth-child(3)) .tile.featured { grid-row: span 2; aspect-ratio: auto; min-height: 0; } }' +
+      '@media (min-width: 760px) { :host([wall]:not([full])) .grid .tile.featured { grid-column: span 2; } }' +
+      '@media (min-width: 1120px) { :host([wall]:not([full])) .grid:has(> :nth-child(3)) .tile.featured { grid-row: span 2; aspect-ratio: auto; min-height: 0; } }' +
       // Every camera at once on the whole screen
       '.btn.wallx { display: none; }' +
       ':host([full]) { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; box-sizing: border-box; overflow: hidden; z-index: 9999; background: #000;' +

@@ -451,3 +451,8 @@ test("Reolink Lot 5-6: day/night, floodlight mode, AI sub-types, pre-siren, weak
   assert.equal(cam.autoReply, "select.yard_auto_quick_reply_message");
   assert.equal(cam.chime, "switch.yard_doorbell_button_sound");
 });
+
+test("featured camera option is passed through by hcCamera", () => {
+  assert.equal(hcCamera(reolink(), { camera: "camera.garden_clear", featured: true }, 0).featured, true);
+  assert.equal(hcCamera(reolink(), "camera.garden_clear", 0).featured, false);
+});
