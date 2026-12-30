@@ -795,7 +795,7 @@ test("recordings of Tapo Cameras: played while they are copied (ha-tapo 1.8.0), 
       asked.push(url);
       return { ok: true, status: 200, text: async () => playlist };
     };
-    if (!customElements.get("ha-hls-player")) customElements.define("ha-hls-player", class extends HTMLElement {});
+    if (!customElements.get("ha-hls-player")) customElements.define("ha-hls-player", class extends HTMLElement { videoElement = document.createElement("video"); });
     const el = await open({ admin: false, card: { cameras: [{ camera: "camera.a", recordings: root }] } });
     el.hass = {
       ...el._hass,
