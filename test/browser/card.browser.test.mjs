@@ -3725,3 +3725,21 @@ test("hc-recordings: a shortcut of the browser is left alone; the storage follow
   });
   assert.deepEqual(r, { taken: [false, false, true], full: 1, storage: "41%", same: true });
 });
+
+test("Home Assistant's app for the Mac, where `:fullscreen` is an error: the card opens and its cameras play", async () => {
+  const r = await page.evaluate(async () => {
+    const real = Element.prototype.matches;
+    Element.prototype.matches = function (selector) {
+      if (selector === ":fullscreen") throw new SyntaxError("':fullscreen' is not a valid selector.");
+      return real.call(this, selector);
+    };
+    try {
+      mount(CAMS);
+      await new Promise((done) => setTimeout(done, 100));
+      return { tiles: tiles().length, watched: !!el._observer, playing: streams().every((s) => !!s.stateObj), full: el._wallFull() };
+    } finally {
+      Element.prototype.matches = real;
+    }
+  });
+  assert.deepEqual(r, { tiles: 3, watched: true, playing: true, full: false });
+});

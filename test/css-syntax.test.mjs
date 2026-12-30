@@ -77,3 +77,10 @@ test("every style sheet of the cards parses without error", () => {
   assert.ok(count > 0, "no style sheet found");
   assert.deepEqual(errors, []);
 });
+
+// A page of Home Assistant's app for the Mac knows no `:fullscreen`: the whole rule is lost, unless it is in an `:is()`
+test("no style is lost where `:fullscreen` is unknown", () => {
+  const code = readFileSync(new URL("../custom_components/home_camera/frontend/home-camera-card.js", import.meta.url), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.ok(!code.includes(":not(:fullscreen)"), "in a :not()");
+  assert.deepEqual(code.match(/[\w\])][^{};()\n]*,[^{};()\n]*:fullscreen[^{};()]*\{/g), null, "in a list with others");
+});

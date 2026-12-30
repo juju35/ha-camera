@@ -2499,7 +2499,13 @@ export class HomeCameraCard extends HTMLElement {
   _wallFull() {
     if (this._wallPseudo) return true;
     // The wall stays in fullscreen under a camera alone
-    return !!this.matches?.(':fullscreen') || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
+    let own = false;
+    try {
+      own = !!this.matches?.(':fullscreen');
+    } catch (_e) {
+      // Home Assistant's app for the Mac: its pages have no fullscreen, and the selector is an error there
+    }
+    return own || (this.getRootNode?.().webkitFullscreenElement ?? null) === this;
   }
 
   _setWallPseudo(on) {
@@ -3434,7 +3440,7 @@ export class HomeCameraCard extends HTMLElement {
       ':host([full]) .head { display: none; }' +
       ':host([full]) :is(.shell, .view) { display: block; height: 100%; margin: 0; padding: 0; }' +
       ':host([full]) .grid { height: 100%; gap: 6px; grid-auto-rows: minmax(0, 1fr); }' +
-      ':host([full]) .tile:not(:fullscreen):not(.pseudo) { aspect-ratio: auto; min-height: 0; }' +
+      ':host([full]) .tile:not(:is(:fullscreen)):not(.pseudo) { aspect-ratio: auto; min-height: 0; }' +
       ':host([full]) .btn.wallx { display: flex; position: fixed; z-index: 3; width: 40px; height: 40px; left: 50%; margin-left: -20px; top: max(14px, env(safe-area-inset-top)); }' +
       // A lone camera: the image bleeds to the card's sides and bottom (the card's corners round it), right
       // under the illustrated header's ground strip; no hairline ring on the card's edge.
@@ -3760,25 +3766,25 @@ export class HomeCameraCard extends HTMLElement {
       // Small tiles (a phone's two-column wall): smaller buttons closer to the edges, so the image stays visible.
       // Fullscreen keeps its own sizes (a phone in portrait is narrow too).
       '@container (max-width: 399px) or (max-height: 224px) {' +
-      ' .tile:not(:fullscreen):not(.pseudo) { --frs-b: 28px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) :is(.tools, .frs) { gap: 4px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .tools { top: 6px; right: 6px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) { --frs-b: 28px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) :is(.tools, .frs) { gap: 4px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .tools { top: 6px; right: 6px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo):not(.ptz-open) .btn.unzoom:not(.move) { top: 6px; left: 6px; font-size: 12px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo):not(.ptz-open) .frs { right: 6px; bottom: 6px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .label .kind { display: none; }' +
       // The recording and the patrol, off, wait for a larger tile: the name keeps its place
-      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }' +
       // Very small tiles: only the essentials (pan & tilt, sound, details); picture in picture, Frigate's page and the
       // switches that are off wait for fullscreen, a tap away. A switch that is on (the alarm sounding, the night
       // light lit) stays, so it can be seen and turned off.
       '@container (max-width: 279px) or (max-height: 157px) {' +
-      ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:fullscreen):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:is(:fullscreen)):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:is(:fullscreen)):not(.pseudo) .frs { display: none; }' +
+      ' .tile:not(:is(:fullscreen)):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); }' +
       ' .na { padding-bottom: 18px; } }' +
       // Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
       // in fullscreen, above the pad on a phone.
@@ -3808,7 +3814,7 @@ export class HomeCameraCard extends HTMLElement {
       '@container (max-height: 119px) { .tile.has-lens.ptz-open:has(.presetsel) .label { top: 8px; bottom: auto; height: 30px; padding: 0 8px; }' +
       ' .tile.has-lens.ptz-open:is(.motion, .sound) .presetsel { left: 44px; max-width: calc(100% - 96px); }' +
       ' .tile.has-lens.ptz-open.motion.sound .presetsel { left: 64px; max-width: calc(100% - 116px); } }' +
-      '@container (max-width: 199px) { .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:fullscreen):not(.pseudo) .lens input { display: none; } }' +
+      '@container (max-width: 199px) { .tile.has-ptz:not(:is(:fullscreen)):not(.pseudo) .lens { width: auto; } .tile.has-ptz:not(:is(:fullscreen)):not(.pseudo) .lens input { display: none; } }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lens { left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); width: 240px; max-width: none; height: 40px; transform: translateX(-50%); }' +
       ':is(.tile:fullscreen, .tile.pseudo) .lz { width: 44px; }' +
       ':is(.tile:fullscreen, .tile.pseudo).has-lens .label { max-width: calc(50% - 236px); }' +
