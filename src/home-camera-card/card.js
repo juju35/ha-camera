@@ -1029,7 +1029,10 @@ export class HomeCameraCard extends HTMLElement {
     const listed = new Set((this._config.cameras || []).map((raw) => (typeof raw === 'string' ? raw : raw?.camera || raw?.entity)));
     const make = (raw, i = 0) => {
       const cam = hcCamera(this._hass, raw, i, hcFrigateConf(this._config), listed);
-      for (const k of ['ptz', 'preset', 'light', 'track', 'siren']) if (this._bare?.has(k)) cam[k] = null;
+      for (const k of ['ptz', 'preset', 'light', 'track', 'siren', 'reply']) if (this._bare?.has(k)) cam[k] = null;
+      if (this._bare?.has('record')) cam.mrec = null;
+      if (this._bare?.has('patrol') && cam.ptz) delete cam.ptz.patrol;
+      if (this._bare?.has('settings')) cam.dayNight = cam.floodlightMode = cam.autoReply = cam.chime = null;
       if (this._bare?.has('ptz') || this._bare?.has('optical_zoom')) cam.lens = null;
       return cam;
     };
@@ -1873,7 +1876,7 @@ export class HomeCameraCard extends HTMLElement {
     stream.addEventListener('hc-player', () => this._renderTools(tile));
     tile._idle = new HcTileIdle(tile, {
       after: () => Math.max(0, Number(this._config.overlay_timeout) || 0) * 1000,
-      busy: () => !!tile._clip || tile.classList.contains('asking') || !!tile._lensDrag || tile._talk.held || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
+      busy: () => !!tile._clip || ['asking', 'set-open'].some((k) => tile.classList.contains(k)) || !!tile._lensDrag || tile._talk.held || (!!this._repeatBtn && tile.contains(this._repeatBtn)),
     });
     tile.addEventListener('fullscreenchange', () => this._fullscreenChanged(tile));
     tile.addEventListener('webkitfullscreenchange', () => this._fullscreenChanged(tile));
@@ -1905,14 +1908,12 @@ export class HomeCameraCard extends HTMLElement {
       this._renderKind(tile);
     });
     tile.addEventListener('load', () => this._renderKind(tile));
+    // Fullscreen: a horizontal swipe of one finger, or of the mouse, goes to the next camera
     let sw = null;
     const openEl = tile.querySelector('.open');
     openEl.addEventListener('pointerdown', (ev) => {
-      if (!this._fullscreen(tile) || tile._zoom.k !== 1 || ev.button > 0) {
-        sw = null;
-        return;
-      }
-      sw = { x: ev.clientX, y: ev.clientY, id: ev.pointerId };
+      const one = ev.isPrimary && !(ev.button > 0) && this._fullscreen(tile) && tile._zoom.k === 1;
+      sw = one ? { x: ev.clientX, y: ev.clientY, id: ev.pointerId } : null;
     });
     openEl.addEventListener('pointerup', (ev) => {
       if (!sw || ev.pointerId !== sw.id) return;
@@ -1923,6 +1924,8 @@ export class HomeCameraCard extends HTMLElement {
       if (Math.abs(dx) > 60 && Math.abs(dx) > 2 * Math.abs(dy)) {
         clearTimeout(tile._tap);
         tile._tap = null;
+        // A mouse sends a click after it, which is no tap on either camera
+        this._swiped = ev.timeStamp;
         this._stepFullscreen(tile, dx < 0 ? 1 : -1);
       }
     });
@@ -2098,12 +2101,19 @@ export class HomeCameraCard extends HTMLElement {
     const frigateUrl = this._frigateUrl(cam);
     const presets = cam.ptz && cam.preset ? this._hass?.states?.[cam.preset]?.attributes?.options || [] : [];
     const replies = cam.reply ? this._hass?.states?.[cam.reply]?.attributes?.options || [] : [];
-    const dnOpts = full && cam.dayNight ? this._hass?.states?.[cam.dayNight]?.attributes?.options || [] : [];
-    const flmOpts = full && cam.floodlightMode ? this._hass?.states?.[cam.floodlightMode]?.attributes?.options || [] : [];
-    const arOpts = full && cam.autoReply ? this._hass?.states?.[cam.autoReply]?.attributes?.options || [] : [];
+    // The camera's settings, in fullscreen only: behind one button
+    const fullSels = full
+      ? [
+          ['dnsl', cam.dayNight, 'cam_day_night'],
+          ['flmsl', cam.floodlightMode, 'cam_lamp_mode'],
+          ['arsl', cam.autoReply, 'cam_auto_reply'],
+        ]
+          .map(([cls, id, key]) => [cls, id, key, id ? this._options(id) : []])
+          .filter(([, , , opts]) => opts.length)
+      : [];
     const chime = full && cam.chime ? cam.chime : null;
     const talk = tile._stream.canTalk && !this._bare.has('talk');
-    const sig = JSON.stringify([this._lang(), [...this._bare], talk, cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.mrec, cam.light, cam.track, cam.siren, cam.preset, presets, cam.reply, replies, cam.dayNight, dnOpts, cam.floodlightMode, flmOpts, cam.autoReply, arOpts, chime, !!(cam.sd || cam.sdStream || cam.quality)]);
+    const sig = JSON.stringify([this._lang(), [...this._bare], talk, cam.ptz, cam.lens, full, tile._audio, frigateUrl, cam.switches, cam.mrec, cam.light, cam.track, cam.siren, cam.preset, presets, cam.reply, replies, fullSels, chime, !!(cam.sd || cam.sdStream || cam.quality)]);
     if (sig === tile._toolsSig) return;
     tile._toolsSig = sig;
     this._renderFullQuality(tile, full);
@@ -2118,6 +2128,7 @@ export class HomeCameraCard extends HTMLElement {
     if (tile._audio && !this._bare.has('sound')) tools += btn('sound', 'data-action="sound"', 'mdi:volume-off', this._t('sound_on'));
     if (hcPipSupported() && !this._bare.has('pip')) tools += btn('pip', 'data-action="pip"', 'mdi:picture-in-picture-bottom-right', this._t('pip'));
     if (frigateUrl && !full) tools += btn('frigate', 'data-action="frigate"', 'mdi:open-in-new', this._t('open_frigate'));
+    if (fullSels.length || chime) tools += btn('cset', 'data-action="cset" aria-expanded="false"', 'mdi:tune-variant', this._t('cam_settings'));
     if (full) tools += btn('full', 'data-action="fullscreen"', 'mdi:fullscreen-exit', this._t('exit_fullscreen'));
     else if (!this._bare.has('details')) tools += btn('details', 'data-action="details"', 'mdi:information-outline', this._t('details'));
     tile.querySelector('.tools').innerHTML = tools;
@@ -2140,7 +2151,7 @@ export class HomeCameraCard extends HTMLElement {
               'move guard',
               `data-action="guard" data-entity="${hcEsc(cam.ptz.guard)}"`,
               'mdi:home-outline',
-              this._hass?.states?.[cam.ptz.guard]?.attributes?.friendly_name || this._t('ptz'),
+              this._t('ptz_guard'),
             )
           : '')
       : '';
@@ -2155,7 +2166,7 @@ export class HomeCameraCard extends HTMLElement {
     // auto tracking and its alarm
     const switches = [...cam.switches, ['mrec', cam.mrec], ['light', cam.light], ['track', cam.track], ['patrol', cam.ptz?.patrol], ['siren', cam.siren]].filter(([, e]) => e);
     const hasReply = !presets.length && replies.length > 0;
-    const rlabel = hasReply ? this._hass?.states?.[cam.reply]?.attributes?.friendly_name || 'Quick reply' : '';
+    const rlabel = hasReply ? this._t('cam_reply') : '';
     const icon = (action, entity) =>
       action === 'light' ? HC_LIGHT_ICONS[hcLightKind(this._hass, entity)] : HC_SWITCH_ICONS[action];
     frs.innerHTML =
@@ -2202,26 +2213,24 @@ export class HomeCameraCard extends HTMLElement {
     }
     tile.classList.toggle('has-ptz', !!cam.ptz);
     tile.classList.toggle('has-lens', !!cam.lens);
-    const fullSels = [
-      ['dnsl', cam.dayNight, dnOpts],
-      ['flmsl', cam.floodlightMode, flmOpts],
-      ['arsl', cam.autoReply, arOpts],
-    ].filter(([, id, opts]) => id && opts.length);
     let fbar = tile.querySelector('.fullbar');
     if (fullSels.length || chime) {
       if (!fbar) {
         fbar = document.createElement('div');
         fbar.className = 'fullbar';
+        fbar.setAttribute('role', 'group');
         tile.querySelector('.pad').before(fbar);
       }
+      fbar.setAttribute('aria-label', this._t('cam_settings'));
       fbar.innerHTML =
         fullSels
-          .map(([cls, id, opts]) => {
-            const name = this._hass?.states?.[id]?.attributes?.friendly_name || '';
-            return `<select class="${cls}" data-select="${hcEsc(id)}" aria-label="${hcEsc(name)}" title="${hcEsc(name)}">${opts.map((o) => `<option value="${hcEsc(o)}">${hcEsc(o)}</option>`).join('')}</select>`;
-          })
-          .join('') + (chime ? btn('chime', `data-action="chime" data-entity="${hcEsc(chime)}"`, 'mdi:bell-ring-outline', '') : '');
-    } else fbar?.remove();
+          .map(([cls, id, key, opts]) => `<label><span>${hcEsc(this._t(key))}</span><select class="${cls}" data-select="${hcEsc(id)}">${opts.map(([o, text]) => `<option value="${hcEsc(o)}">${hcEsc(text)}</option>`).join('')}</select></label>`)
+          .join('') + (chime ? `<div class="row"><span>${hcEsc(this._t('cam_chime'))}</span>${btn('chime', `data-action="chime" data-entity="${hcEsc(chime)}"`, 'mdi:bell-ring-outline', '')}</div>` : '');
+    } else {
+      fbar?.remove();
+      tile.classList.remove('set-open');
+    }
+    tile.querySelector('.btn.cset')?.setAttribute('aria-expanded', String(tile.classList.contains('set-open')));
     if (!cam.ptz && !cam.lens) tile.classList.remove('ptz-open');
     this._soundIcon(tile);
     this._syncPtz(tile);
@@ -2240,14 +2249,9 @@ export class HomeCameraCard extends HTMLElement {
       tile.classList.toggle('off', !ok);
       if (!ok) {
         const cam = tile._cam;
-        const privacyOn = !!cam?.privacy && (cam.privacy.startsWith('camera.') ? this._state(cam.privacy) === 'off' : this._state(cam.privacy) === 'on');
-        const sleepOn = !privacyOn && !!cam?.sleep && this._state(cam.sleep) === 'on';
-        const naIcon = privacyOn ? 'mdi:eye-off-outline' : sleepOn ? 'mdi:sleep' : 'mdi:cctv-off';
-        const naText = privacyOn
-          ? this._t('st_private')
-          : sleepOn
-            ? this._hass?.states?.[cam.sleep]?.attributes?.friendly_name || 'Sleep'
-            : this._t(cam?.down ? 'frigate_down' : 'unavailable');
+        const sleepOn = !!cam?.sleep && this._state(cam.sleep) === 'on';
+        const naIcon = sleepOn ? 'mdi:sleep' : 'mdi:cctv-off';
+        const naText = this._t(sleepOn ? 'cam_asleep' : cam?.down ? 'frigate_down' : 'unavailable');
         const naI = tile.querySelector('.na ha-icon');
         const naS = tile.querySelector('.na span');
         if (naI && naI.getAttribute('icon') !== naIcon) naI.setAttribute('icon', naIcon);
@@ -2305,11 +2309,11 @@ export class HomeCameraCard extends HTMLElement {
       if (show) {
         const text = Number.isFinite(pct) ? `${Math.round(pct)}%` : '';
         const icon = chg ? 'mdi:battery-charging' : 'mdi:battery-alert-variant-outline';
-        const label = chg
-          ? this._hass?.states?.[cam.batteryState]?.attributes?.friendly_name || 'Charging'
-          : this._hass?.states?.[cam.battery]?.attributes?.friendly_name || text;
-        const html = `<ha-icon icon="${icon}"></ha-icon>${hcEsc(text)}`;
-        if (bat.innerHTML !== html) bat.innerHTML = html;
+        const label = chg ? this._t('cam_charging') : this._hass?.states?.[cam.battery]?.attributes?.friendly_name || text;
+        if (bat._drawn !== icon + text) {
+          bat._drawn = icon + text;
+          bat.innerHTML = `<ha-icon icon="${icon}"></ha-icon>${hcEsc(text)}`;
+        }
         const aria = text ? `${label}: ${text}` : label;
         if (bat.title !== label || bat.getAttribute('aria-label') !== aria) {
           bat.title = label;
@@ -2322,7 +2326,7 @@ export class HomeCameraCard extends HTMLElement {
       const asleep = !!cam?.sleep && this._state(cam.sleep) === 'on';
       if (slp.hidden !== !asleep) slp.hidden = !asleep;
       if (asleep) {
-        const label = this._hass?.states?.[cam.sleep]?.attributes?.friendly_name || 'Sleep';
+        const label = this._t('cam_asleep');
         if (slp.title !== label) {
           slp.title = label;
           slp.setAttribute('aria-label', label);
@@ -2337,8 +2341,7 @@ export class HomeCameraCard extends HTMLElement {
       const weak = Number.isFinite(val) && (unit.toLowerCase() === 'dbm' || val < 0 ? val <= -80 : unit === '%' ? val <= 20 : val <= 1);
       if (wif.hidden !== !weak) wif.hidden = !weak;
       if (weak) {
-        const name = st?.attributes?.friendly_name || 'Wi-Fi';
-        const label = `${name}: ${Math.round(val)}${unit ? ` ${unit}` : ''}`;
+        const label = `${this._t('cam_wifi')}: ${Math.round(val)}${unit ? ` ${unit}` : ''}`;
         if (wif.title !== label) {
           wif.title = label;
           wif.setAttribute('aria-label', label);
@@ -2693,7 +2696,7 @@ export class HomeCameraCard extends HTMLElement {
     tile._zoom.reset();
     this._keepAwake(on || this._wallFull());
     // The arrows are always shown in fullscreen: the grid's own toggle does not apply.
-    tile.classList.remove('ptz-open', 'reply-open');
+    tile.classList.remove('ptz-open', 'reply-open', 'set-open');
     tile._stream.fitMode = on ? 'contain' : 'cover';
     tile._stream.aspectRatio = on ? undefined : hcRatio(this._config.aspect_ratio);
     this._renderTools(tile);
@@ -3037,11 +3040,12 @@ export class HomeCameraCard extends HTMLElement {
     ask.setAttribute('role', 'alertdialog');
     const text = this._t('siren_ask', { c: tile._cam?.name || '' });
     ask.setAttribute('aria-label', text);
+    ask.classList.toggle('pre', !!tile._cam?.preSiren);
     const pre = tile._cam?.preSiren;
     const preOk = !!pre && !['unavailable', undefined].includes(this._state(pre));
     const b = (action, label, target = entity) =>
       `<span class="sbtn ${action}" data-action="${action}" data-entity="${hcEsc(target)}" role="button" tabindex="0">${hcEsc(label)}</span>`;
-    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${preOk ? b('siren_pre', this._hass?.states?.[pre]?.attributes?.friendly_name || 'Pre-siren', pre) : ''}${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
+    ask.innerHTML = `<ha-icon icon="mdi:alarm-light"></ha-icon><span class="stext">${hcEsc(text)}</span>${preOk ? b('siren_pre', this._t('pre_siren'), pre) : ''}${b('siren_yes', this._t('siren_yes'))}${b('siren_no', this._t('cancel'))}`;
     tile.append(ask);
     ask.querySelector('.siren_no').focus({ preventScroll: true });
     tile._sirenTimer = setTimeout(() => this._sirenAsk(tile, null), HC_SIREN_ASK_MS);
@@ -3072,7 +3076,7 @@ export class HomeCameraCard extends HTMLElement {
           if (on) {
             const attrs = this._hass?.states?.[b.dataset.entity]?.attributes || {};
             const k = Number(attrs.color_temp_kelvin);
-            const color = Number.isFinite(k) && k >= 5000 ? '#e3f2fd' : Number.isFinite(k) && k >= 3800 ? '#fff8e1' : '#ffd54f';
+            const color = Number.isFinite(k) && k >= 5000 ? '#9fd4ff' : Number.isFinite(k) && k >= 3800 ? '#ffeaa8' : '#ffd54f';
             const br = Number(attrs.brightness);
             const opacity = Number.isFinite(br) && br > 0 ? (0.55 + (Math.min(255, br) / 255) * 0.45).toFixed(2) : '';
             if (icon._lc !== color) {
@@ -3100,7 +3104,7 @@ export class HomeCameraCard extends HTMLElement {
       if (b.classList.contains('dis') !== !usable) b.classList.toggle('dis', !usable);
       const label =
         action === 'patrol' || action === 'chime'
-          ? this._hass?.states?.[b.dataset.entity]?.attributes?.friendly_name || (action === 'chime' ? 'Chime' : this._t('ptz'))
+          ? this._t(action === 'chime' ? 'cam_chime' : 'ptz_patrol')
           : this._t(`${action === 'light' ? hcLightKind(this._hass, b.dataset.entity) : HC_SWITCH_WORDS[action]}_${on ? 'on' : 'off'}`);
       if (b.title !== label || b.getAttribute('aria-pressed') !== String(on)) {
         b.title = label;
@@ -3108,6 +3112,16 @@ export class HomeCameraCard extends HTMLElement {
         b.setAttribute('aria-pressed', String(on));
       }
     }
+    // How many buttons the smallest tiles keep (the lit ones), and how many the small ones leave out: the name's place
+    const own = [...tile.querySelectorAll('.frs .btn:not(.talk)')];
+    const counts = { '--frs-on': own.filter((b) => !b.matches('.off, .patrol, .reply')).length, '--frs-less': own.filter((b) => b.matches('.mrec.off, .patrol.off')).length };
+    for (const [k, v] of Object.entries(counts)) if (tile.style.getPropertyValue(k) !== String(v)) tile.style.setProperty(k, String(v));
+  }
+
+  // The choices of a select of Home Assistant, [value, text]: in the user's words when it has them
+  _options(id) {
+    const st = this._hass?.states?.[id];
+    return (st?.attributes?.options || []).map((o) => [o, this._hass.formatEntityState?.(st, o) || o]);
   }
 
   _flashSent(btn) {
@@ -3139,7 +3153,9 @@ export class HomeCameraCard extends HTMLElement {
     const idx = tiles.indexOf(tile);
     if (idx < 0) return;
     const next = tiles[(idx + dir + tiles.length) % tiles.length];
-    if (!next || next === tile) return;
+    // Where the page was goes with the fullscreen: put back once out of the last camera, not between two of them
+    next._back = tile._back;
+    tile._back = null;
     if (tile.classList.contains('pseudo')) {
       this._setPseudo(tile, false);
       this._setPseudo(next, true);
@@ -3438,7 +3454,7 @@ export class HomeCameraCard extends HTMLElement {
       '.open:focus-visible { box-shadow: inset 0 0 0 2px var(--primary-color, #03a9f4); }' +
       // Zoomed: the player alone is scaled, under the buttons. One finger scrolls the page until then.
       '.tile { touch-action: pan-x pan-y; }' +
-      '.tile.zoomed { touch-action: none; }' +
+      '.tile.zoomed, :is(.tile:fullscreen, .tile.pseudo) { touch-action: none; }' +
       '.open { user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }' +
       '.tile > hc-camera-stream { transform-origin: 0 0; }' +
       '.tile.zoom-ease > hc-camera-stream { transition: transform 0.2s ease-out; }' +
@@ -3496,6 +3512,7 @@ export class HomeCameraCard extends HTMLElement {
       // overlay_timeout: everything over the image fades out, except a motion or a sound heard and an unavailable camera
       '.fullq, .lfold, .lpill, .tile > :is(.label, .pad, .lens, .frs, .presetsel, .replysel, .fullbar) { transition: opacity 0.3s; }' +
       '.tile.idle:not(.motion):not(.sound):not(.off) > .label, .tile.idle :is(.fullq, .lfold, .lpill), .tile.idle > :is(.tools, .pad, .lens, .frs, .presetsel, .replysel, .fullbar, .unzoom) { opacity: 0; }' +
+      '.tile.off .slp { display: none; }' +
       '.tile.locked > :is(.lens2, .tools, .pad, .lens, .frs, .presetsel, .replysel, .fullbar, .unzoom), .tile.locked .fullq { pointer-events: none; }' +
       ':is(.tile:fullscreen, .tile.pseudo).idle .open { cursor: none; }' +
       '.tile.off .tools .btn.pip { display: none; }' +
@@ -3549,7 +3566,7 @@ export class HomeCameraCard extends HTMLElement {
       ':is(.tile:fullscreen, .tile.pseudo) .lname { font-size: 13px; line-height: 20px; }' +
       // On: the same glass, the icon in the accent colour (no fill, like the other ha-* cards), and a faint
       // accent ring that keeps the state readable where light scenes turn the glass grey.
-      '.tile.ptz-open .btn.ptz, .tile.reply-open .btn.reply, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4);' +
+      '.tile.ptz-open .btn.ptz, .tile.reply-open .btn.reply, .tile.set-open .btn.cset, .btn.sound.on, .move:active { color: var(--primary-color, #03a9f4);' +
       ' box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--primary-color, #03a9f4) 40%, transparent); }' +
       // Narrow tiles: the up arrow would run into the other buttons.
       '.tile.ptz-open .tools .btn:not(.ptz) { display: none; }' +
@@ -3706,11 +3723,15 @@ export class HomeCameraCard extends HTMLElement {
       ':is(.presetsel, .replysel, .fullbar select) option { color: #000; }' +
       '.tile.ptz-open .presetsel, :is(.tile:fullscreen, .tile.pseudo).has-ptz .presetsel { display: block; }' +
       '.tile.reply-open .replysel { display: block; }' +
-      '.fullbar { display: none; position: absolute; top: max(16px, env(safe-area-inset-top)); left: 50%; transform: translateX(-50%); z-index: 2; gap: 6px; max-width: calc(100% - 140px); }' +
-      ':is(.tile:fullscreen, .tile.pseudo) .fullbar { display: flex; }' +
-      '.fullbar select { max-width: 150px; height: 32px; padding: 0 28px 0 12px; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; border-radius: 16px; border: 1px solid var(--hc-glass-line); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px var(--hc-glass); color: #fff; font: inherit; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }' +
+      // The camera's settings: a small panel under its button
+      '.fullbar { display: none; flex-direction: column; gap: 4px; position: absolute; z-index: 2; top: calc(max(16px, env(safe-area-inset-top)) + 50px); right: max(16px, env(safe-area-inset-right));' +
+      ' box-sizing: border-box; width: min(340px, calc(100% - 32px)); max-height: calc(100% - 90px); overflow-y: auto; padding: 10px 10px 10px 16px; border-radius: 16px; border: 1px solid var(--hc-glass-line);' +
+      ' background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 14px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
+      '.fullbar :is(label, .row) { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 40px; }' +
+      ':is(.tile:fullscreen, .tile.pseudo).set-open .fullbar { display: flex; }' +
+      '.fullbar select { flex: 0 1 auto; min-width: 0; max-width: 170px; height: 34px; padding: 0 28px 0 12px; -webkit-appearance: none; appearance: none; text-overflow: ellipsis; border-radius: 16px; border: 1px solid var(--hc-glass-line); background: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 10 6%22%3E%3Cpath d=%22M1 1l4 4 4-4%22 fill=%22none%22 stroke=%22%23fff%22 stroke-width=%221.6%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E") no-repeat right 11px center / 10px 6px var(--hc-glass); color: #fff; font: inherit; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); cursor: pointer; }' +
       '.fullbar select:disabled { opacity: 0.45; cursor: default; }' +
-      '.fullbar .btn.chime { width: 32px; height: 32px; } .fullbar .btn.chime.off { color: rgba(255,255,255,0.55); } .fullbar .btn.chime:not(.off) ha-icon { color: var(--primary-color, #03a9f4); } .fullbar .btn.chime.busy ha-icon { animation: hc-motion 0.8s ease-in-out infinite; }' +
+      '.fullbar .btn.chime { width: 36px; height: 36px; flex: none; } .fullbar .btn.chime.off { color: rgba(255,255,255,0.55); } .fullbar .btn.chime:not(.off) ha-icon { color: var(--primary-color, #03a9f4); } .fullbar .btn.chime.busy ha-icon { animation: hc-motion 0.8s ease-in-out infinite; }' +
       '.tile:is(.clip, .off, .asking) :is(.presetsel, .replysel, .fullbar) { display: none !important; }' +
       // Frigate: detection and recording switches in the bottom right corner (hidden with the pan & tilt pad there and
       // in fullscreen); the name stops before them.
@@ -3747,14 +3768,18 @@ export class HomeCameraCard extends HTMLElement {
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) { width: 28px; height: 28px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .btn:not(.move) ha-icon { --mdc-icon-size: 16px; }' +
       ' .tile:not(:fullscreen):not(.pseudo) .label { left: 6px; bottom: 6px; padding: 2px 8px 2px 6px; font-size: 11px; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; } }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .label .kind { display: none; }' +
+      // The recording and the patrol, off, wait for a larger tile: the name keeps its place
+      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.mrec, .patrol).off { display: none; }' +
+      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - (var(--frs-n, 2) - var(--frs-less, 0)) * 32px); } }' +
       // Very small tiles: only the essentials (pan & tilt, sound, details); picture in picture, Frigate's page and the
       // switches that are off wait for fullscreen, a tap away. A switch that is on (the alarm sounding, the night
       // light lit) stays, so it can be seen and turned off.
       '@container (max-width: 279px) or (max-height: 157px) {' +
       ' .tile:not(:fullscreen):not(.pseudo) .tools :is(.pip, .frigate) { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .btn.talk:not(.held)), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
-      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 52px); } }' +
+      ' .tile:not(:fullscreen):not(.pseudo) .frs :is(.btn.off, .patrol, .reply, .btn.talk:not(.held)), .tile:not(:fullscreen):not(.pseudo) .label :is(.wif, .bat.chg), .tile.ptz-open:not(:fullscreen):not(.pseudo) .frs { display: none; }' +
+      ' .tile:not(:fullscreen):not(.pseudo).has-frs:not(.ptz-open) .label { max-width: calc(100% - 18px - var(--frs-on, 1) * 32px); }' +
+      ' .na { padding-bottom: 18px; } }' +
       // Optical zoom: a bar at the bottom of the image, in the place of the name (a motion or a sound stays, above it) while the pan & tilt pad is open; bottom centre
       // in fullscreen, above the pad on a phone.
       '.lens { display: none; position: absolute; z-index: 1; left: 8px; bottom: 8px; width: calc(100% - var(--pad) - 24px); max-width: 220px; height: 30px; box-sizing: border-box; align-items: center; border-radius: 999px; color: #fff; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px) saturate(1.3); backdrop-filter: blur(10px) saturate(1.3); }' +
@@ -3799,6 +3824,8 @@ export class HomeCameraCard extends HTMLElement {
       ' background: rgba(14, 16, 20, 0.78); color: #fff; font-size: 13px; -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
       // The tile's own buttons step aside while it asks
       '.tile.asking .tools { visibility: hidden; }' +
+      // With the warning first, its three buttons take a row of their own on a narrow tile
+      '@container (max-width: 599px) { .sirenask.pre { flex-wrap: wrap; justify-content: flex-end; width: max-content; } .sirenask.pre .stext { flex: 1 1 calc(100% - 40px); white-space: normal; } }' +
       '.sirenask ha-icon { --mdc-icon-size: 18px; color: #ff5a52; flex: none; }' +
       '.sirenask .stext { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }' +
       '.sirenask .sbtn { flex: none; padding: 4px 10px; border-radius: 14px; cursor: pointer; border: 1px solid var(--hc-glass-line); }' +
@@ -3891,6 +3918,10 @@ export class HomeCameraCard extends HTMLElement {
 
   _onClick(ev) {
     const path = ev.composedPath();
+    if (this._swiped && ev.detail && ev.timeStamp - this._swiped < 100) {
+      this._swiped = 0;
+      return;
+    }
     // The preset list is a native select: its clicks are its own
     if (path.some((n) => n.localName === 'select')) return;
     // The controls of a clip playing over a tile are the video's own
@@ -3946,6 +3977,8 @@ export class HomeCameraCard extends HTMLElement {
     // Held, not tapped (_onTalk)
     if (action === 'talk') return;
     if (action === 'ptz') tile.classList.toggle('ptz-open');
+    else if (action === 'cset') btn.setAttribute('aria-expanded', String(tile.classList.toggle('set-open')));
+    else if (path.some((n) => n.classList?.contains?.('fullbar')) && !btn) return;
     else if (action === 'reply') tile.classList.toggle('reply-open');
     else if (action === 'sound') this._toggleSound(tile);
     else if (action === 'pip') this._togglePip(tile);
@@ -4007,7 +4040,10 @@ export class HomeCameraCard extends HTMLElement {
     const single = () => {
       tile._tap = null;
       if (revealed) return;
-      if (tile.classList.contains('ptz-open') || tile.classList.contains('reply-open')) tile.classList.remove('ptz-open', 'reply-open');
+      if (['ptz-open', 'reply-open', 'set-open'].some((c) => tile.classList.contains(c))) {
+        tile.classList.remove('ptz-open', 'reply-open', 'set-open');
+        tile.querySelector('.btn.cset')?.setAttribute('aria-expanded', 'false');
+      }
       else this._toggleFullscreen(tile);
     };
     if (ev.type !== 'click' || !ev.detail || tile.classList.contains('off')) {

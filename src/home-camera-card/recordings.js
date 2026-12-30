@@ -28,7 +28,9 @@ export const HC_REC_STYLE = `
   .chip { font-size: 13px; padding: 4px 11px; border-radius: 14px; display: inline-flex; gap: 5px; align-items: center; border: 1px solid var(--divider-color); --mdc-icon-size: 15px; }
   .chip.on { background: color-mix(in srgb, var(--a) 16%, transparent); border-color: transparent; color: var(--a); }
   .chip.favs { margin-left: auto; }
-  .stor { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; height: 28px; border-radius: 14px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.12)); --mdc-icon-size: 15px; }
+  .kinds { display: inline-flex; flex-wrap: wrap; gap: 6px; } .kinds.own { flex-basis: 100%; }
+  .stor[hidden] { display: none; }
+  .stor:not([hidden]) { display: inline-flex; align-items: center; gap: 4px; padding: 0 9px; height: 28px; border-radius: 14px; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--secondary-text-color); background: var(--secondary-background-color, rgba(127,127,127,.12)); --mdc-icon-size: 15px; }
   .stage { border-radius: 12px; overflow: hidden; background: #0d0f12; color: #fff; display: flex; flex-direction: column; }
   .screen { position: relative; aspect-ratio: 16 / 9; overflow: hidden; touch-action: pan-y; }
   .screen.zoomed { touch-action: none; cursor: grab; }
@@ -93,7 +95,7 @@ export class HcRecordingsBase extends HTMLElement {
     super();
     this.attachShadow({ mode: 'open' });
     this.shadowRoot.addEventListener('click', (ev) => this._click(ev));
-    this.shadowRoot.addEventListener('keydown', (ev) => this._key(ev));
+    this.shadowRoot.addEventListener('keydown', (ev) => this._onKey(ev));
     this._urls = new Map();
     this._sources = [];
     this._speed = 1;
@@ -266,6 +268,7 @@ export class HcRecordings extends HcRecordingsBase {
     const first = !this._hass;
     this._hass = hass;
     if (first) this._start();
+    else if (this._frame) this._drawStorage();
   }
   get hass() {
     return this._hass;
@@ -685,18 +688,14 @@ export class HcRecordings extends HcRecordingsBase {
     const days = this._days || [];
     const trigKinds = !this._favsOn ? Object.keys(HC_REC_TRIGGER_ICONS).filter((k) => (this._clips || []).some((c) => c.triggers?.includes(k))) : [];
     if (this._trig && !trigKinds.includes(this._trig)) this._trig = '';
-    const trigLabel = (k) => ({ alert: 'Alert', person: this._t('ev_group_person'), vehicle: this._t('ev_group_vehicle'), animal: this._t('ev_group_animal'), package: this._t('obj_package') })[k] || k;
+    const trigLabel = (k) => ({ alert: this._t('rec_alert'), person: this._t('ev_group_person'), vehicle: this._t('ev_group_vehicle'), animal: this._t('ev_group_animal'), package: this._t('obj_package') })[k] || k;
     const trigChips = trigKinds.length
       ? `<button class="chip${!this._trig ? ' on' : ''}" data-act="trig" data-trig="" aria-pressed="${!this._trig}">${t('ev_all')}</button>` +
         trigKinds.map((k) => `<button class="chip${this._trig === k ? ' on' : ''}" data-act="trig" data-trig="${k}" aria-pressed="${this._trig === k}"><ha-icon icon="${HC_REC_TRIGGER_ICONS[k]}"></ha-icon>${hcEsc(trigLabel(k))}</button>`).join('')
       : '';
-    const storSt = this._source()?.storage ? this._hass?.states?.[this._source().storage] : null;
-    const storVal = storSt ? Number.parseFloat(storSt.state) : Number.NaN;
-    const storUnit = storSt?.attributes?.unit_of_measurement || '%';
-    const storLabel = storSt?.attributes?.friendly_name || 'Storage';
-    const storPill = Number.isFinite(storVal)
-      ? `<span class="stor" title="${hcEsc(`${storLabel}: ${Math.round(storVal)}${storUnit}`)}" aria-label="${hcEsc(`${storLabel}: ${Math.round(storVal)}${storUnit}`)}"><ha-icon icon="mdi:micro-sd"></ha-icon>${Math.round(storVal)}${hcEsc(storUnit)}</span>`
-      : '';
+    // On a row of their own under the cameras
+    const own = this._sources.length > 1;
+    const kinds = trigChips ? `<span class="kinds${own ? ' own' : ''}">${trigChips}</span>` : '';
     this._set(
       '.bar',
       this._dayBar(
@@ -704,10 +703,12 @@ export class HcRecordings extends HcRecordingsBase {
         this._day,
       ) +
         (this._sources.length > 1 ? (this._all ? `<button class="chip" data-act="all" aria-pressed="false">${t('tl_all_cameras')}</button>` : '') + this._sources.map((s) => `<button class="chip${s.key === this._key ? ' on' : ''}" data-act="cam" data-key="${hcEsc(s.key)}" aria-pressed="${s.key === this._key}">${hcEsc(s.title)}</button>`).join('') : '') +
-        trigChips +
-        storPill +
-        (this._favs.length || this._favsOn ? `<button class="chip favs${this._favsOn ? ' on' : ''}" data-act="favs" aria-pressed="${!!this._favsOn}"><ha-icon icon="mdi:star"></ha-icon>${t('rec_favs')}</button>` : ''),
+        (own ? '' : kinds) +
+        '<span class="stor" hidden></span>' +
+        (this._favs.length || this._favsOn ? `<button class="chip favs${this._favsOn ? ' on' : ''}" data-act="favs" aria-pressed="${!!this._favsOn}"><ha-icon icon="mdi:star"></ha-icon>${t('rec_favs')}</button>` : '') +
+        (own ? kinds : ''),
     );
+    this._drawStorage();
     const list = this._list();
     const none = !this._clip && !list.length;
     this._q('.stage').hidden = none;
@@ -772,6 +773,23 @@ export class HcRecordings extends HcRecordingsBase {
     } catch (_e) {
       // no picture: the play icon stays
     }
+  }
+
+  // How full the camera's card is; the only thing here that follows the states of Home Assistant
+  _drawStorage() {
+    const el = this._q('.stor');
+    const id = this._source()?.storage;
+    const st = id ? this._hass?.states?.[id] : null;
+    if (!el || (st === this._stored && el.textContent)) return;
+    this._stored = st;
+    const value = Number.parseFloat(st?.state);
+    el.hidden = !Number.isFinite(value);
+    if (el.hidden) return;
+    const text = `${Math.round(value)}${st.attributes?.unit_of_measurement || '%'}`;
+    if (el.textContent === text) return;
+    el.innerHTML = `<ha-icon icon="mdi:micro-sd"></ha-icon>${hcEsc(text)}`;
+    el.title = `${this._t('rec_storage')}: ${text}`;
+    el.setAttribute('aria-label', el.title);
   }
 
   _drawPlayer() {
@@ -885,6 +903,8 @@ export class HcRecordings extends HcRecordingsBase {
         const idx = list.findIndex((x) => x.id === this._clip?.id);
         const to = list[idx + (el.dataset.act === 'next' ? 1 : -1)];
         if (to) this._show(to);
+        // The last one: its button is off, the keyboard stays with the player
+        if (el.disabled) this._q('.stage').focus({ preventScroll: true });
         break;
       }
       case 'trig': {
@@ -945,14 +965,16 @@ export class HcRecordings extends HcRecordingsBase {
     }
   }
 
-  _key(ev) {
+  // Not `_key`, the camera chosen
+  _onKey(ev) {
     const target = ev.composedPath()[0];
     const tag = target?.localName || '';
-    if (/^(select|input|textarea)$/.test(tag) || !this._clip) return;
+    // A shortcut of the browser (Ctrl+F…) is not ours
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || /^(select|input|textarea)$/.test(tag) || !this._clip) return;
     if (ev.key === ' ' && !/^(button|a)$/.test(tag)) this._click({ composedPath: () => [{ dataset: { act: 'play' } }] });
     else if (ev.key === 'ArrowLeft' || ev.key === 'ArrowRight') {
-      const v = this._video;
-      const loaded = !!v?.getAttribute('src');
+      const v = this._media();
+      const loaded = this._loaded();
       const delta = ev.key === 'ArrowLeft' ? -10 : 10;
       const cur = loaded ? v.currentTime || 0 : this._from || 0;
       const next = Math.max(0, Math.min(this._length() || Infinity, cur + delta));

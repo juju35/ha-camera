@@ -1,8 +1,10 @@
 // ---------------------------------------------------------------------------
 // The pictures of the header: a camera in front, in full colour, what it sees, and the place behind
 // ---------------------------------------------------------------------------
+import { carSvg } from "./scene-car.js";
+import { figureSvg, walkerSvg } from "./scene-figure.js";
 import { decorSvg } from "./scene-furniture.js";
-import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq, shadowSvg } from "./scene-kit.js";
+import { dotSvg, fadedIn, mixHex, muted, nextId, pairs, pathSvg, rectSvg, seq } from "./scene-kit.js";
 import { hcCat, hcDog, hcDuck, hcFox, hcHedgehog, hcMouse, hcPigeon } from "./scene-visitors.js";
 
 // The furniture of each place, and how far it moves; the gate and the garage are drawn below.
@@ -55,29 +57,6 @@ export const babyInCot = (k, awake, crying) => {
     `<g class="hc-face">${face}</g>` + dotSvg(262, 59, 1.4, "#ffffff") + dotSvg(272, 63, 1.4, "#ffffff") + dotSvg(282, 60, 1.4, "#ffffff") +
     muted(k, seq(5).map((i) => rectSvg(258 + i * 11, 44, 2.4, 30, "#7fa9e6", 1)).join("") + rectSvg(212, 42, 100, 4, "#7fa9e6", 2), k(0.15, 0.25));
 };
-export const sideCar = () =>
-  pathSvg("M222 72v-10q2 -8 14 -9l14 -14q3 -3 8 -3h26q6 0 9 4l11 13q14 2 14 10v9Z", "#1e88e5") + pathSvg("M250 52l9 -9h11v9ZM274 43h9q3 0 5 2l6 7h-20Z", "#d8effc") +
-    dotSvg(242, 72, 8, "#232a34") + dotSvg(242, 72, 3.4, "#aab4c1") + dotSvg(298, 72, 8, "#232a34") + dotSvg(298, 72, 3.4, "#aab4c1") +
-    pathSvg("M224 66h98", "none", "#1565b8", 1.2) + pathSvg("M272 53v20M249 55v17", "none", "#1565b8", 1) + rectSvg(263, 58, 7, 1.8, "#0f4f94", 0.9) +
-    rectSvg(286, 58, 7, 1.8, "#0f4f94", 0.9) + pathSvg("M292 50l5 -1v5l-5 0Z", "#1565b8") + rectSvg(316, 58, 5, 5, "#fff3b0", 1.5) +
-    rectSvg(222, 58, 4, 6, "#ff5a4d", 1) + pathSvg("M256 50l7 -6M279 50l5 -5", "none", "#ffffff", 1.3) + rectSvg(218, 70, 8, 3, "#11161d", 1) +
-    rectSvg(316, 70, 8, 3, "#11161d", 1) + [242, 298].map((x) => pathSvg(seq(5).map((j) => `M${x} 72l${4.4 * Math.cos(j * 2 * Math.PI / 5)} ${4.4 * Math.sin(j * 2 * Math.PI / 5)}`).join(""), "none", "#dfe5eb", 1.3)).join("");
-export const personSvg = (x, k, c = "#1e88e5", h = 52, skin = "#f0b994", hair = "#5a3a28") => {
-  hair = k(hair, mixHex(hair, "#d9a066", 0.35));
-  const z = h / 64;
-  const d = mixHex(c, "#000000", 0.2);
-  const l = mixHex(c, "#ffffff", 0.22);
-  const tr = k("#33475f", "#2a3b55");
-  return shadowSvg(x, 12 * z, k) + `<g transform="translate(${x} 80) scale(${z})">` + pathSvg("M-6.4 -28h12.8l-.4 24h-5l-.7 -17h-.6l-.7 17h-5Z", tr) +
-    pathSvg("M-6.2 -24.6h12.4", "none", mixHex(tr, "#000000", 0.25), 1) + rectSvg(-7.4, -4.6, 7, 4.6, "#6b4630", 1.8) +
-    rectSvg(0.4, -4.6, 7, 4.6, "#6b4630", 1.8) + pathSvg("M-7.4 -.8h7M.4 -.8h7", "none", "#f3ede2", 1.1) + pathSvg("M-7 -47q-4.6 .4 -5.2 5.6l-1 12.6q0 2 1.7 2t1.9 -1.9l1.3 -9.6v11.6q0 1.4 1.4 1.4h12.6q1.4 0 1.4 -1.4v-11.6l1.3 9.6q.2 1.9 1.9 1.9t1.7 -2l-1 -12.6q-.6 -5.2 -5.2 -5.6Z", c) +
-    pathSvg("M-6.4 -40v13M6.4 -40v13", "none", d, 1) + pathSvg("M-3.4 -47.4q3.4 4.4 6.8 0", "none", l, 1.6) + pathSvg("M0 -43v16", "none", d, 0.8) +
-    rectSvg(2.4, -39, 3.6, 3.6, l, 0.6) + dotSvg(-11.6, -26.4, 2, skin) + dotSvg(11.6, -26.4, 2, skin) + rectSvg(-2.4, -51, 4.8, 5, mixHex(skin, "#7a4a28", 0.15)) +
-    dotSvg(0, -57, 7.2, skin) + dotSvg(-7, -56.6, 1.5, skin) + dotSvg(7, -56.6, 1.5, skin) + pathSvg("M-7.7 -57q-1 -9.4 7.7 -9.4t7.7 9.4q-1.4 -4.8 -5 -5.2q-5.4 1.6 -10.4 5.2Z", hair) +
-    dotSvg(-2.7, -56.4, 1, "#2b2118") + dotSvg(2.7, -56.4, 1, "#2b2118") + pathSvg("M-2.4 -53.4q2.4 2 4.8 0", "none", "#8a3d32", 1) +
-    pathSvg("M-4.4 -59.2h2.8M1.6 -59.2h2.8", "none", hair, 0.8) + "</g>";
-};
-
 // What the detection frames.
 export const framed = (x1, y1, x2, y2) => {
   const l = 9;
@@ -151,26 +130,26 @@ export const stateMark = (k, st, x, y) => {
 
 // Who is seen in each place: what is drawn (`up`: something moves), how far right, what the detection frames. `still`: there
 // without a motion too (a pet at home, the parked car).
-const walker = (c, h = 54, hair = undefined) => ({ draw: (k) => personSvg(262, k, c, h, undefined, hair), frame: [238, 74 - h, 286, 78] });
+const walker = (c, h = 60, who = "man") => ({ draw: (k) => walkerSvg(who, 262, k, c, h), frame: [238, 78 - h, 286, 82] });
 const DOG = { draw: () => hcDog(258, 80, 1.05), dx: 22, frame: [230, 24, 290, 82], still: true };
 const CAT = { draw: (_k, up) => hcCat(258, 80, 1, up), frame: [234, 24, 288, 82], still: true };
 const VISITORS = {
   indoor: DOG,
   bedroom: CAT,
-  garage: { draw: () => sideCar(), dx: 6, frame: [214, 28, 326, 79], still: true },
+  garage: { draw: () => carSvg(219, 80, 106), dx: 6, frame: [214, 28, 326, 79], still: true },
   garden: { draw: () => hcFox(258, 80, 1), dx: 20, frame: [234, 22, 294, 82] },
   loggia: { draw: () => hcPigeon(258, 80, 1), frame: [230, 38, 294, 82] },
   kitchen: DOG,
   dining_room: CAT,
-  kids_room: walker("#e2574c", 42, "#a9713a"),
-  teen_room: walker("#7f77dd", 52),
+  kids_room: walker("#e2574c", 46, "child"),
+  teen_room: walker("#7f77dd", 58),
   guest_room: CAT,
   office: walker("#1e88e5"),
   hallway: walker("#2f9e6e"),
   laundry: CAT,
-  game_room: walker("#c2447a"),
+  game_room: walker("#c2447a", 60, "woman"),
   home_cinema: DOG,
-  gym: walker("#12a594"),
+  gym: walker("#12a594", 60, "woman"),
   workshop: walker("#d9822b"),
   cellar: { draw: () => hcMouse(260, 80, 0.9), frame: [234, 38, 286, 82] },
   attic: CAT,
@@ -178,7 +157,7 @@ const VISITORS = {
   terrace: { draw: () => hcHedgehog(260, 80, 1), frame: [232, 36, 288, 82] },
   pool: { draw: () => hcDuck(260, 80, 1.05), frame: [226, 34, 292, 82] },
 };
-const PASSER_BY = walker("#ef6c1a");
+const PASSER_BY = walker("#3a6a8a", 60, "woman");
 // The places filmed by the outdoor camera; the ball on its foot everywhere else.
 const OUTSIDE = ["outdoor", "garden", "loggia", "garage", "terrace", "pool"];
 
@@ -214,7 +193,7 @@ export const deskScene = (k, st, heard) => {
     '<ellipse cx="297" cy="74" rx="30" ry="2.4" fill="#000" opacity=".22"/>' + rectSvg(288, 64, 18, 10, "#39424e") + rectSvg(274, 72, 46, 3, "#4a5563", 1.5) +
     rectSvg(228, 2, 138, 66, f, 5) + muted(k, rectSvg(376, 56, 34, 17, "#39424e", 2), 0.1) + pairs(["#2e9e44", "#2e9e44", "#ffb300"]).map(([j, c]) => dotSvg(382 + j * 5, 61, 1.3, c)).join("") +
     pathSvg("M381 67h24", "none", "#66718c", 1.4);
-  const imgs = [["#f3dcb8", rectSvg(1, 22, 60, 5, "#c99a68") + rectSvg(5, 3, 11, 8, "#ffffff", 0.6, 'stroke="#a57a4e" stroke-width=".8"') + pathSvg("M53 22v-13", "none", "#7a5438", 1) + pathSvg("M48 10l2 -6h6l2 6Z", "#ffd166") + rectSvg(14, 11, 30, 9, "#d98a4e", 3) + rectSvg(10, 15, 38, 8, "#c1763e", 3) + pathSvg("M29 12v9", "none", "#96582b", 0.8)], ["#9fd0f5", dotSvg(52, 7, 3, "#ffc62e") + pathSvg("M0 18q18 -8 34 -2t28 -2v13h-62Z", "#a9d58f") + seq(4).map((j) => rectSvg(20 + j * 5, 13, 2, 8, "#ffffff")).join("") + rectSvg(18, 15, 20, 1.4, "#ffffff") + rectSvg(0, 20, 62, 7, "#69b84a") + dotSvg(12, 13, 6, "#4f9c45") + rectSvg(11, 15, 2, 8, "#7a5a40") + (alert === 1 ? `<g class="hc-inscreen"><g transform="translate(38 4)">${dotSvg(0, 4, 4, "#f0b994")}${pathSvg("M-6 22v-9q0 -4 6 -4t6 4v9Z", "#ef6c1a")}</g></g>` : "")], ["#e2cdf0", rectSvg(12, 9, 38, 14, "none", 1, 'stroke="#ffffff" stroke-width="2"') + seq(4).map((j) => rectSvg(18 + j * 7, 9, 1.6, 14, "#ffffff")).join("") + dotSvg(22, 16, 3.4, "#f3c19d") + rectSvg(25, 15, 20, 6, "#8ec5f5", 2)], ["#c5ccd6", rectSvg(4, 3, 54, 14, "#dfe4ea", 1) + pathSvg("M4 8h54M4 12.500h54", "none", "#aab4c1", 0.8) + rectSvg(0, 21, 62, 6, "#8b949e") + pathSvg("M12 21v-5l7 -2l5 -6h16l6 6q6 0 6 4v3Z", "#1e88e5") + dotSvg(21, 21, 3.2, "#232a34") + dotSvg(43, 21, 3.2, "#232a34")]];
+  const imgs = [["#f3dcb8", rectSvg(1, 22, 60, 5, "#c99a68") + rectSvg(5, 3, 11, 8, "#ffffff", 0.6, 'stroke="#a57a4e" stroke-width=".8"') + pathSvg("M53 22v-13", "none", "#7a5438", 1) + pathSvg("M48 10l2 -6h6l2 6Z", "#ffd166") + rectSvg(14, 11, 30, 9, "#d98a4e", 3) + rectSvg(10, 15, 38, 8, "#c1763e", 3) + pathSvg("M29 12v9", "none", "#96582b", 0.8)], ["#9fd0f5", dotSvg(52, 7, 3, "#ffc62e") + pathSvg("M0 18q18 -8 34 -2t28 -2v13h-62Z", "#a9d58f") + seq(4).map((j) => rectSvg(20 + j * 5, 13, 2, 8, "#ffffff")).join("") + rectSvg(18, 15, 20, 1.4, "#ffffff") + rectSvg(0, 20, 62, 7, "#69b84a") + dotSvg(12, 13, 6, "#4f9c45") + rectSvg(11, 15, 2, 8, "#7a5a40") + (alert === 1 ? `<g class="hc-inscreen">${figureSvg("woman", 40, "#3a6a8a", 23, 26)}</g>` : "")], ["#e2cdf0", rectSvg(12, 9, 38, 14, "none", 1, 'stroke="#ffffff" stroke-width="2"') + seq(4).map((j) => rectSvg(18 + j * 7, 9, 1.6, 14, "#ffffff")).join("") + dotSvg(22, 16, 3.4, "#f3c19d") + rectSvg(25, 15, 20, 6, "#8ec5f5", 2)], ["#c5ccd6", rectSvg(4, 3, 54, 14, "#dfe4ea", 1) + pathSvg("M4 8h54M4 12.500h54", "none", "#aab4c1", 0.8) + rectSvg(0, 21, 62, 6, "#8b949e") + carSvg(8, 24, 42)]];
   for (const [i, [c, im]] of pairs([...imgs])) {
     [x, y] = [233 + i % 2 * 65, 7 + Math.floor(i / 2) * 29];
     over = st === "privacy" ? rectSvg(0, 0, 62, 27, "#39424e", 2) + pathSvg("M22 11q9 9 18 0M25 15.500l-2 3M31 17v3.500M37 15.500l2 3", "none", "#aab4c1", 2.2) : st === "offline" ? rectSvg(0, 0, 62, 27, "#39424e", 2) +

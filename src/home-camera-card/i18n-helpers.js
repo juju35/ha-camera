@@ -83,7 +83,7 @@ export const HC_DEFAULTS = {
 };
 
 // What `hide_overlay` may leave out of the images
-export const HC_OVERLAY = ['name', 'stream', 'quality', 'sound', 'pip', 'details', 'ptz', 'optical_zoom', 'preset', 'talk', 'light', 'track', 'siren'];
+export const HC_OVERLAY = ['name', 'stream', 'quality', 'sound', 'pip', 'details', 'ptz', 'optical_zoom', 'preset', 'talk', 'light', 'track', 'siren', 'record', 'patrol', 'reply', 'settings'];
 export const HC_PTZ_DIRS = ['left', 'right', 'up', 'down'];
 // PTZ arrow held down: first repeat after HC_PTZ_HOLD_MS, then one press every HC_PTZ_REPEAT_MS.
 export const HC_PTZ_HOLD_MS = 500;

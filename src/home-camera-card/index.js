@@ -16,6 +16,8 @@ import "./scene-kind.js";
 import "./scene-kit.js";
 import "./scene-furniture.js";
 import "./scene-visitors.js";
+import "./scene-car.js";
+import "./scene-figure.js";
 import "./scene-cameras.js";
 import "./scenes.js";
 import "./illustrated-header.js";

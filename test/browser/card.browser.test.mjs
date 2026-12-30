@@ -3007,7 +3007,7 @@ test("Reolink recordings: storage pill and trigger chip filtering", async () => 
     return { storText: stor?.textContent, storTitle: stor?.title, chips, filtered };
   });
   assert.equal(r.storText, "78%");
-  assert.equal(r.storTitle, "SD card: 78%");
+  assert.equal(r.storTitle, "rec_storage: 78%");
   assert.deepEqual(r.chips, ["", "person", "vehicle"]);
   assert.equal(r.filtered, 1);
 });
@@ -3054,7 +3054,7 @@ test("private camera hides its tile and sleep placeholder updates cleanly", asyn
   });
   assert.deepEqual(r.privOnly, { tiles: 0, pill: "Private" });
   assert.equal(r.privHidden, true);
-  assert.deepEqual(r.nap, { off: true, icon: "mdi:sleep", text: "Deep sleep" });
+  assert.deepEqual(r.nap, { off: true, icon: "mdi:sleep", text: "Asleep" });
 });
 
 test("Reolink AI detection updates the tile badge icon and switches the header pill to Motion detected", async () => {
@@ -3331,7 +3331,7 @@ test("Reolink Lot 5: AI sub-types, weak Wi-Fi zero mutations, fullscreen day/nig
     return { dogState, weakWifi, mutations, catState, strongWifiHidden, gridFullbar, fullbarInit, dnAfter, fullbarHiddenWhileAsking, preShown, afterPre, calls };
   });
   assert.deepEqual(r.dogState, { icon: "mdi:dog", title: "Pet · dog" });
-  assert.deepEqual(r.weakWifi, { hidden: false, title: "Wi-Fi: -85 dBm" });
+  assert.deepEqual(r.weakWifi, { hidden: false, title: "Weak Wi-Fi: -85 dBm" });
   assert.equal(r.mutations, 0);
   assert.deepEqual(r.catState, { icon: "mdi:cat", title: "Pet · cat" });
   assert.equal(r.strongWifiHidden, true);
@@ -3467,7 +3467,7 @@ test("floodlight icon reflects color temperature and brightness, marks busy on c
     el.hass = make("off");
     return { cool, mutations, warm, busyOnClick, busyAfterChange: btn.classList.contains("busy"), cleared: icon.style.color === "" && icon.style.opacity === "" };
   });
-  assert.deepEqual(r.cool, { color: "rgb(227, 242, 253)", opacity: "0.78" });
+  assert.deepEqual(r.cool, { color: "rgb(159, 212, 255)", opacity: "0.78" });
   assert.equal(r.mutations, 0);
   assert.deepEqual(r.warm, { color: "rgb(255, 213, 79)", opacity: "1" });
   assert.equal(r.busyOnClick, true);
@@ -3589,4 +3589,139 @@ test("featured tile keeps 16:9 height in a 2-column grid and spans 2x2 in a 3-co
   assert.ok(r.twoCol.fw > r.twoCol.sw * 1.8, "2-col featured should span 2 columns");
   assert.ok(r.threeCol.fw > r.threeCol.sw * 1.8, "3-col featured should span 2 columns");
   assert.ok(r.threeCol.fh > r.threeCol.sh * 1.8, "3-col featured should span 2 rows");
+});
+
+// ── Fullscreen from one camera to the next, the camera's settings, the recordings' keyboard ──
+const near = async (count) =>
+  page.evaluate(async (n) => {
+    document.body.replaceChildren();
+    const top = document.createElement("div");
+    top.style.height = "1500px";
+    const el = document.createElement("home-camera-card");
+    document.body.append(top, el);
+    const ids = Array.from({ length: n }, (_, i) => `camera.s${i}`);
+    el.setConfig({ columns: 1, cameras: ids });
+    el.hass = { states: Object.fromEntries(ids.map((id) => [id, st(id, "idle")])), entities: {}, language: "en", callService() {} };
+    await frames();
+    window.near = el;
+    window.scrollTo(0, document.documentElement.scrollHeight);
+    await frames();
+    return Math.round(scrollY);
+  }, count);
+const opened = () => page.evaluate(() => [...near.shadowRoot.querySelectorAll(".tile")].flatMap((t, i) => (t.classList.contains("pseudo") ? [i] : [])));
+
+test("fullscreen: the page is back where it was after going from camera to camera", async () => {
+  for (const own of [false, true]) {
+    const from = await near(3);
+    // `own`: the card's fullscreen, where the browser has none (iPhone); else the browser's
+    if (own) await page.evaluate(() => Object.assign(window, { kept: [Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen] }, (Element.prototype.requestFullscreen = Element.prototype.webkitRequestFullscreen = undefined)));
+    const tile = page.locator("home-camera-card .tile");
+    const full = () => page.evaluate(() => [...near.shadowRoot.querySelectorAll(".tile")].findIndex((t) => t.classList.contains("pseudo") || t.matches(":fullscreen")));
+    await tile.nth(2).locator(".open").click();
+    await page.waitForTimeout(500);
+    const seen = [await full()];
+    for (let i = 0; i < 2; i++) {
+      await page.keyboard.press("ArrowRight");
+      await page.waitForTimeout(500);
+      seen.push(await full());
+    }
+    await page.evaluate((i) => near._toggleFullscreen(near.shadowRoot.querySelectorAll(".tile")[i]), seen[2]);
+    await page.waitForTimeout(800);
+    if (own) await page.evaluate(() => ([Element.prototype.requestFullscreen, Element.prototype.webkitRequestFullscreen] = window.kept));
+    assert.deepEqual([...seen, await full()], [2, 0, 1, -1]);
+    assert.ok(from > 1000);
+    assert.equal(await page.evaluate(() => Math.round(scrollY)), from);
+  }
+});
+
+test("fullscreen: a swipe of the mouse or of a finger opens the next camera, and that one alone", async () => {
+  await near(3);
+  const full = () =>
+    page.evaluate(async () => {
+      const tiles = [...near.shadowRoot.querySelectorAll(".tile")];
+      for (const t of tiles) if (t.classList.contains("pseudo")) near._setPseudo(t, false);
+      near._setPseudo(tiles[0], true);
+      await frames();
+    });
+  await full();
+  const { width, height } = page.viewportSize();
+  await page.mouse.move(width * 0.7, height / 2);
+  await page.mouse.down();
+  await page.mouse.move(width * 0.3, height / 2, { steps: 5 });
+  await page.mouse.up();
+  await page.waitForTimeout(450);
+  assert.deepEqual(await opened(), [1]);
+  await full();
+  const cdp = await page.context().newCDPSession(page);
+  const touch = (type, x) => cdp.send("Input.dispatchTouchEvent", { type, touchPoints: type === "touchEnd" ? [] : [{ x, y: height / 2 }] });
+  await touch("touchStart", width * 0.3);
+  for (const f of [0.4, 0.5, 0.6, 0.7]) await touch("touchMove", width * f);
+  await touch("touchEnd");
+  await page.waitForTimeout(450);
+  assert.deepEqual(await opened(), [2]);
+  await page.evaluate(() => near._setPseudo(near.shadowRoot.querySelectorAll(".tile")[2], false));
+});
+
+test("fullscreen: the camera's settings wait behind one button, in Home Assistant's words, over no other control on a phone", async () => {
+  await page.setViewportSize({ width: 390, height: 760 });
+  const r = await page.evaluate(async () => {
+    document.body.replaceChildren();
+    const el = document.createElement("home-camera-card");
+    el.setConfig({ cameras: ["camera.yard"] });
+    document.body.appendChild(el);
+    const ent = (id, key) => ({ entity_id: id, device_id: "y", translation_key: key });
+    const mode = (id, state, options) => ({ entity_id: id, state, attributes: { options } });
+    const states = {
+      "camera.yard": st("camera.yard", "idle"),
+      "select.yard_day_night_mode": mode("select.yard_day_night_mode", "blackwhite", ["auto", "blackwhite"]),
+      "switch.yard_doorbell_button_sound": { entity_id: "switch.yard_doorbell_button_sound", state: "on", attributes: {} },
+    };
+    el.hass = {
+      states,
+      entities: Object.fromEntries([["camera.yard", "main"], ["select.yard_day_night_mode", "day_night_mode"], ["switch.yard_doorbell_button_sound", "doorbell_button_sound"]].map(([id, k]) => [id, ent(id, k)])),
+      language: "en",
+      formatEntityState: (_s, o) => ({ auto: "Automatic", blackwhite: "Black and white" })[o],
+      callService() {},
+    };
+    await frames();
+    const tile = el.shadowRoot.querySelector(".tile");
+    const inGrid = !!tile.querySelector(".btn.cset, .fullbar");
+    el._setPseudo(tile, true);
+    await frames();
+    const bar = tile.querySelector(".fullbar");
+    const shown = () => getComputedStyle(bar).display !== "none";
+    const folded = !shown();
+    tile.querySelector(".btn.cset").click();
+    const open = shown();
+    const box = bar.getBoundingClientRect();
+    const over = [...tile.querySelectorAll(".tools .btn")].some((b) => b.getBoundingClientRect().bottom > box.top);
+    const out = { inGrid, folded, open, over, inside: box.left >= 0 && box.right <= innerWidth, options: [...bar.querySelectorAll("option")].map((o) => o.textContent), value: bar.querySelector("select").value, labels: [...bar.querySelectorAll("label > span, .row > span:not(.btn)")].map((n) => n.textContent) };
+    tile.querySelector(".open").click();
+    out.closed = !shown() && tile.classList.contains("pseudo");
+    el._setPseudo(tile, false);
+    return out;
+  });
+  await page.setViewportSize({ width: 1280, height: 720 });
+  assert.deepEqual(r, { inGrid: false, folded: true, open: true, over: false, inside: true, options: ["Automatic", "Black and white"], value: "blackwhite", labels: ["Day and night", "Doorbell chime"], closed: true });
+});
+
+test("hc-recordings: a shortcut of the browser is left alone; the storage follows its sensor without drawing the bar again", async () => {
+  const r = await page.evaluate(async () => {
+    const rec = document.createElement("hc-recordings");
+    rec.setup({ sources: [{ key: "a", title: "A", path: "media-source://x", storage: "sensor.sd" }], options: { autoplay: false }, lang: "en", t: (k) => k });
+    document.body.appendChild(rec);
+    const hass = (v) => ({ states: { "sensor.sd": { state: v, attributes: { unit_of_measurement: "%" } } }, callWS: async (m) => (m.type !== "media_source/browse_media" ? { value: [] } : { children: m.media_content_id === "media-source://x" ? [{ media_content_id: "media-source://x/d", title: "2026-12-23", can_expand: true, media_class: "directory" }] : [{ media_content_id: "media-source://x/d/f", title: "10:00:00 0:00:15", can_play: true, media_content_type: "video/mp4" }] }) });
+    rec.hass = hass("40");
+    await new Promise((d) => setTimeout(d, 60));
+    const bar = rec.shadowRoot.querySelector(".bar select");
+    let full = 0;
+    rec._full = () => full++;
+    const press = (init) => !rec.shadowRoot.querySelector(".stage").dispatchEvent(new KeyboardEvent("keydown", { key: "f", bubbles: true, composed: true, cancelable: true, ...init }));
+    const taken = [press({ ctrlKey: true }), press({ metaKey: true }), press({})];
+    rec.hass = hass("41");
+    const out = { taken, full, storage: rec.shadowRoot.querySelector(".stor").textContent, same: bar === rec.shadowRoot.querySelector(".bar select") };
+    rec.remove();
+    return out;
+  });
+  assert.deepEqual(r, { taken: [false, false, true], full: 1, storage: "41%", same: true });
 });
