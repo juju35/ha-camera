@@ -108,6 +108,7 @@ jobs:
         run: |
           npm run check
           node scripts/build.mjs --into
+          node scripts/minify.mjs custom_components/home_camera/frontend
           # Home Assistant does not compress the files it serves, but gives the .gz next to one to the browsers that take it
           find custom_components/home_camera -name '*.js' -exec gzip -9 -n -k {} +
           (cd custom_components/home_camera && zip -r ../../home_camera.zip . -x "__pycache__/*")

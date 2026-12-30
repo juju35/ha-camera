@@ -10,8 +10,8 @@
   },
   "author": "Julien Stéphan (https://github.com/juju35)",
   "scripts": {
-    "build": "node scripts/build.mjs",
-    "check": "node scripts/build.mjs && node --check dist/home-camera-card.js && node --check dist/home-camera-panel.js",
+    "build": "node scripts/build.mjs && node scripts/minify.mjs",
+    "check": "npm run build && node --check dist/home-camera-card.js && node --check dist/home-camera-panel.js",
     "screenshots": "node scripts/screenshots.mjs",
     "pretest": "node scripts/build-frontend.mjs",
     "test": "node --test \"test/*.test.mjs\"",
@@ -22,6 +22,7 @@
     "@mdi/js": "^7.4.47",
     "acorn": "^8.19.0",
     "css-tree": "^3.2.1",
+    "esbuild": "^0.28.2",
     "playwright": "^1.65.1"
   }
 }
