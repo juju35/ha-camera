@@ -311,7 +311,7 @@ The newest of the `snapshot` pictures is shown (by the time each `image` entity 
 
 ### Recordings
 
-With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played: count 25 s or so for 1:40. Played again, it starts at once.
+With **Tapo Cameras** ([ha-tapo](https://github.com/juju35/ha-tapo), 1.6.0 or newer) and an SD card in the camera, there is nothing to set. A recording is copied from the camera the first time it is played, and plays while it is copied with ha-tapo 1.8.0 or newer; before, it starts once it is whole: count 25 s or so for 1:40. Played again, it starts at once.
 
 With **Reolink**, there is nothing to set either: the recordings of its SD card, Home Hub or NVR play as a stream (HLS), in SD until you ask for HD; they have no download button.
 

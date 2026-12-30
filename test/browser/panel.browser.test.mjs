@@ -736,6 +736,8 @@ test("recordings of Tapo Cameras: copied from the camera first, then given to th
     el.hass = {
       ...el._hass,
       callWS: async (msg) => {
+        // ha-tapo before 1.8.0 knows no playlist
+        if (msg.media_content_id?.endsWith(".m3u8")) throw { code: "resolve_media_failed" };
         if (msg.type === "media_source/resolve_media") return { url: `/${msg.media_content_id.split("/").at(-1)}.mp4` };
         if (msg.type !== "media_source/browse_media") return { value: null };
         return msg.media_content_id === root
@@ -781,6 +783,50 @@ test("recordings of Tapo Cameras: copied from the camera first, then given to th
     copied: ["/1.mp4"],
     left: [1, "", false],
   });
+});
+
+test("recordings of Tapo Cameras: played while they are copied (ha-tapo 1.8.0), once whole when that stops", async () => {
+  const r = await page.evaluate(async () => {
+    const root = "media-source://tapo_cameras/ENTRY";
+    const real = window.fetch;
+    const asked = [];
+    let playlist = "#EXTM3U\n#EXTINF:6.0,\n0.m4s\n";
+    window.fetch = async (url) => {
+      asked.push(url);
+      return { ok: true, status: 200, text: async () => playlist };
+    };
+    if (!customElements.get("ha-hls-player")) customElements.define("ha-hls-player", class extends HTMLElement {});
+    const el = await open({ admin: false, card: { cameras: [{ camera: "camera.a", recordings: root }] } });
+    el.hass = {
+      ...el._hass,
+      callWS: async ({ type, media_content_id: id }) => {
+        if (type === "media_source/resolve_media") return id.endsWith(".m3u8") ? { url: `/${id.split("/").at(-1)}`, mime_type: "application/vnd.apple.mpegurl" } : { url: `/${id.split("/").at(-1)}.mp4`, mime_type: "video/mp4" };
+        if (type !== "media_source/browse_media") return { value: null };
+        return id === root ? { children: [{ title: "2026-12-22", media_content_id: `${root}/d`, can_expand: true }] } : { children: [{ title: "10:15:00 - 10:16:02", media_content_id: `${root}/d/0`, can_play: true, media_class: "video" }] };
+      },
+    };
+    const wait = (ms) => new Promise((d) => setTimeout(d, ms));
+    $("#tabbtn-recordings").click();
+    await wait(100);
+    const host = $("#tab-recordings hc-recordings");
+    const rec = host.shadowRoot;
+    const video = rec.querySelector("video");
+    const given = [];
+    new MutationObserver(() => video.getAttribute("src") && given.push(video.getAttribute("src"))).observe(video, { attributeFilter: ["src"] });
+    rec.querySelector(".big").click();
+    await wait(100);
+    const player = rec.querySelector("ha-hls-player");
+    const out = { live: [player?.url, given.length, rec.querySelector(".len").textContent, asked.length] };
+    // The copy stops: Home Assistant's player says so
+    Object.assign(player, { updateComplete: Promise.resolve() });
+    (player.shadowRoot || player.attachShadow({ mode: "open" })).append(document.createElement("ha-alert"));
+    player.dispatchEvent(new CustomEvent("streams", { detail: { hasAudio: false, hasVideo: false } }));
+    await wait(100);
+    out.whole = [rec.querySelector("ha-hls-player"), given, asked.at(-1)];
+    window.fetch = real;
+    return out;
+  });
+  assert.deepEqual(r, { live: ["/0.m3u8", 0, "1:02", 1], whole: [null, ["/0.mp4"], "/0.mp4"] });
 });
 
 test("recordings for administrators only: no tab for the others, saved from Settings", async () => {

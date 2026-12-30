@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.37.0 - 2026-12-30
+
+### Features
+- **Tapo recordings start sooner**: with [ha-tapo](https://github.com/juju35/ha-tapo) 1.8.0 or newer, a recording plays while it is copied from the camera, in the Recordings tab, under the cards and with every camera at once. A moment not copied yet plays as soon as the copy reaches it. Where that is not possible, it plays once it is whole, as before.
+
 ## 4.36.0 - 2026-12-30
 
 ### Features
