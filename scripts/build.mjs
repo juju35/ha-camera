@@ -20,7 +20,8 @@ mkdirSync(dist, { recursive: true });
 for (const file of readdirSync(source).filter((f) => f.endsWith(".js") && !f.includes(".i18n."))) {
   copyFileSync(`${source}/${file}`, `${dist}/${file}`);
 }
-splitDist(dist, "home-camera-card.js", { version });
+// The browser tests and the screenshots inject dist/ as a classic script, which cannot read its own address.
+splitDist(dist, "home-camera-card.js", { version, module: process.argv.includes("--into") });
 const kb = (f) => `${(readFileSync(`${dist}/${f}`).length / 1024).toFixed(1)} KB`;
 console.log(`Built dist/: ${readdirSync(dist).length} files, home-camera-card.js ${kb("home-camera-card.js")}`);
 
