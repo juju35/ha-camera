@@ -790,7 +790,7 @@ test("recordings of Tapo Cameras: played while they are copied (ha-tapo 1.8.0), 
     const root = "media-source://tapo_cameras/ENTRY";
     const real = window.fetch;
     const asked = [];
-    let playlist = "#EXTM3U\n#EXTINF:6.0,\n0.m4s\n";
+    const playlist = "#EXTM3U\n#EXTINF:6.0,\n0.m4s\n";
     window.fetch = async (url) => {
       asked.push(url);
       return { ok: true, status: 200, text: async () => playlist };
