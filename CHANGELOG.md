@@ -10,6 +10,7 @@
 - **Recordings**: previous and next buttons, a recording that follows within 5 seconds plays by itself, the hour under the pointer on the 24 hours, and the keyboard (Space, arrows, M, F).
 - `featured: true` on a camera makes its tile larger; `hide_overlay` takes `record`, `patrol`, `reply` and `settings` too.
 - **Illustrated header**: the car is the green one of the house views, and the people are those of ha-seasons.
+- Contributed by @damien51 (#181, #182, #183): thank you!
 
 ### Performance
 - What a camera's device offers is looked for once, no longer at every state change of the home.
