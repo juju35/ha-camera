@@ -146,6 +146,7 @@ List the cameras, the cards find their privacy switch, SD stream and PTZ buttons
 - **Mini card** (`home-camera-mini-card`): a snapshot of each camera with its name and status, refreshed every 10 seconds (`snapshot_interval`) instead of a live stream; its detail button (top right) or a tap on a snapshot shows the full card, a click outside folds it back
 - **Live player on demand** (mini card with `zoom: false`): a tap on a snapshot opens the card's own player in a popup at the top of the card — *Connecting…* over the blurred last picture, then **Live** with the time watched, or **Unavailable** with **Retry** when no picture comes within 20 seconds (never retried by itself, so a camera on battery isn't woken again and again); sound, fullscreen and details buttons. ✕, Escape, a click outside the card, the card leaving the screen, the page hidden or the camera made private (privacy switch on, plug off) close it, and its stream stops at once; HD / SD switched while watching plays the other stream
 - **Look at a picture without waking the camera** (mini card, `tap: snapshot`): a tap on a snapshot enlarges the picture already there, with its source and age; no capture is asked and no stream starts. **See live** then opens the live player, for this camera only
+- **Live view on permission** (`live_permission`, per camera): an entity of Home Assistant allows the live view, which then starts with a press; without it, no stream is asked (see [Live view on permission](#live-view-on-permission))
 - **Battery and cloud cameras** (mini card, `snapshot`, `capture_action`): the thumbnail shows the camera's newest picture — its last motion picture or last manual capture, as `image` entities (EZVIZ, Blink, Ring…) — with where it comes from and how old it is (*Motion · 4 min*, amber once older than `snapshot_max_age`, *Time unknown* when its time isn't known); fetched again only when a new picture comes (or when Home Assistant renews the picture's access token, every few minutes — served from Home Assistant, without asking the camera), so an idle camera is never woken up. A camera button takes a new picture: it spins until a newer one arrives, or marks *Update failed* and keeps the last picture with its own time. A small thumbnail keeps the age only
 - **[Frigate](https://docs.frigate.video/integrations/home-assistant/)** cameras: their privacy switch and PTZ buttons come from their native camera (`controls_from`, found by itself in the same area); SD plays Frigate's go2rtc sub-stream (`{camera}_sub`) through the Frigate integration's proxy, on a path signed by Home Assistant, falling back to Home Assistant's player when it brings no picture; while Frigate is unavailable, the native camera plays in its place, with *Frigate unavailable* on the image; `player: frigate` plays every stream that way; `ptz: frigate` moves an ONVIF camera with `frigate.ptz`, from the press to the release; an **Open in Frigate** button on the tile opens `frigate.url`, or the sidebar panel of a Frigate app (Frigate, Frigate Proxy)
 - **Frigate events** under the grid (both cards): folded into one row — today's count, the last event, its thumbnails — or unfolded into the list of the latest events (object, camera, time, duration, score) with a filter by object; a tap on an event plays its clip in its camera's tile (the live stream stops meanwhile, one clip at a time), **Live** goes back; the mini card's row opens the full card with the list. Asked again every 30 seconds and when a motion ends, never while the card is off screen; thumbnails load only once on screen
@@ -222,7 +223,9 @@ Open **Cameras** in the sidebar, then its **Settings** tab (administrators): the
 
 ### Cards without the panel
 
-Turn off **Show the Cameras panel in the sidebar** when adding the integration, or later in **Settings → Devices & services → Home Camera → Configure**: the panel goes at once, for every user, and the cards stay, without their button to the panel. The panel's settings are kept for when it is turned back on.
+Turn off **Show the Cameras panel in the sidebar** when adding the integration, or later in **Settings → Devices & services → Home Camera → Configure**: the panel goes at once, for every user, and the cards stay, without their button to the panel. The panel's settings are kept for when it is turned back on, and its list of cameras is not sent to anyone meanwhile.
+
+Turned off when adding the integration, no camera is searched for nor stored: the panel turned on later starts with the cameras found then.
 
 ### Visual editor
 
@@ -348,6 +351,28 @@ Otherwise, `day_format` and `file_format` say where the numbers are: `YYYY`, `MM
 
 In the panel's **Settings** (administrators), **Recordings: Administrators only** takes the Recordings tab off the panel and the recordings off every card for the other users. For one card only, set its option `recordings_admin_only: true` (also in its visual editor); the panel's choice still applies when it is stricter. It hides them from ha-camera, it is not an access right: Home Assistant's media browser (**Media**) still lists the same recordings for every user. With Tapo Cameras (ha-tapo, 1.6.2 or newer), the option **Recordings for administrators only** of each camera refuses them there too.
 
+### Live view on permission
+
+`live_permission` names the entity that allows the live view of a camera: a `binary_sensor`, an `input_boolean`, a template of your own… The rule stays in Home Assistant, the card only reads it:
+
+```yaml
+type: custom:home-camera-card
+cameras:
+  - camera: camera.living_room
+    live_permission: binary_sensor.living_room_live_allowed
+  - camera: camera.garden
+```
+
+- `on`: the tile offers **See live**; the stream starts with a press, never by itself.
+- `off`, or the entity missing, `unknown` or `unavailable`: *Live view not allowed*, and the card asks the camera for no stream.
+- The permission lost while the camera plays: the player closes, a late answer of the camera is ignored, and a new press is needed once the permission is back.
+
+The other cameras do not change. It works the same on the mini card, **See live** of `tap: snapshot` included; its thumbnails and the recordings are not the live view and stay. It is a choice of display, not an access right: Home Assistant still shows the camera elsewhere to who may see it.
+
+| Light | Dark |
+|---|---|
+| <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-permission.png" alt="A camera waiting for a press, and one whose live view is not allowed" width="420"> | <img src="https://raw.githubusercontent.com/juju35/ha-camera/main/screenshots/card-permission-dark.png" alt="A camera waiting for a press, and one whose live view is not allowed, dark theme" width="420"> |
+
 ### Options reference
 
 | Option | Required | Default | Description |
@@ -399,6 +424,7 @@ In the panel's **Settings** (administrators), **Recordings: Administrators only*
 | `optical_zoom` | The camera's lens: a `number` holding the zoom, a buttons prefix (`button.x_ptz_zoom` → `button.x_ptz_zoom_in`, `_out`), an object `{in, out, stop}`, `onvif` (`onvif.ptz`, small steps), `frigate` (a Frigate camera, `frigate.ptz`), or `false`; defaults to the `number.*_zoom` or `*_zoom_level`, else the `button.*_ptz_zoom_in` / `_out`, of the camera's device (none with `ptz: false`) |
 | `preset` | `select` of the camera's saved positions, shown with the arrows; defaults to the `select.*_ptz_preset` (Reolink), `select.*_move_to_preset` (Tapo: Cameras Control) or `preset` select (Tapo Cameras) of the camera's device, `false` for none |
 | `second_lens` | The other lens of a dual lens camera, shown on the same tile: a camera entity, or `false` (`none` in the visual editor) to keep the lenses apart; found by itself with Reolink and Tapo Cameras |
+| `live_permission` | The entity that allows the live view of this camera in the card (a `binary_sensor`, an `input_boolean`…), see [Live view on permission](#live-view-on-permission) |
 | `controls_from` | Camera whose device carries the privacy switch, PTZ buttons (and motion sensors, when the camera has none); a Frigate camera defaults to its native camera (the only one of its area, else the one of its area with its name), `false` for none |
 | `recordings` | Where its recordings are: a folder of the media browser, or `{ path, day_format, file_format }`, see [Recordings](#recordings); found by itself with Tapo Cameras (ha-tapo) and Reolink, `false` for none |
 | `player` | Frigate camera: `auto`, `frigate` or `home_assistant`; defaults to `frigate.player` |

@@ -884,6 +884,8 @@ export class HomeCameraCard extends HTMLElement {
       clearTimeout(tile._tap);
       tile._tap = null;
       tile._zoom.reset();
+      // Left the page: a camera that waits for a press waits for another one
+      tile._asked = false;
       tile._idle.stop();
       tile._lens2.stop();
       clearTimeout(tile._leave);
@@ -1003,6 +1005,44 @@ export class HomeCameraCard extends HTMLElement {
   // A camera is hidden when its privacy switch is on or its power switch is off.
   _hidden(cam) {
     return hcHidden(this._hass, cam);
+  }
+
+  // `live_permission` (#200): whether Home Assistant allows the live view of a camera now. Only `on` does: an entity that
+  // is off, missing, unknown or unavailable does not. Without the option, always.
+  _allowed(cam) {
+    return (cam?.permission || []).every((id) => this._state(id) === 'on');
+  }
+
+  // A tile whose camera waits for a press before it plays, allowed or not: no stream is asked. A permission lost, even for
+  // a moment, takes another press.
+  _held(tile) {
+    if (!tile._cam?.permission?.length) return false;
+    if (!this._allowed(tile._cam)) tile._asked = false;
+    return !tile._asked;
+  }
+
+  _askLive(tile) {
+    if (!this._allowed(tile._cam)) return;
+    tile._asked = true;
+    this._syncTiles();
+    tile.querySelector('.open').focus({ preventScroll: true });
+  }
+
+  // What a held tile says in place of its image, and what its button does
+  _renderHeld(tile, held) {
+    const allowed = held && this._allowed(tile._cam);
+    const said = held ? `${this._lang()}|${allowed}` : '';
+    if (tile._heldSaid === said) return;
+    tile._heldSaid = said;
+    tile.classList.toggle('held', held);
+    const text = this._t(allowed ? 'see_live' : 'live_denied');
+    const el = tile.querySelector('.hold');
+    el.innerHTML = held ? `<span class="${allowed ? 'ask' : 'deny'}"><ha-icon icon="${allowed ? 'mdi:play-circle-outline' : 'mdi:video-off-outline'}"></ha-icon>${hcEsc(text)}</span>` : '';
+    const open = tile.querySelector('.open');
+    if (held) open.setAttribute('aria-label', `${tile._cam.name}: ${text}`);
+    else open.removeAttribute('aria-label');
+    this._renderLabel(tile);
+    if (held && tile === this._pipTile) document.exitPictureInPicture?.().catch(() => {});
   }
 
   // False for a switch that is unavailable, unknown or missing: toggling it would do nothing (Home Assistant
@@ -1664,7 +1704,7 @@ export class HomeCameraCard extends HTMLElement {
     if (this._compact()) return 'still';
     const tile = this._tiles?.get(cam.key);
     if (!tile) return 'connecting';
-    if (tile._clip || this._paused(tile)) return 'paused';
+    if (tile._clip || this._paused(tile) || this._held(tile)) return 'paused';
     if (tile.classList.contains('loading') || !tile._stream.stateObj) return 'connecting';
     return tile._stream.kind === 'still' ? 'still' : 'live';
   }
@@ -1694,7 +1734,7 @@ export class HomeCameraCard extends HTMLElement {
     const text = tile.querySelector('.label .text');
     if (!text || !tile._cam) return;
     const key = tile.classList.contains('loading') ? 'connecting' : tile._stream?.kind === 'still' ? 'snapshot' : 'live';
-    const label = tile._single ? this._t(key) : tile._cam.name;
+    const label = tile._single && !tile.classList.contains('held') ? this._t(key) : tile._cam.name;
     if (text.textContent !== label) text.textContent = label;
   }
 
@@ -1837,7 +1877,7 @@ export class HomeCameraCard extends HTMLElement {
     // A group of controls; the image itself is a button (.open) under the other buttons, never around them.
     tile.setAttribute('role', 'group');
     tile.innerHTML =
-      '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div>' +
+      '<div class="na"><ha-icon icon="mdi:cctv-off"></ha-icon><span></span></div><div class="spin"></div><div class="hold"></div>' +
       '<div class="label"><span class="dot"></span><span class="text"></span><span class="mot" role="img"><ha-icon icon="mdi:motion-sensor"></ha-icon></span>' + HC_SOUND_MARK + '<span class="bat" hidden></span><span class="slp" hidden><ha-icon icon="mdi:sleep"></ha-icon></span><span class="wif" hidden><ha-icon icon="mdi:wifi-strength-alert-outline"></ha-icon></span><span class="kind" hidden></span></div>' +
       '<span class="open" data-action="open" role="button" tabindex="0"></span>' +
       '<div class="fdown" hidden><ha-icon icon="mdi:alert"></ha-icon><span></span></div>' +
@@ -2264,7 +2304,9 @@ export class HomeCameraCard extends HTMLElement {
       // do not declare it, so it is only given to a player that asks for it.
       if (stream.constructor.elementProperties?.has?.('hass')) stream.hass = this._hass;
       // A clip playing over the tile: its live stream stops meanwhile; the clip itself pauses off screen
-      const obj = ok && !paused && !tile._clip ? st : undefined;
+      const held = this._held(tile);
+      this._renderHeld(tile, held);
+      const obj = ok && !paused && !tile._clip && !held ? st : undefined;
       if (tile._clip && paused) tile.querySelector('.clipv')?.pause();
       // A new camera (or the same one coming back) loads again: spinner until its first frame, and
       // its sound is unknown until its player says. A mere state update keeps both.
@@ -2292,7 +2334,7 @@ export class HomeCameraCard extends HTMLElement {
       this._syncFullQuality(tile);
       this._syncBattery(tile);
       this._syncFullSelects(tile);
-      tile._lens2.sync(this.isConnected && !paused && !tile._clip);
+      tile._lens2.sync(this.isConnected && !paused && !tile._clip && !held);
     }
   }
 
@@ -2784,7 +2826,7 @@ export class HomeCameraCard extends HTMLElement {
     } finally {
       tile._replaying = false;
       const st = this._hass?.states[tile._entity];
-      if (st && st.state !== 'unavailable' && !this._paused(tile)) stream.stateObj = st;
+      if (st && st.state !== 'unavailable' && !this._paused(tile) && !this._held(tile)) stream.stateObj = st;
       else this._setLoading(tile, false);
     }
   }
@@ -3484,7 +3526,12 @@ export class HomeCameraCard extends HTMLElement {
       '.na ha-icon { --mdc-icon-size: 20px; width: 40px; height: 40px; display: flex; align-items: center; justify-content: center; border-radius: 50%;' +
       ' background: rgba(255,255,255,0.07); }' +
       '.tile.off .na { display: flex; }' +
-      '.tile:is(.off, .loading) .label .dot { display: none; }' +
+      '.tile:is(.off, .loading, .held) .label .dot { display: none; }' +
+      '.hold { display: none; } .tile.held:not(.off) .hold { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; padding: 0 12px; pointer-events: none; color: rgba(255,255,255,0.72);' +
+      ' background: radial-gradient(circle at 50% 42%, #2a2e35, #121418 72%); }' +
+      '.hold span { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; box-sizing: border-box; font-size: 13px; font-weight: 500; line-height: 18px; } .hold ha-icon { --mdc-icon-size: 20px; flex: none; }' +
+      '.hold .ask { padding: 8px 16px; border-radius: 999px; color: #fff; border: 1px solid rgba(255,255,255,0.45); background: rgba(255,255,255,0.1); }' +
+      '.tile.held :is(.pad, .lens, .spin, .kind, .tools .btn.pip) { display: none; }' +
       '.fdown { position: absolute; left: 8px; bottom: 40px; max-width: calc(100% - 60px); box-sizing: border-box; display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px 3px 8px; border-radius: 999px; font-size: 12px; font-weight: 500; line-height: 18px; color: #fff; pointer-events: none; background: var(--hc-glass); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }' +
       '.fdown span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .fdown ha-icon { --mdc-icon-size: 14px; flex: none; color: var(--warning-color, #ffa600); }' +
       '.fdown[hidden], .tile.off .fdown { display: none; }' +
@@ -3700,6 +3747,7 @@ export class HomeCameraCard extends HTMLElement {
       '.pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--secondary-text-color); }' +
       '.pfoot > span:first-child { flex: 1 1 150px; }' +
       '.plive { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid var(--divider-color, rgba(127,127,127,0.3)); color: var(--primary-text-color); font-size: 13px; font-weight: 500; cursor: pointer; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }' +
+      '.plive.deny { cursor: default; color: var(--secondary-text-color); border-style: dashed; }' +
       '.plive:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       '.pop.live .pstate { color: var(--hc-live); background: color-mix(in srgb, var(--hc-live) 12%, transparent); }' +
       '.pop.off .pstate { color: var(--warning-color, #ffa600); background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); }' +
@@ -4044,7 +4092,8 @@ export class HomeCameraCard extends HTMLElement {
         this._move(btn);
         if (btn.dataset.cont) setTimeout(() => this._ptzStop(btn), HC_PTZ_HOLD_MS);
       }
-    } else this._tapImage(tile, ev, revealed);
+    } else if (this._held(tile) && (this._allowed(tile._cam) || !this._fullscreen(tile))) this._askLive(tile);
+    else this._tapImage(tile, ev, revealed);
   }
 
   // A tap on the image: fullscreen, and out of it again (arrows or not); a double tap zooms in on that point, and back.

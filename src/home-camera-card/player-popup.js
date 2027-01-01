@@ -47,12 +47,25 @@ export const HcPlayerPopup = (Base) =>
           ? `<img class="psnap" alt="${hcEsc(cam.name)}" src="${hcEsc(url)}">${document.fullscreenEnabled ? `<div class="ptools">${hcPopButton('pfull', 'mdi:fullscreen', this._t('fullscreen'))}</div>` : ''}`
           : `<div class="pover"><ha-icon icon="mdi:image-off-outline"></ha-icon><span>${hcEsc(this._t('unavailable'))}</span></div>`) +
         `</div><div class="pfoot"><span>${url ? hcEsc(this._t('still_note')) : ''}</span>` +
-        `<span class="plive" data-action="plive" role="button" tabindex="0"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${hcEsc(this._t('see_live'))}</span></div>`;
+        '<span class="plive" data-action="plive" role="button" tabindex="0"></span></div>';
       shell.appendChild(el);
       this._pop = { key, cam, el, still: true, src: url ? this._snapSource(cam) : null };
+      this._popAllowed();
       this._popAge();
       this._pop.tick = setInterval(() => this._popAge(), 30000);
       this._popShow();
+    }
+
+    // Its button: See live, or why it cannot be asked (`live_permission`, #200)
+    _popAllowed() {
+      const { el, cam } = this._pop;
+      const on = this._allowed(cam);
+      const b = el.querySelector('.plive');
+      if (b._on === on) return;
+      b._on = on;
+      b.classList.toggle('deny', !on);
+      b.setAttribute('aria-disabled', String(!on));
+      b.innerHTML = `<ha-icon icon="${on ? 'mdi:play-circle-outline' : 'mdi:video-off-outline'}"></ha-icon>${hcEsc(this._t(on ? 'see_live' : 'live_denied'))}`;
     }
 
     // "Motion · 4 min", of the picture shown (a newer one that comes meanwhile does not replace it)
@@ -94,6 +107,11 @@ export const HcPlayerPopup = (Base) =>
       const cam = this._thumbCams?.get(key);
       const shell = this._shellEl();
       if (!cam || !shell) return;
+      // Not allowed now (`live_permission`): its picture, which says so, and no stream
+      if (!this._allowed(cam)) {
+        if (!this._pop?.still || this._pop.key !== key) this._openPicture(key);
+        return;
+      }
       this._closePlayer();
       const el = document.createElement('div');
       el.className = 'pop';
@@ -281,7 +299,15 @@ export const HcPlayerPopup = (Base) =>
         this._closePlayer();
         return;
       }
-      if (pop.still) return;
+      if (pop.still) {
+        this._popAllowed();
+        return;
+      }
+      // The live view no longer allowed: its player goes, and only a press brings it back
+      if (!this._allowed(pop.cam)) {
+        this._closePlayer();
+        return;
+      }
       const entity = this._popEntity(cam);
       if (entity !== pop.entity) {
         pop.entity = entity;
