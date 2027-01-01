@@ -80,6 +80,7 @@ export const HC_DEFAULTS = {
   // snapshot is shown as old
   snapshot_interval: 10,
   snapshot_max_age: 60,
+  tap: 'auto',
 };
 
 // What `hide_overlay` may leave out of the images

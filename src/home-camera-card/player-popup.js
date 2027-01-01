@@ -20,9 +20,71 @@ export function hcClock(ms) {
   return h ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
+export const hcPopButton = (action, icon, label, extra = '') =>
+  `<span class="pbtn" data-action="${action}" role="button" tabindex="0" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"${extra}><ha-icon icon="${icon}"></ha-icon></span>`;
+
 // Mixed into the mini card: the popup's state lives in this._pop ({ key, entity, el, stream, state, since, timers }).
 export const HcPlayerPopup = (Base) =>
   class extends Base {
+    // ── `tap: snapshot` (#193) ──
+    // The picture of a thumbnail, enlarged as it is there: the same address, already loaded, so neither the camera nor
+    // Home Assistant is asked for another. Its source and age are told; See live opens the player, for this camera only.
+    _openPicture(key) {
+      const cam = this._thumbCams?.get(key);
+      const shell = this._shellEl();
+      if (!cam || !shell) return;
+      this._closePlayer();
+      const thumb = this.shadowRoot.querySelector(`.thumb[data-key="${CSS.escape(key)}"]`);
+      const url = thumb?.classList.contains('failed') ? null : thumb?.querySelector('img')?.getAttribute('src');
+      const el = document.createElement('div');
+      el.className = 'pop still';
+      el.setAttribute('role', 'dialog');
+      el.setAttribute('aria-label', cam.name);
+      el.innerHTML =
+        `<div class="phead"><span class="pname">${hcEsc(cam.name)}</span><span class="pstate"></span>${hcPopButton('pclose', 'mdi:close', this._t('close'))}</div>` +
+        '<div class="pvid">' +
+        (url
+          ? `<img class="psnap" alt="${hcEsc(cam.name)}" src="${hcEsc(url)}">${document.fullscreenEnabled ? `<div class="ptools">${hcPopButton('pfull', 'mdi:fullscreen', this._t('fullscreen'))}</div>` : ''}`
+          : `<div class="pover"><ha-icon icon="mdi:image-off-outline"></ha-icon><span>${hcEsc(this._t('unavailable'))}</span></div>`) +
+        `</div><div class="pfoot"><span>${url ? hcEsc(this._t('still_note')) : ''}</span>` +
+        `<span class="plive" data-action="plive" role="button" tabindex="0"><ha-icon icon="mdi:play-circle-outline"></ha-icon>${hcEsc(this._t('see_live'))}</span></div>`;
+      shell.appendChild(el);
+      this._pop = { key, cam, el, still: true, src: url ? this._snapSource(cam) : null };
+      this._popAge();
+      this._pop.tick = setInterval(() => this._popAge(), 30000);
+      this._popShow();
+    }
+
+    // "Motion · 4 min", of the picture shown (a newer one that comes meanwhile does not replace it)
+    _popAge() {
+      const { el, src } = this._pop;
+      const pill = el.querySelector('.pstate');
+      pill.hidden = !src;
+      if (!src) return;
+      const { taken, tone, icon, text, source } = this._snapAge(src);
+      const html = `<ha-icon icon="${icon}"></ha-icon><span>${hcEsc([source || (src.dated ? '' : this._t('snapshot')), text].filter(Boolean).join(' · '))}</span>`;
+      pill.className = `pstate ${tone}`;
+      pill.title = taken ? this._t('snap_taken', { t: taken }) : '';
+      if (pill._html !== html) {
+        pill._html = html;
+        pill.innerHTML = html;
+      }
+    }
+
+    // The card grows to hold the popup when it is shorter than it (one row of small thumbnails), and follows its
+    // height when the card's width changes (a phone turned, the dashboard's columns)
+    _popShow() {
+      const { el } = this._pop;
+      this._popFit();
+      if (typeof ResizeObserver === 'function') {
+        this._pop.resize = new ResizeObserver(() => this._popFit());
+        this._pop.resize.observe(el);
+      }
+      // The focus moves into the popup (screen readers announce it), without ringing its close button
+      el.tabIndex = -1;
+      el.focus({ preventScroll: true });
+    }
+
     // The stream it plays: the SD one in SD (a thumbnail's camera is often a battery one: the lighter, the better)
     _popEntity(cam) {
       return this._hd() || !cam.sd ? cam.camera : cam.sd;
@@ -37,8 +99,7 @@ export const HcPlayerPopup = (Base) =>
       el.className = 'pop';
       el.setAttribute('role', 'dialog');
       el.setAttribute('aria-label', cam.name);
-      const btn = (action, icon, label, extra = '') =>
-        `<span class="pbtn" data-action="${action}" role="button" tabindex="0" title="${hcEsc(label)}" aria-label="${hcEsc(label)}"${extra}><ha-icon icon="${icon}"></ha-icon></span>`;
+      const btn = hcPopButton;
       const thumb = this.shadowRoot.querySelector(`.thumb[data-key="${CSS.escape(key)}"] img`)?.getAttribute('src');
       el.innerHTML =
         `<div class="phead"><span class="pname">${hcEsc(cam.name)}</span><span class="pstate"></span>` +
@@ -66,16 +127,7 @@ export const HcPlayerPopup = (Base) =>
       });
       hcWatchPlay(stream, () => stream.media(), (on) => (on ? this._popLive() : this._popLost()));
       this._popConnect();
-      // The card grows to hold the popup when it is shorter than it (one row of small thumbnails), and follows its
-      // height when the card's width changes (a phone turned, the dashboard's columns)
-      this._popFit();
-      if (typeof ResizeObserver === 'function') {
-        this._pop.resize = new ResizeObserver(() => this._popFit());
-        this._pop.resize.observe(el);
-      }
-      // The focus moves into the popup (screen readers announce it), without ringing its close button
-      el.tabIndex = -1;
-      el.focus({ preventScroll: true });
+      this._popShow();
     }
 
     // (Again) asks the camera for its stream: Connecting… until its first frame, Unavailable past HC_CONNECT_MS
@@ -180,7 +232,7 @@ export const HcPlayerPopup = (Base) =>
       clearTimeout(pop.wait);
       clearInterval(pop.tick);
       clearInterval(pop.look);
-      pop.stream.stateObj = undefined;
+      if (pop.stream) pop.stream.stateObj = undefined;
       if (document.fullscreenElement && pop.el.contains(document.fullscreenElement)) document.exitFullscreen?.().catch(() => {});
       pop.el.remove();
       this._popFit();
@@ -203,6 +255,7 @@ export const HcPlayerPopup = (Base) =>
       if (!b) return path.includes(this._pop.el);
       const action = b.dataset.action;
       if (action === 'pclose') this._closePlayer(true);
+      else if (action === 'plive') this._openPlayer(this._pop.key);
       else if (action === 'pretry') this._popConnect();
       else if (action === 'pdetails') this._moreInfo(this._pop.cam.camera);
       else if (action === 'psound') {
@@ -223,10 +276,12 @@ export const HcPlayerPopup = (Base) =>
       const pop = this._pop;
       if (!pop) return;
       const cam = this._hass && this._config ? this._cameras().find((c) => c.key === pop.key) : null;
-      if (this._paused() || !this.isConnected || !cam || this._hidden(cam)) {
+      // A picture holds no stream to stop: it stays while the card is off screen, or the page hidden
+      if ((this._paused() && !pop.still) || !this.isConnected || !cam || this._hidden(cam)) {
         this._closePlayer();
         return;
       }
+      if (pop.still) return;
       const entity = this._popEntity(cam);
       if (entity !== pop.entity) {
         pop.entity = entity;

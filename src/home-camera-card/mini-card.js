@@ -117,6 +117,13 @@ export class HomeCameraMiniCard extends HcPlayerPopup(HomeCameraCard) {
       return;
     }
     ev.stopPropagation?.();
+    // `tap: snapshot` (#193): a thumbnail's picture is enlarged, whatever the detail button; a private camera keeps its
+    // picture to itself. No stream starts, not even that of the full card.
+    if (this._config.tap === 'snapshot' && target.dataset.key) {
+      if (target.classList.contains('hidden')) this._moreInfo(target.dataset.entity);
+      else this._openPicture(target.dataset.key);
+      return;
+    }
     // Without the detail button, a live snapshot opens the card's own live player (#127); a hidden or offline one,
     // its camera's dialog.
     if (this._config.zoom === false) {

@@ -1392,6 +1392,21 @@ export class HomeCameraCard extends HTMLElement {
     }
   }
 
+  // Where a picture comes from and how old it is, in words: { taken, tone, icon, text, source }
+  _snapAge(src) {
+    if (src.time == null) return { taken: '', tone: '', icon: 'mdi:clock-alert-outline', text: this._t('snap_unknown'), source: '' };
+    const lang = this._lang();
+    const age = Date.now() - src.time;
+    const old = Number(this._config.snapshot_max_age ?? 60);
+    return {
+      taken: new Date(src.time).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }),
+      tone: old > 0 && age > old * 60000 ? 'old' : 'ok',
+      icon: src.source === 'motion' ? 'mdi:motion-sensor' : src.source === 'manual' ? 'mdi:gesture-tap' : 'mdi:clock-outline',
+      text: hcAgo(lang, Math.max(0, age), this._t('snap_now')),
+      source: src.source ? this._t(`snap_${src.source}`) : '',
+    };
+  }
+
   // The age pill (top left) and the capture button (top right) of a thumbnail. A capture waits for a newer picture
   // than the one shown when it was asked; it is marked failed when the action fails or none comes in time, the old
   // picture kept with its own time.
@@ -1404,24 +1419,9 @@ export class HomeCameraCard extends HTMLElement {
     const state = this._captures?.get(cam.key)?.state || '';
     const pill = thumb.querySelector('.age');
     if (pill) {
-      const lang = this._lang();
-      const taken = src.time != null ? new Date(src.time).toLocaleString(lang, { dateStyle: 'short', timeStyle: 'short' }) : '';
-      let tone = '';
-      let icon = 'mdi:clock-alert-outline';
-      let text = this._t('snap_unknown');
-      let source = '';
-      if (state === 'failed') {
-        tone = 'ko';
-        icon = 'mdi:alert-outline';
-        text = this._t('snap_failed');
-      } else if (src.time != null) {
-        const age = Date.now() - src.time;
-        const old = Number(this._config.snapshot_max_age ?? 60);
-        tone = old > 0 && age > old * 60000 ? 'old' : 'ok';
-        icon = src.source === 'motion' ? 'mdi:motion-sensor' : src.source === 'manual' ? 'mdi:gesture-tap' : 'mdi:clock-outline';
-        text = hcAgo(lang, Math.max(0, age), this._t('snap_now'));
-        if (src.source) source = this._t(`snap_${src.source}`);
-      }
+      const failed = state === 'failed';
+      const { taken, ...dated } = this._snapAge(src);
+      const { tone, icon, text, source } = failed ? { tone: 'ko', icon: 'mdi:alert-outline', text: this._t('snap_failed'), source: '' } : dated;
       const html =
         `<ha-icon icon="${icon}"></ha-icon>` +
         (source ? `<span class="src">${hcEsc(source)}</span><span class="src sep">·</span>` : '') +
@@ -1432,7 +1432,7 @@ export class HomeCameraCard extends HTMLElement {
       }
       pill.className = `age ${tone}`;
       pill.hidden = false;
-      const said = [source, state === 'failed' ? text : taken ? this._t('snap_taken', { t: taken }) : text].filter(Boolean).join(' · ');
+      const said = [source, failed ? text : taken ? this._t('snap_taken', { t: taken }) : text].filter(Boolean).join(' · ');
       pill.title = said;
       pill.setAttribute('aria-label', said);
     }
@@ -3694,6 +3694,12 @@ export class HomeCameraCard extends HTMLElement {
       ' background: var(--secondary-background-color, rgba(127,127,127,0.12)); color: var(--secondary-text-color); }' +
       '.pstate ha-icon { --mdc-icon-size: 14px; }' +
       '.pstate .rec { width: 8px; height: 8px; border-radius: 50%; background: var(--hc-live); animation: hc-live 1.6s ease-in-out infinite; }' +
+      '.pop.still .psnap { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }' +
+      '.pop.still .pstate.old { color: color-mix(in srgb, var(--warning-color, #ffa600) 70%, var(--primary-text-color)); background: color-mix(in srgb, var(--warning-color, #ffa600) 16%, transparent); }' +
+      '.pfoot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; font-size: 12px; color: var(--secondary-text-color); }' +
+      '.pfoot > span:first-child { flex: 1 1 150px; }' +
+      '.plive { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; box-sizing: border-box; padding: 0 14px; border-radius: 999px; border: 1px solid var(--divider-color, rgba(127,127,127,0.3)); color: var(--primary-text-color); font-size: 13px; font-weight: 500; cursor: pointer; --mdc-icon-size: 18px; -webkit-tap-highlight-color: transparent; }' +
+      '.plive:focus-visible { outline: 2px solid var(--primary-color, #03a9f4); outline-offset: 1px; }' +
       '.pop.live .pstate { color: var(--hc-live); background: color-mix(in srgb, var(--hc-live) 12%, transparent); }' +
       '.pop.off .pstate { color: var(--warning-color, #ffa600); background: color-mix(in srgb, var(--warning-color, #ffa600) 14%, transparent); }' +
       '.phead .pbtn { position: static; color: var(--secondary-text-color); background: none; border: 0; -webkit-backdrop-filter: none; backdrop-filter: none; }' +
@@ -3715,7 +3721,7 @@ export class HomeCameraCard extends HTMLElement {
       '.pbtn { width: 32px; height: 32px; border-radius: 50%; box-sizing: border-box; display: grid; place-items: center; color: #fff; --mdc-icon-size: 18px;' +
       ' cursor: pointer; background: var(--hc-glass); border: 1px solid var(--hc-glass-line); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);' +
       ' -webkit-tap-highlight-color: transparent; }' +
-      '.pop:not(.live) .ptools [data-action="psound"], .pop:not(.live) .ptools [data-action="pfull"] { display: none; }' +
+      '.pop:not(.live) .ptools [data-action="psound"], .pop:not(.live, .still) .ptools [data-action="pfull"] { display: none; }' +
       '.pvid:fullscreen { border-radius: 0; }' +
       // A tiny thumbnail (four in a row on a phone): the age alone, and a smaller button clear of the name
       '@container (max-width: 119px) { .thumb .age { padding: 1px 6px; max-width: calc(100% - 36px); } .thumb .age ha-icon { display: none; }' +

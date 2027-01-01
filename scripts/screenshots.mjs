@@ -348,6 +348,9 @@ const SHOTS = [
   { file: "card-mini-snapshot", theme: "light", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
   { file: "card-mini-snapshot-dark", theme: "dark", lang: "en", mini: true, width: 380, config: snapConfig, snaps: SNAPS },
   // Its live player (zoom: false), open on the terrace: the name, Live and its time, the stream, its buttons.
+  // A picture enlarged (#193): no stream
+  { file: "card-mini-picture", theme: "light", lang: "en", mini: true, width: 380, config: { ...snapConfig, tap: "snapshot" }, snaps: SNAPS, picture: 0 },
+  { file: "card-mini-picture-dark", theme: "dark", lang: "en", mini: true, width: 380, config: { ...snapConfig, tap: "snapshot" }, snaps: SNAPS, picture: 0 },
   { file: "card-mini-player", theme: "light", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
   { file: "card-mini-player-dark", theme: "dark", lang: "en", mini: true, width: 380, config: { ...snapConfig, zoom: false }, snaps: SNAPS, player: 0 },
   // Fullscreen on the first camera, with its pan & tilt arrows: a 1280 x 720 screen in the frame.
@@ -436,6 +439,10 @@ for (const s of SHOTS.filter(mine)) {
     const b = await tile(s.zoom).boundingBox();
     await page.mouse.dblclick(b.x + b.width * 0.6, b.y + b.height * 0.55);
     await page.waitForTimeout(300);
+  }
+  if (s.picture !== undefined) {
+    await page.evaluate((i) => document.querySelector("home-camera-mini-card").shadowRoot.querySelectorAll(".thumb")[i].click(), s.picture);
+    await page.waitForTimeout(200);
   }
   // The mini card's live player (#127), open on a camera: its first frame in, its clock held at 0:00
   if (s.player !== undefined) {
