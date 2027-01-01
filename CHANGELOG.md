@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 4.40.0 - 2027-01-02
 
 ### Features
 - **Live view on permission**: `live_permission`, per camera, names the entity that allows its live view. `on` offers **See live**, which starts with a press; off, missing, unknown or unavailable, no stream is asked. The permission lost while it plays closes the player, and a new press is needed once it is back. On the full card and the mini card, in the visual editor too (#200).
