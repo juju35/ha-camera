@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videowall: sem cartão à volta da grelha, uma barra de estado em vez do cabeçalho',
   ed_layout_card: 'Cartão',
   ed_layout_wall: 'Videowall',
+  ed_animations: 'Animações',
   ed_illustration: 'Ilustração animada',
   ed_illustration_theme: 'Tema da ilustração',
   ed_theme_auto: 'Automático (segue o tema)',

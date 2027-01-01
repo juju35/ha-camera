@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videovæg: intet kort om gitteret, en statuslinje i stedet for overskriften',
   ed_layout_card: 'Kort',
   ed_layout_wall: 'Videovæg',
+  ed_animations: 'Animationer',
   ed_illustration: 'Animeret illustration',
   ed_illustration_theme: 'Illustrationens tema',
   ed_theme_auto: 'Automatisk (følger temaet)',

@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Video zid: bez kartice oko mreže, traka stanja umesto zaglavlja',
   ed_layout_card: 'Kartica',
   ed_layout_wall: 'Video zid',
+  ed_animations: 'Animacije',
   ed_illustration: 'Animirana ilustracija',
   ed_illustration_theme: 'Tema ilustracije',
   ed_theme_auto: 'Automatski (prati temu)',

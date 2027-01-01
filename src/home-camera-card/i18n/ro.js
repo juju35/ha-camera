@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Perete video: fără card în jurul grilei, o bară de stare în locul antetului',
   ed_layout_card: 'Card',
   ed_layout_wall: 'Perete video',
+  ed_animations: 'Animații',
   ed_illustration: 'Ilustrație animată',
   ed_illustration_theme: 'Tema ilustrației',
   ed_theme_auto: 'Automat (urmează tema)',

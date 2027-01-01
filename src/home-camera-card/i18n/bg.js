@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Видеостена: без карта около мрежата, лента за състояние вместо заглавката',
   ed_layout_card: 'Карта',
   ed_layout_wall: 'Видеостена',
+  ed_animations: 'Анимации',
   ed_illustration: 'Анимирана илюстрация',
   ed_illustration_theme: 'Тема на илюстрацията',
   ed_theme_auto: 'Автоматично (следва темата)',

@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videostěna: bez karty kolem mřížky, stavový řádek místo záhlaví',
   ed_layout_card: 'Karta',
   ed_layout_wall: 'Videostěna',
+  ed_animations: 'Animace',
   ed_illustration: 'Animovaná ilustrace',
   ed_illustration_theme: 'Motiv ilustrace',
   ed_theme_auto: 'Automaticky (podle motivu)',

@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Τοίχος βίντεο: χωρίς κάρτα γύρω από το πλέγμα, γραμμή κατάστασης αντί για την κεφαλίδα',
   ed_layout_card: 'Κάρτα',
   ed_layout_wall: 'Τοίχος βίντεο',
+  ed_animations: 'Κινούμενα σχέδια',
   ed_illustration: 'Κινούμενη εικονογράφηση',
   ed_illustration_theme: 'Θέμα εικονογράφησης',
   ed_theme_auto: 'Αυτόματο (ακολουθεί το θέμα)',

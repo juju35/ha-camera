@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Video siena: bez kartītes ap režģi, statusa josla galvenes vietā',
   ed_layout_card: 'Kartīte',
   ed_layout_wall: 'Video siena',
+  ed_animations: 'Animācijas',
   ed_illustration: 'Animēta ilustrācija',
   ed_illustration_theme: 'Ilustrācijas motīvs',
   ed_theme_auto: 'Automātiski (seko tēmai)',

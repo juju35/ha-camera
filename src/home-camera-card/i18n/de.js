@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videowand: keine Karte um das Raster, eine Statusleiste statt der Kopfzeile',
   ed_layout_card: 'Karte',
   ed_layout_wall: 'Videowand',
+  ed_animations: 'Animationen',
   ed_illustration: 'Animierte Illustration',
   ed_illustration_theme: 'Thema der Illustration',
   ed_theme_auto: 'Automatisch (folgt dem Thema)',

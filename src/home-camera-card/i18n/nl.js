@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videowand: geen kaart rond het raster, een statusbalk in plaats van de koptekst',
   ed_layout_card: 'Kaart',
   ed_layout_wall: 'Videowand',
+  ed_animations: 'Animaties',
   ed_illustration: 'Geanimeerde illustratie',
   ed_illustration_theme: 'Thema van de illustratie',
   ed_theme_auto: 'Automatisch (volgt het thema)',
