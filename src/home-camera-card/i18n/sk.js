@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videostena: bez karty okolo mriežky, stavový riadok namiesto hlavičky',
   ed_layout_card: 'Karta',
   ed_layout_wall: 'Videostena',
+  ed_animations: 'Animácie',
   ed_illustration: 'Animovaná ilustrácia',
   ed_illustration_theme: 'Téma ilustrácie',
   ed_theme_auto: 'Automaticky (podľa témy)',

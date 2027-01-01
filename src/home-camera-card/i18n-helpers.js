@@ -70,6 +70,7 @@ export const HC_DEFAULTS = {
   show_motion: true,
   recordings_admin_only: false,
   illustration: true,
+  animations: true,
   illustration_theme: 'auto',
   scene: 'auto',
   // The stream of a camera in fullscreen: hd, sd or same (as in the grid)

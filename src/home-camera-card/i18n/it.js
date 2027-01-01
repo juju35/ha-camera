@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videowall: nessuna scheda attorno alla griglia, una barra di stato al posto dell\'intestazione',
   ed_layout_card: 'Scheda',
   ed_layout_wall: 'Videowall',
+  ed_animations: 'Animazioni',
   ed_illustration: 'Illustrazione animata',
   ed_illustration_theme: 'Tema dell’illustrazione',
   ed_theme_auto: 'Automatico (segue il tema)',

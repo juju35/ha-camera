@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Video stena: brez kartice okoli mreže, vrstica stanja namesto glave',
   ed_layout_card: 'Kartica',
   ed_layout_wall: 'Video stena',
+  ed_animations: 'Animacije',
   ed_illustration: 'Animirana ilustracija',
   ed_illustration_theme: 'Tema ilustracije',
   ed_theme_auto: 'Samodejno (sledi temi)',

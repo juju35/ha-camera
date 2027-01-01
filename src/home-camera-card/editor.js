@@ -163,6 +163,7 @@ export class HomeCameraCardEditor extends HTMLElement {
         name: '',
         schema: [
           { name: 'illustration', selector: { boolean: {} } },
+          { name: 'animations', selector: { boolean: {} } },
           {
             name: 'illustration_theme',
             selector: {

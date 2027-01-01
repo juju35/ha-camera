@@ -1157,7 +1157,7 @@ export class HomeCameraCard extends HTMLElement {
       this._recEl.addEventListener('hc-recordings-live', (ev) => {
         this._openRecordings(false);
         const cam = this._cameras().find((c) => hcEachLens([c]).some((l) => l.key === ev.detail.key));
-        this._tiles?.get(cam?.key)?.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+        this._tiles?.get(cam?.key)?.scrollIntoView?.({ block: 'nearest', behavior: this._config.animations === false ? 'auto' : 'smooth' });
       });
     }
     if (this._recEl.parentNode !== shell) shell.appendChild(this._recEl);
@@ -1182,6 +1182,7 @@ export class HomeCameraCard extends HTMLElement {
       this._recs = document.createElement('hc-recordings');
       this._recEl.appendChild(this._recs);
     }
+    this._recs.toggleAttribute('still', this._config.animations === false);
     this._recs.setup({ sources, options: this._config.recordings || {}, lang: this._lang(), t: (k, vars) => this._t(k, vars) });
     this._recs.hass = this._hass;
   }
@@ -3014,7 +3015,7 @@ export class HomeCameraCard extends HTMLElement {
     tile.append(video, back);
     tile.classList.add('clip');
     this._syncTiles();
-    tile.scrollIntoView?.({ block: 'nearest', behavior: 'smooth' });
+    tile.scrollIntoView?.({ block: 'nearest', behavior: this._config.animations === false ? 'auto' : 'smooth' });
   }
 
   _stopClip(tile, quiet) {

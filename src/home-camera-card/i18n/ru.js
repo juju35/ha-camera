@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Видеостена: без карточки вокруг сетки, строка состояния вместо заголовка',
   ed_layout_card: 'Карточка',
   ed_layout_wall: 'Видеостена',
+  ed_animations: 'Анимации',
   ed_illustration: 'Анимированная иллюстрация',
   ed_illustration_theme: 'Тема иллюстрации',
   ed_theme_auto: 'Автоматически (по теме)',

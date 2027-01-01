@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videovägg: inget kort runt rutnätet, en statusrad i stället för rubriken',
   ed_layout_card: 'Kort',
   ed_layout_wall: 'Videovägg',
+  ed_animations: 'Animationer',
   ed_illustration: 'Animerad illustration',
   ed_illustration_theme: 'Illustrationens tema',
   ed_theme_auto: 'Automatiskt (följer temat)',

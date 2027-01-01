@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Videófal: nincs kártya a rács körül, állapotsor a fejléc helyett',
   ed_layout_card: 'Kártya',
   ed_layout_wall: 'Videófal',
+  ed_animations: 'Animációk',
   ed_illustration: 'Animált illusztráció',
   ed_illustration_theme: 'Az illusztráció témája',
   ed_theme_auto: 'Automatikus (a témát követi)',

@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Ściana wideo: bez karty wokół siatki, pasek stanu zamiast nagłówka',
   ed_layout_card: 'Karta',
   ed_layout_wall: 'Ściana wideo',
+  ed_animations: 'Animacje',
   ed_illustration: 'Animowana ilustracja',
   ed_illustration_theme: 'Motyw ilustracji',
   ed_theme_auto: 'Automatycznie (według motywu)',

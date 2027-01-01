@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Mur vidéo : pas de carte autour de la grille, une barre d\'état à la place de l\'en-tête',
   ed_layout_card: 'Carte',
   ed_layout_wall: 'Mur vidéo',
+  ed_animations: 'Animations',
   ed_illustration: 'Illustration animée',
   ed_illustration_theme: 'Thème de l’illustration',
   ed_theme_auto: 'Automatique (suit le thème)',

@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Відеостіна: без картки навколо сітки, рядок стану замість заголовка',
   ed_layout_card: 'Картка',
   ed_layout_wall: 'Відеостіна',
+  ed_animations: 'Анімації',
   ed_illustration: 'Анімована ілюстрація',
   ed_illustration_theme: 'Тема ілюстрації',
   ed_theme_auto: 'Автоматично (за темою)',

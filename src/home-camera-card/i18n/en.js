@@ -75,6 +75,7 @@ export default {
   ed_layout_helper: 'Video wall: no card around the grid, a status bar instead of the header',
   ed_layout_card: 'Card',
   ed_layout_wall: 'Video wall',
+  ed_animations: 'Animations',
   ed_illustration: 'Animated illustration',
   ed_illustration_theme: 'Illustration theme',
   ed_theme_auto: 'Automatic (follows the theme)',
