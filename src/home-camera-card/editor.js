@@ -3,7 +3,7 @@ import { HC_DEFAULTS, hcLang, hcT } from "./i18n-helpers.js";
 import { HC_SCENES } from "./scene-kind.js";
 import { HC_DUPLICATES, HC_FRIGATE_DEFAULTS, HC_PLAYERS, hcFrigateConf } from "./frigate.js";
 
-export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'optical_zoom', 'preset', 'second_lens', 'controls_from', 'player', 'recordings'];
+export const HC_CAMERA_FIELDS = ['name', 'short_name', 'camera', 'sd', 'snapshot', 'privacy', 'power', 'notify', 'motion', 'sound', 'light', 'track', 'siren', 'ptz', 'optical_zoom', 'preset', 'second_lens', 'controls_from', 'player', 'recordings', 'live_permission'];
 
 export class HomeCameraCardEditor extends HTMLElement {
   setConfig(config) {
@@ -54,6 +54,7 @@ export class HomeCameraCardEditor extends HTMLElement {
       controls_from: { selector: camera },
       player: { selector: { select: { mode: 'dropdown', options: players } } },
       recordings: { selector: { text: {} } },
+      live_permission: { selector: { entity: {} } },
     };
     for (const k of HC_CAMERA_FIELDS) fields[k].label = t(`cf_${k}`);
     // The thumbnail's pictures only matter to the mini card: not on the full card nor in the Cameras panel

@@ -208,6 +208,8 @@ export function hcCamera(hass, raw, index, fc = HC_FRIGATE_DEFAULTS, listed = nu
         : [],
     sdStream: frigate && !sd && player !== 'home_assistant' && fc.sd_stream ? String(fc.sd_stream).replace('{camera}', fname) : null,
     featured: !!cam.featured,
+    // The entities that allow its live view (#200): none, one, or one for each of its two lenses
+    permission: cam.live_permission ? [String(cam.live_permission)] : [],
   };
 }
 

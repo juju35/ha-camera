@@ -203,6 +203,8 @@ add("input_select.camera_quality", "HD", null, { options: ["HD", "SD"] });
 
 // The places of the illustrated header (`scene`), each in its motion: one GIF per place, the header alone
 for (const id of ["binary_sensor.scene_motion", "binary_sensor.scene_baby_cry"]) states[id] = { entity_id: id, state: "on", attributes: {} };
+// Whether the live view of a camera is allowed (live_permission)
+for (const [id, state] of [["binary_sensor.live_allowed", "on"], ["binary_sensor.live_denied", "off"]]) states[id] = { entity_id: id, state, attributes: {} };
 const SCENES = [
   ["scene-outdoor", "Front gate"],
   ["scene-indoor", "Office"],
@@ -335,6 +337,7 @@ const SHOTS = [
   // A single camera: its name as the title, its notifications bell and privacy toggle on the right.
   { file: "card-single", theme: "light", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
   { file: "card-single-dark", theme: "dark", lang: "en", config: { cameras: [{ camera: "camera.kids_room_hd_stream", name: "Kids' room", notify: "input_boolean.kids_room_notifications" }] } },
+  ...["light", "dark"].map((theme) => ({ file: `card-permission${theme === "dark" ? "-dark" : ""}`, theme, lang: "en", config: { cameras: [{ camera: "camera.driveway", live_permission: "binary_sensor.live_allowed" }, { camera: "camera.nursery", live_permission: "binary_sensor.live_denied" }] } })),
   { file: "card-baby", theme: "light", lang: "en", config: { cameras: ["camera.nursery"] } },
   { file: "card-baby-dark", theme: "dark", lang: "en", config: { cameras: ["camera.nursery"] } },
   // Every camera hidden.

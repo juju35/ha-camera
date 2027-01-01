@@ -3796,3 +3796,108 @@ test("Home Assistant's app for the Mac, where `:fullscreen` is an error: the car
   });
   assert.deepEqual(r, { tiles: 3, watched: true, playing: true, full: false });
 });
+
+test("live_permission: no stream before a press, none without the permission, a new press once it is back (#200)", async () => {
+  const r = await page.evaluate(async () => {
+    const perm = (state) => {
+      const states = { ...el._hass.states };
+      if (state === null) delete states["binary_sensor.live"];
+      else states["binary_sensor.live"] = st("binary_sensor.live", state);
+      el.hass = { ...el._hass, states };
+    };
+    mount(["camera.a_hd_stream", { camera: "camera.c", live_permission: "binary_sensor.live" }]);
+    await frames();
+    const tile = tiles()[1];
+    const press = () => tile.querySelector(".open").click();
+    const seen = () => [tile._stream.stateObj?.entity_id ?? null, tile.querySelector(".hold").textContent, tile.classList.contains("held")];
+    const out = { other: tiles()[0]._stream.stateObj?.entity_id, missing: seen() };
+    press();
+    out.pressedMissing = seen();
+    for (const s of ["off", "unknown", "unavailable"]) {
+      perm(s);
+      press();
+      (out.denied ||= []).push(seen());
+    }
+    perm("on");
+    out.allowed = seen();
+    press();
+    out.live = seen();
+    await frames();
+    perm("off");
+    out.lost = seen();
+    // Its player has no camera any more
+    out.player = !!tile.querySelector("ha-web-rtc-player") || !!tile.querySelector("ha-camera-stream")?.stateObj;
+    perm("on");
+    out.back = seen();
+    out.full = el._fullscreen(tile);
+    out.still = tiles()[0]._stream.stateObj?.entity_id;
+    return out;
+  });
+  const deny = [null, "Live view not allowed", true];
+  const ask = [null, "See live", true];
+  assert.deepEqual(r, { other: "camera.a_hd_stream", missing: deny, pressedMissing: deny, denied: [deny, deny, deny], allowed: ask, live: ["camera.c", "", false], lost: deny, player: false, back: ask, full: false, still: "camera.a_hd_stream" });
+});
+
+test("live_permission: an answer of the camera that comes late starts nothing (#200)", async () => {
+  const r = await page.evaluate(async () => {
+    const set = (state) => {
+      el.hass = { ...el._hass, states: { ...el._hass.states, "binary_sensor.live": st("binary_sensor.live", state) } };
+    };
+    mount([{ camera: "camera.c", live_permission: "binary_sensor.live" }]);
+    let answer;
+    const asked = [];
+    el._hass = { ...el._hass, callWS: (m) => (asked.push(m.type), new Promise((ok) => (answer = ok))) };
+    set("off");
+    await frames();
+    const before = asked.length;
+    set("on");
+    const tile = tiles()[0];
+    tile._stream.hass = el._hass;
+    tile._stream._caps.clear();
+    tile.querySelector(".open").click();
+    set("off");
+    answer?.({ frontend_stream_types: ["web_rtc"] });
+    await frames();
+    return { before, asked, players: [...tile._stream.children].filter((p) => p.localName !== "ha-camera-stream" || p.stateObj).length };
+  });
+  assert.equal(r.before, 0);
+  assert.deepEqual(r.asked, ["camera/capabilities"]);
+  assert.equal(r.players, 0);
+});
+
+test("live_permission on the mini card: the picture without its live view, and a player closed when it is lost (#200)", async () => {
+  const r = await page.evaluate(async () => {
+    const mini = async (config) => {
+      document.body.replaceChildren();
+      window.el = document.createElement("home-camera-mini-card");
+      el.setConfig({ cameras: [{ camera: "camera.c", live_permission: "binary_sensor.live" }], ...config });
+      document.body.appendChild(el);
+      el.hass = makeHass(baseStates());
+      await frames();
+    };
+    const set = (state) => {
+      el.hass = { ...el._hass, states: { ...el._hass.states, "binary_sensor.live": st("binary_sensor.live", state) } };
+    };
+    const $ = (q) => el.shadowRoot.querySelector(q);
+    const seen = () => [$(".pop")?.className ?? null, $(".plive")?.textContent ?? null, $(".pop hc-camera-stream")?.stateObj?.entity_id ?? null];
+    const out = [];
+    for (const tap of [undefined, "snapshot"]) {
+      await mini({ zoom: false, tap });
+      $(".thumb").click();
+      out.push(seen());
+      $(".plive").click();
+      out.push(seen());
+      set("on");
+      out.push(seen());
+      $(".plive").click();
+      out.push(seen());
+      set("unavailable");
+      out.push(seen());
+      set("on");
+      out.push(seen());
+    }
+    return out;
+  });
+  const one = [["pop still", "Live view not allowed", null], ["pop still", "Live view not allowed", null], ["pop still", "See live", null], ["pop connecting", null, "camera.c"], [null, null, null], [null, null, null]];
+  assert.deepEqual(r, [...one, ...one]);
+});

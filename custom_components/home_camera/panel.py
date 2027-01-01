@@ -81,7 +81,8 @@ def _payload(hass: HomeAssistant) -> dict[str, Any]:
     current = settings(entry)
     return {
         "configured": entry is not None,
-        CONF_CARD: current[CONF_CARD],
+        # Without the panel, nobody needs its cameras: they stay in the options, for when it comes back
+        CONF_CARD: current[CONF_CARD] if current[CONF_SHOW_PANEL] else {**current[CONF_CARD], "cameras": []},
         CONF_TITLE: current[CONF_TITLE],
         CONF_HIDE_TOOLBAR: current[CONF_HIDE_TOOLBAR],
         CONF_PHONE_HEADER: current[CONF_PHONE_HEADER],

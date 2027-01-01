@@ -368,3 +368,37 @@ async def test_settings_without_an_entry_and_a_card_that_is_not_json(hass, entry
     assert not msg["success"] and msg["error"]["code"] == "not_found"
     with pytest.raises(vol.Invalid):
         validate_card({"cameras": [], "x": {1, 2}})
+
+
+async def test_cards_only_lists_no_camera(hass, hass_ws_client):
+    """Without the panel, the cameras found are neither stored nor sent; the panel turned on later starts with them."""
+    hass.states.async_set("camera.garden", "idle", {"friendly_name": "Garden"})
+    assert await async_setup_component(hass, "lovelace", {})
+    flow = await hass.config_entries.flow.async_init(DOMAIN, context={"source": SOURCE_USER})
+    result = await hass.config_entries.flow.async_configure(flow["flow_id"], {"show_panel": False})
+    await hass.async_block_till_done()
+    entry = result["result"]
+    assert entry.options["card"] == {"cameras": []}
+    assert "garden" not in str(entry.as_dict())
+    client = await hass_ws_client(hass)
+    await _ws(hass, client, {"type": f"{DOMAIN}/subscribe"})
+    assert (await client.receive_json())["event"]["card"] == {"cameras": []}
+
+    async def _show(shown):
+        flow = await hass.config_entries.options.async_init(entry.entry_id)
+        await hass.config_entries.options.async_configure(flow["flow_id"], {"show_panel": shown})
+        await hass.async_block_till_done()
+
+    await _show(True)
+    assert "camera.garden" in str(entry.options["card"]["cameras"])
+    # Hidden again: kept for later, not sent any more
+    await _show(False)
+    assert "camera.garden" in str(entry.options["card"]["cameras"])
+    other = await hass_ws_client(hass)
+    await _ws(hass, other, {"type": f"{DOMAIN}/subscribe"})
+    assert (await other.receive_json())["event"]["card"]["cameras"] == []
+    # The cameras chosen in the panel are not found again
+    chosen = {**entry.options, "card": {"cameras": ["camera.chosen"]}}
+    hass.config_entries.async_update_entry(entry, options=chosen)
+    await _show(True)
+    assert entry.options["card"]["cameras"] == ["camera.chosen"]

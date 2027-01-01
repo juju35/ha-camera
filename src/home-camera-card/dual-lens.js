@@ -109,6 +109,7 @@ export function hcPairLenses(hass, cams, make = (id) => hcCamera(hass, id, 0, HC
       light: either('light'),
       siren: either('siren'),
       track: either('track'),
+      permission: both('permission'),
       lenses: [first, second],
       lensNames: lens,
       big: 0,
@@ -136,8 +137,8 @@ function hcWholeName(hass, cam, lens) {
 
 // The same entry with its second lens large
 export function hcSwapLens(cam) {
-  const { key, name, short, motion, sound, privacy, power, notify, light, siren, track, lenses, lensNames } = cam;
-  return { ...lenses[1], key, name, short, motion, sound, privacy, power, notify, light, siren, track, lenses, lensNames, big: 1 };
+  const { key, name, short, motion, sound, privacy, power, notify, light, siren, track, permission, lenses, lensNames } = cam;
+  return { ...lenses[1], key, name, short, motion, sound, privacy, power, notify, light, siren, track, permission, lenses, lensNames, big: 1 };
 }
 
 // Every camera entry behind the tiles, each lens on its own (recordings, events, stream quality)

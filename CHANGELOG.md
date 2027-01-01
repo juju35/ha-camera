@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+### Features
+- **Live view on permission**: `live_permission`, per camera, names the entity that allows its live view. `on` offers **See live**, which starts with a press; off, missing, unknown or unavailable, no stream is asked. The permission lost while it plays closes the player, and a new press is needed once it is back. On the full card and the mini card, in the visual editor too (#200).
+- **Cards without the panel**: with the panel turned off when adding the integration, no camera is searched for nor stored, and its list of cameras is never sent while the panel is off. The panel turned on later starts with the cameras found then (#198).
+
 ## 4.39.0 - 2027-01-01
 
 ### Features
