@@ -100,7 +100,7 @@ export class HomeCameraCardEditor extends HTMLElement {
               },
             },
           ]),
-      // Mini card only: how often a stream's snapshot is taken again, and when a dated picture counts as old (#127)
+      // Mini card only: what a tap on a picture does (#193), how often a stream's snapshot is taken again, and when a dated picture counts as old (#127)
       ...(this.constructor.mini
         ? [
             {
@@ -111,6 +111,7 @@ export class HomeCameraCardEditor extends HTMLElement {
                 { name: 'snapshot_max_age', selector: { number: { min: 0, max: 10080, step: 1, mode: 'box', unit_of_measurement: 'min' } } },
               ],
             },
+            { name: 'tap', selector: { select: { mode: 'dropdown', options: ['auto', 'snapshot'].map((v) => ({ value: v, label: t(`ed_tap_${v}`) })) } } },
           ]
         : []),
       { name: 'quality_entity', selector: { entity: { domain: ['input_select', 'select'] } } },

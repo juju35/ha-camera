@@ -1,5 +1,10 @@
 # Changelog
 
+## 4.38.0 - 2027-01-01
+
+### Features
+- Mini card: `tap: snapshot` enlarges the picture already there, with its source and age, without a capture nor a stream. **See live** then starts the live player of this camera only (#193).
+
 ## 4.37.3 - 2026-12-30
 
 ### Fixes

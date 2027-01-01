@@ -1670,6 +1670,59 @@ test("mini card live player: Connecting, then Live with its clock, the stream st
   assert.equal(r.height, "");
 });
 
+test("tap: snapshot enlarges the picture already there, without a stream nor a request; See live starts one (#193)", async () => {
+  for (const zoom of [true, false]) {
+    await mountMini({ zoom, tap: "snapshot" });
+    const r = await page.evaluate(async () => {
+      const calls = [];
+      el._hass = { ...el._hass, callService: async (...a) => calls.push(a), callWS: async (...a) => calls.push(a) };
+      const thumb = $$(".thumb")[2];
+      const src = thumb.querySelector("img").getAttribute("src");
+      // No server here: its picture could not load
+      thumb.classList.remove("failed");
+      thumb.click();
+      const open = { cls: $(".pop").className, same: $(".psnap").getAttribute("src") === src, streams: $$("hc-camera-stream").length, state: $(".pstate").textContent, zoomed: el._zoomed, calls: calls.length, note: $(".pfoot").textContent };
+      // Off screen or the page hidden: nothing to stop, it stays
+      const paused = el._paused;
+      el._paused = () => true;
+      el._popSync();
+      open.kept = !!$(".pop");
+      el._paused = paused;
+      $('[data-action="plive"]').click();
+      const live = { cls: $(".pop").className, pops: $$(".pop").length, obj: $(".pop hc-camera-stream").stateObj?.entity_id, streams: $$("hc-camera-stream").length };
+      $('[data-action="pclose"]').click();
+      return { open, live, gone: !$(".pop") };
+    });
+    assert.deepEqual(r.open, { cls: "pop still", same: true, streams: 0, state: "Snapshot · Time unknown", zoomed: false, calls: 0, note: "Picture already there: nothing was asked of the cameraSee live", kept: true });
+    assert.deepEqual(r.live, { cls: "pop connecting", pops: 1, obj: "camera.c", streams: 1 });
+    assert.equal(r.gone, true);
+  }
+});
+
+test("tap: snapshot: closed when the camera is made private, no picture of a private camera, and a picture that failed is not shown", async () => {
+  await mountMini({ tap: "snapshot" });
+  const r = await page.evaluate(async () => {
+    $$(".thumb")[2].classList.add("failed");
+    $$(".thumb")[2].click();
+    const failed = { img: !!$(".psnap"), over: $(".pover").textContent, state: $(".pstate").hidden, live: !!$('[data-action="plive"]') };
+    el._closePlayer(true);
+    const focus = el.shadowRoot.activeElement?.dataset.key;
+    let info = null;
+    el._moreInfo = (id) => { info = id; };
+    $(".thumb.hidden").click();
+    const hidden = { pop: !!$(".pop"), info: !!info };
+    $$(".thumb")[0].click();
+    const opened = !!$(".pop.still");
+    el._cameras = () => [];
+    el._popSync();
+    return { failed, focus, hidden, opened, closed: !$(".pop") };
+  });
+  assert.deepEqual(r.failed, { img: false, over: "Unavailable", state: true, live: true });
+  assert.ok(r.focus);
+  assert.deepEqual(r.hidden, { pop: false, info: true });
+  assert.deepEqual([r.opened, r.closed], [true, true]);
+});
+
 test("mini card live player: a frame seen is Live even when the player never says so (MJPEG)", async () => {
   await mountMini({ zoom: false });
   const r = await page.evaluate(async () => {
